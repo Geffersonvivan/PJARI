@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}P-JARI — Banco de dados{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 py-8">
+
+  <div class="flex items-center justify-between mb-2">
+    <h1 class="text-2xl font-bold text-gray-900">Banco de dados</h1>
+    <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">Só administradores</span>
+  </div>
+  <p class="text-sm text-gray-500 mb-6">
+    Consultas rodam em modo somente leitura e não alteram nada. Cada consulta e cada exportação ficam registradas no log, com o seu usuário.
+  </p>
+
+  {% if indisponivel %}
+  <div class="bg-white rounded-xl border border-gray-200 p-6 text-sm text-gray-700">{{ indisponivel }}</div>
+  {% else %}
+
+  <!-- Exportação -->
+  <div class="bg-white rounded-xl border border-gray-200 p-5 mb-6">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h2 class="font-bold text-gray-900">Exportar o banco inteiro</h2>
+        <p class="text-sm text-gray-500 mt-1">
+          Baixa um arquivo .zip com os dados de {{ tabelas|length }} tabelas
+          ({{ total_linhas }} linhas, {{ total_bytes|filesizeformat }} em disco).
+          Para carregar em outra máquina: <code class="text-xs bg-gray-100 px-1.5 py-0.5 rounded">python manage.py importar_banco arquivo.zip</code>
+        </p>
+        <p class="text-xs text-gray-400 mt-1">
+          O arquivo contém dados pessoais dos processos. As sessões de login não são exportadas. Os PDFs enviados não fazem parte do banco.
+        </p>
+      </div>
+      <form method="post" action="{% url 'core:banco_exportar' %}"
+            onsubmit="return confirm('Baixar a exportação completa do banco? O arquivo contém dados pessoais.');">
+        {% csrf_token %}
+        <button type="submit"
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-gray-900 text-white text-sm font-semibold hover:bg-gray-700 transition-colors">
+          <i class="ph ph-download-simple text-lg"></i> Baixar exportação
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+    <!-- Consulta -->
+    <div class="lg:col-span-2 min-w-0">
+      <div class="bg-white rounded-xl border border-gray-200 p-5">
+        <h2 class="font-bold text-gray-900 mb-3">Consulta</h2>
+
+        <div class="flex flex-wrap gap-2 mb-3">
+          {% for c in consultas_prontas %}
+          <button type="button" data-sql="{{ c.sql }}" onclick="preencherSql(this.dataset.sql)"
+                  class="text-xs px-2.5 py-1.5 rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50">
+            {{ c.titulo }}
+          </button>
+          {% endfor %}
+        </div>
+
+        <form method="post" action="{% url 'core:banco' %}">
+          {% csrf_token %}
+          <label for="sql" class="sr-only">Consulta SQL</label>
+          <textarea id="sql" name="sql" rows="7" spellcheck="false"
+                    placeholder="SELECT ... FROM ..."
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500">{{ sql }}</textarea>
+          <div class="flex flex-wrap items-center gap-3 mt-3">
+            <button type="submit" name="formato" value="tela"
+                    class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition-colors">
+              <i class="ph ph-play text-lg"></i> Executar
+            </button>
+            <button type="submit" name="formato" value="csv"
+                    class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-300 text-gray-700 text-sm font-semibold hover:bg-gray-50 transition-colors">
+              <i class="ph ph-file-csv text-lg"></i> Baixar CSV
+            </button>
+            <span class="text-xs text-gray-400">
+              Uma instrução de leitura por vez. Na tela: até {{ limite_tela }} linhas. Em CSV: até {{ limite_csv }}. Tempo máximo: {{ timeout_s }} s.
+            </span>
+          </div>
+        </form>
+      </div>
+
+      {% if erro %}
+      <div class="mt-4 bg-red-50 border border-red-200 rounded-xl p-4">
+        <div class="text-sm font-semibold text-red-800 mb-1">A consulta não rodou</div>
+        <pre class="text-xs text-red-700 whitespace-pre-wrap">{{ erro }}</pre>
+      </div>
+      {% endif %}
+
+      {% if resultado %}
+      <div class="mt-4 bg-white rounded-xl border border-gray-200">
+        <div class="px-5 py-3 border-b border-gray-100 text-sm text-gray-600">
+          <strong class="text-gray-900">{{ resultado.linhas|length }}</strong> linha{{ resultado.linhas|length|pluralize }}
+          em {{ duracao_ms }} ms
+          {% if resultado.cortado %}
+          <span class="text-amber-700">— mostrando só as primeiras {{ limite_tela }}; use "Baixar CSV" para ver mais.</span>
+          {% endif %}
+        </div>
+        {% if resultado.colunas %}
+        <div class="overflow-x-auto" style="max-height:70vh;overflow-y:auto;">
+          <table class="min-w-full text-xs">
+            <thead class="bg-gray-50 sticky top-0">
+              <tr>
+                {% for col in resultado.colunas %}
+                <th class="text-left font-semibold text-gray-700 px-3 py-2 whitespace-nowrap border-b border-gray-200">{{ col }}</th>
+                {% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for linha in resultado.linhas %}
+              <tr class="border-b border-gray-100 hover:bg-gray-50 align-top">
+                {% for valor in linha %}
+                <td class="px-3 py-1.5 font-mono text-gray-800" style="max-width:28rem;overflow-wrap:anywhere;">{% if valor is None %}<span class="text-gray-400">NULL</span>{% else %}<span title="{{ valor|truncatechars:2000 }}">{{ valor|truncatechars:300 }}</span>{% endif %}</td>
+                {% endfor %}
+              </tr>
+              {% empty %}
+              <tr><td class="px-3 py-4 text-gray-500" colspan="{{ resultado.colunas|length }}">Nenhuma linha.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Tabelas -->
+    <div class="min-w-0">
+      <div class="bg-white rounded-xl border border-gray-200">
+        <div class="px-5 py-3 border-b border-gray-100">
+          <h2 class="font-bold text-gray-900">Tabelas</h2>
+          <p class="text-xs text-gray-400">Clique para montar a consulta.</p>
+        </div>
+        <div style="max-height:70vh;overflow-y:auto;">
+          <table class="w-full text-xs">
+            <tbody>
+              {% for t in tabelas %}
+              <tr class="border-b border-gray-50 hover:bg-gray-50">
+                <td class="px-5 py-1.5" style="overflow-wrap:anywhere;">
+                  <button type="button" data-sql='SELECT * FROM "{{ t.nome }}" LIMIT 100' onclick="preencherSql(this.dataset.sql)"
+                          class="font-mono text-blue-700 hover:underline text-left">{{ t.nome }}</button>
+                </td>
+                <td class="px-3 py-1.5 text-right text-gray-700 whitespace-nowrap" style="font-variant-numeric:tabular-nums;">{{ t.linhas }}</td>
+                <td class="pr-5 py-1.5 text-right text-gray-400 whitespace-nowrap">{{ t.bytes|filesizeformat }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+  {% endif %}
+</div>
+
+<script>
+  function preencherSql(sql) {
+    var campo = document.getElementById('sql');
+    campo.value = sql;
+    campo.focus();
+  }
+</script>
+{% endblock %}
