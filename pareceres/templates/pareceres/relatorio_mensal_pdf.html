@@ -25,7 +25,7 @@
 </head>
 <body>
 
-<h1>Relatório mês {{ mes_label|lower }}/{{ ano }}</h1>
+<h1>Relatório mês {{ mes_label|lower }}/{{ ano }}{% if sessao_rotulo %} — {{ sessao_rotulo }}{% endif %}</h1>
 <p class="subtitulo">
   {{ total }} processo{{ total|pluralize:"s" }}
   {% if total > 0 %}

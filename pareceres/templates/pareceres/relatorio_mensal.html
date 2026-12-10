@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}P-JARI — Relatório {{ mes_label }}/{{ ano }}{% endblock %}
+{% block title %}P-JARI — Relatório {{ mes_label }}/{{ ano }}{% if sessao_rotulo %} — {{ sessao_rotulo }}{% endif %}{% endblock %}
 
 {% block content %}
 <div class="w-full py-8 flex-1" style="padding-left:50px;padding-right:50px;">
@@ -9,7 +9,7 @@
     <div class="flex items-center justify-between">
       <div>
         <h1 class="text-xl font-bold text-gray-800">
-          Relatório mês {{ mes_label|lower }}/{{ ano }}
+          Relatório mês {{ mes_label|lower }}/{{ ano }}{% if sessao_rotulo %} — {{ sessao_rotulo }}{% endif %}
         </h1>
         <p class="text-sm text-gray-500 mt-1">
           {{ total }} processo{{ total|pluralize:"s" }}
@@ -26,7 +26,7 @@
         </p>
       </div>
       <div class="flex items-center gap-2">
-        <a href="{% url 'pareceres:relatorio_mensal_pdf' pasta_id=pasta.id %}"
+        <a href="{% url 'pareceres:relatorio_mensal_pdf' pasta_id=pasta.id %}{% if sessao %}?sessao={{ sessao }}{% endif %}"
            class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-blue-600 rounded-lg hover:bg-blue-700 transition"
            style="text-decoration:none;">
           <i class="ph ph-file-pdf" style="font-size:16px;"></i>
@@ -44,10 +44,23 @@
     </div>
   </div>
 
+  {% if sessoes %}
+  <div class="flex flex-wrap items-center gap-2 mb-6" id="nav-sessoes">
+    <a href="{% url 'pareceres:relatorio_mensal' pasta_id=pasta.id %}"
+       class="px-3 py-1 text-xs font-medium rounded-full border transition {% if not sessao %}bg-blue-600 text-white border-blue-600{% else %}bg-white text-gray-600 border-gray-200 hover:bg-blue-50{% endif %}"
+       style="text-decoration:none;">Mês inteiro</a>
+    {% for s in sessoes %}
+    <a href="{% url 'pareceres:relatorio_mensal' pasta_id=pasta.id %}?sessao={{ s.valor }}"
+       class="px-3 py-1 text-xs font-medium rounded-full border transition {% if sessao == s.valor %}bg-blue-600 text-white border-blue-600{% else %}bg-white text-gray-600 border-gray-200 hover:bg-blue-50{% endif %}"
+       style="text-decoration:none;">{% if s.valor == "sem-data" %}{{ s.rotulo }}{% else %}Sessão {{ s.rotulo }}{% endif %}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
   {% if not itens %}
   <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-12 text-center">
     <i class="ph ph-clipboard-text text-gray-300" style="font-size:48px;"></i>
-    <p class="text-gray-400 mt-4">Nenhum processo finalizado neste mês.</p>
+    <p class="text-gray-400 mt-4">Nenhum processo finalizado {% if sessao %}nesta sessão{% else %}neste mês{% endif %}.</p>
   </div>
   {% endif %}
 
@@ -103,7 +116,7 @@
 
 <style>
   @media print {
-    nav, #folders-bar, button, a[href*="home"], .btn-editar,
+    nav, #folders-bar, #nav-sessoes, button, a[href*="home"], .btn-editar,
     .sintese-edit, .marker-editado { display: none !important; }
     .shadow-sm { box-shadow: none !important; }
     body { background: white !important; }

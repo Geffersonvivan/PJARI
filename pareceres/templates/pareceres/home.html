@@ -14,12 +14,23 @@
         data-pasta-id="{{ pasta.id }}">
         <i class="ph ph-folder text-amber-400" style="font-size:12px;"></i>
         {{ pasta.nome|nome_mes_abrev }}
-        <span class="text-gray-400">({{ pasta.processos.count }})</span>
+        <span class="text-gray-400">({{ pasta.total_processos }})</span>
         <i class="ph ph-caret-down text-gray-400" style="font-size:8px;"></i>
       </button>
       <div class="pasta-dropdown hidden absolute top-full left-0 mt-1 w-64 bg-white rounded-xl shadow-lg border border-gray-200 py-1 z-50 max-h-72 overflow-y-auto"
            data-dropdown-id="{{ pasta.id }}">
-        {% for proc in pasta.processos.all %}
+        {% for grupo in pasta.grupos_sessao %}
+        <div class="flex items-center justify-between px-3 pt-2 pb-1 bg-gray-50 border-y border-gray-100">
+          <span class="text-[10px] font-semibold uppercase tracking-wide text-gray-500">
+            {% if grupo.data %}Sessão {{ grupo.data|date:"d/m" }}{% else %}Sem data de sessão{% endif %}
+          </span>
+          {% if grupo.tem_finalizado %}
+          <a href="{% url 'pareceres:relatorio_mensal' pasta_id=pasta.id %}?sessao={{ grupo.valor }}"
+             class="text-[10px] font-medium text-blue-600 hover:text-blue-800 transition"
+             style="text-decoration:none;">Relatório da sessão</a>
+          {% endif %}
+        </div>
+        {% for proc in grupo.processos %}
         <div class="flex items-center gap-2 px-3 py-2 hover:bg-blue-50 transition text-sm group" id="proc-row-{{ proc.pk }}">
           <a href="{% url 'pareceres:processo_wizard' pk=proc.pk %}"
              class="flex items-center gap-2 flex-1 min-w-0"
@@ -38,16 +49,17 @@
             <i class="ph ph-trash" style="font-size:14px;"></i>
           </button>
         </div>
+        {% endfor %}
         {% empty %}
         <p class="px-3 py-2 text-xs text-gray-400 text-center">Nenhum parecer neste mês</p>
         {% endfor %}
-        {% if pasta.processos.count > 0 %}
+        {% if pasta.total_processos > 0 %}
         <div class="border-t border-gray-100 mt-1 px-3 py-2">
           <a href="{% url 'pareceres:relatorio_mensal' pasta_id=pasta.id %}"
              class="flex items-center gap-2 text-xs font-medium text-blue-600 hover:text-blue-800 transition"
              style="text-decoration:none;">
             <i class="ph ph-file-text" style="font-size:14px;"></i>
-            Gerar Relatório
+            Relatório do mês inteiro
           </a>
         </div>
         {% endif %}

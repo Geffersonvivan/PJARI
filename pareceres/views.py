@@ -53,7 +53,36 @@ def home(request):
         .prefetch_related("processos")
         .order_by("posicao")
     )
+    pastas = list(pastas)
+    for pasta in pastas:
+        pasta.grupos_sessao = _agrupar_por_sessao(pasta.processos.all())
+        pasta.total_processos = len(pasta.processos.all())
     return render(request, "pareceres/home.html", {"pastas": pastas})
+
+
+def _agrupar_por_sessao(processos):
+    """Agrupa processos (já em memória, via prefetch) por data_sessao.
+
+    Mais recente primeiro; "Sem data de sessão" por último. Cada grupo traz
+    `valor` (YYYY-MM-DD ou "sem-data") e `tem_finalizado` para o link do relatório.
+    """
+    por_data = {}
+    for proc in processos:
+        por_data.setdefault(proc.data_sessao, []).append(proc)
+    grupos = []
+    for data in sorted((d for d in por_data if d), reverse=True):
+        grupos.append((data, data.isoformat(), por_data[data]))
+    if None in por_data:
+        grupos.append((None, "sem-data", por_data[None]))
+    return [
+        {
+            "data": data,
+            "valor": valor,
+            "processos": procs,
+            "tem_finalizado": any(p.resultado_final for p in procs),
+        }
+        for data, valor, procs in grupos
+    ]
 
 
 MAX_PROCESSOS_ANONIMOS = 2

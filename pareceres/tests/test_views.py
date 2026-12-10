@@ -237,3 +237,122 @@ class WizardFlowTest(BaseViewTest):
     def test_admissibilidade_dados_404(self):
         resp = self.client.get(f"/api/processo/{self.processo.pk}/admissibilidade/")
         self.assertEqual(resp.status_code, 404)
+
+
+# ── Relatório por sessão de julgamento ───────────────────────────────────────
+
+
+class RelatorioSessaoTest(BaseViewTest):
+
+    def setUp(self):
+        super().setUp()
+        from datetime import date
+        self.pasta = Pasta.objects.create(user=self.user, nome="12 - Dezembro", posicao=11)
+        self.url = f"/relatorio/{self.pasta.pk}/"
+        self.pdf_url = f"/relatorio/{self.pasta.pk}/pdf/"
+        self.a = self._proc("ALFA", date(2026, 12, 4))
+        self.b = self._proc("BRAVO", date(2026, 12, 11))
+        self.c = self._proc("CHARLIE", None)
+
+    def _proc(self, nome, data):
+        return Processo.objects.create(
+            user=self.user, pasta=self.pasta, recorrente=nome,
+            data_sessao=data, resultado_final="DEFERIDO",
+        )
+
+    def _nomes(self, resp):
+        return [i["processo"].recorrente for i in resp.context["itens"]]
+
+    def test_mes_inteiro_inalterado(self):
+        resp = self.client.get(self.url)
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(sorted(self._nomes(resp)), ["ALFA", "BRAVO", "CHARLIE"])
+        self.assertEqual(resp.context["sessao"], "")
+        self.assertEqual(
+            [s["valor"] for s in resp.context["sessoes"]],
+            ["2026-12-11", "2026-12-04", "sem-data"],
+        )
+
+    def test_filtra_por_data(self):
+        resp = self.client.get(self.url, {"sessao": "2026-12-11"})
+        self.assertEqual(self._nomes(resp), ["BRAVO"])
+        self.assertEqual(resp.context["sessao_rotulo"], "Sessão 11/12/2026")
+        self.assertEqual(resp.context["ano"], 2026)
+        self.assertContains(resp, "?sessao=2026-12-11")
+
+    def test_ano_vem_da_data_da_sessao(self):
+        from datetime import date
+        self._proc("DELTA", date(2025, 12, 5))
+        resp = self.client.get(self.url, {"sessao": "2025-12-05"})
+        self.assertEqual(resp.context["ano"], 2025)
+
+    def test_filtra_sem_data(self):
+        resp = self.client.get(self.url, {"sessao": "sem-data"})
+        self.assertEqual(self._nomes(resp), ["CHARLIE"])
+        self.assertEqual(resp.context["sessao_rotulo"], "Sem data de sessão")
+
+    def test_valor_invalido_404(self):
+        for v in ("abc", "2026-13-01", "11/12/2026", ""):
+            self.assertEqual(self.client.get(self.url, {"sessao": v}).status_code, 404, v)
+            self.assertEqual(self.client.get(self.pdf_url, {"sessao": v}).status_code, 404, v)
+
+    def test_pasta_de_outro_usuario_404(self):
+        outro = User.objects.create_user(username="outro", password="x")
+        pasta = Pasta.objects.create(user=outro, nome="12 - Dezembro", posicao=11)
+        self.assertEqual(self.client.get(f"/relatorio/{pasta.pk}/").status_code, 404)
+        self.assertEqual(
+            self.client.get(f"/relatorio/{pasta.pk}/", {"sessao": "2026-12-11"}).status_code, 404
+        )
+
+    def test_sessao_sem_processos_lista_vazia(self):
+        resp = self.client.get(self.url, {"sessao": "2026-01-01"})
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(self._nomes(resp), [])
+
+    def test_pdf_nome_com_data(self):
+        from unittest import mock
+        fake = mock.MagicMock()
+        fake.return_value.write_pdf.return_value = b"%PDF"
+        with mock.patch.dict("sys.modules", {"weasyprint": mock.MagicMock(HTML=fake)}):
+            resp = self.client.get(self.pdf_url, {"sessao": "2026-12-11"})
+            self.assertEqual(resp.status_code, 200)
+            self.assertIn("relatorio_sessao_2026-12-11.pdf", resp["Content-Disposition"])
+            resp = self.client.get(self.pdf_url)
+            self.assertNotIn("sessao", resp["Content-Disposition"])
+
+    def test_home_agrupa_por_sessao(self):
+        from datetime import date
+        Processo.objects.create(
+            user=self.user, pasta=self.pasta, recorrente="RASCUNHO",
+            data_sessao=date(2026, 12, 18),
+        )
+        resp = self.client.get("/app/")
+        self.assertEqual(resp.status_code, 200)
+        pasta = next(p for p in resp.context["pastas"] if p.pk == self.pasta.pk)
+        grupos = pasta.grupos_sessao
+        self.assertEqual(
+            [g["valor"] for g in grupos],
+            ["2026-12-18", "2026-12-11", "2026-12-04", "sem-data"],
+        )
+        self.assertEqual(
+            [g["tem_finalizado"] for g in grupos], [False, True, True, True]
+        )
+        self.assertContains(resp, "Sessão 11/12")
+        self.assertContains(resp, "Sem data de sessão")
+        self.assertContains(resp, f"/relatorio/{self.pasta.pk}/?sessao=2026-12-11")
+        self.assertNotContains(resp, f"/relatorio/{self.pasta.pk}/?sessao=2026-12-18")
+        self.assertContains(resp, f'href="/relatorio/{self.pasta.pk}/"')
+
+    def test_home_sem_n_mais_1(self):
+        def consultas(n_extra):
+            from datetime import date
+            for i in range(n_extra):
+                self._proc(f"X{i}", date(2026, 11, 1 + i))
+            from django.db import connection
+            from django.test.utils import CaptureQueriesContext
+            with CaptureQueriesContext(connection) as ctx:
+                self.client.get("/app/")
+            return len(ctx)
+        self.client.get("/app/")  # aquece: cria as 12 pastas mensais
+        base = consultas(0)
+        self.assertEqual(consultas(5), base)

@@ -7,7 +7,7 @@ e gera relatório padronizado com 3 linhas por processo.
 
 import json
 import logging
-from datetime import date
+from datetime import date, datetime
 
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse, JsonResponse
@@ -119,8 +119,27 @@ def _montar_item(processo):
     }
 
 
-def _contexto_relatorio(user, pasta_id):
-    """Monta contexto compartilhado entre view HTML e PDF."""
+def _parse_sessao(valor):
+    """Interpreta o ?sessao= da URL.
+
+    None → mês inteiro; "sem-data" → processos sem data_sessao;
+    "YYYY-MM-DD" → data. Qualquer outra coisa → 404.
+    """
+    if valor is None:
+        return None
+    if valor == "sem-data":
+        return "sem-data"
+    try:
+        return datetime.strptime(valor, "%Y-%m-%d").date()
+    except ValueError:
+        raise Http404
+
+
+def _contexto_relatorio(user, pasta_id, sessao=None):
+    """Monta contexto compartilhado entre view HTML e PDF.
+
+    sessao: None (mês inteiro), "sem-data" ou um date (data_sessao).
+    """
     pasta = Pasta.objects.filter(pk=pasta_id, user=user).first()
     if not pasta:
         raise Http404
@@ -133,6 +152,30 @@ def _contexto_relatorio(user, pasta_id):
         .order_by("created_at")
     )
 
+    # Sessões existentes (entre os finalizados da pasta), mais recente primeiro;
+    # "sem data" por último. Uma consulta só, sem N+1.
+    datas = set(
+        pasta.processos.exclude(resultado_final="")
+        .values_list("data_sessao", flat=True)
+    )
+    sessoes = [
+        {"valor": d.isoformat(), "rotulo": d.strftime("%d/%m/%Y")}
+        for d in sorted((d for d in datas if d), reverse=True)
+    ]
+    if None in datas:
+        sessoes.append({"valor": "sem-data", "rotulo": "Sem data de sessão"})
+
+    sessao_valor = ""
+    sessao_rotulo = ""
+    if sessao == "sem-data":
+        processos = processos.filter(data_sessao__isnull=True)
+        sessao_valor = "sem-data"
+        sessao_rotulo = "Sem data de sessão"
+    elif sessao is not None:
+        processos = processos.filter(data_sessao=sessao)
+        sessao_valor = sessao.isoformat()
+        sessao_rotulo = f"Sessão {sessao.strftime('%d/%m/%Y')}"
+
     itens = [_montar_item(p) for p in processos]
 
     total = len(itens)
@@ -143,12 +186,15 @@ def _contexto_relatorio(user, pasta_id):
     nome_mes = pasta.nome
     partes = nome_mes.split(" - ", 1)
     mes_label = partes[1] if len(partes) > 1 else nome_mes
-    ano = date.today().year
+    ano = sessao.year if isinstance(sessao, date) else date.today().year
 
     return {
         "pasta": pasta,
         "mes_label": mes_label,
         "ano": ano,
+        "sessao": sessao_valor,
+        "sessao_rotulo": sessao_rotulo,
+        "sessoes": sessoes,
         "itens": itens,
         "total": total,
         "deferidos": deferidos,
@@ -160,14 +206,18 @@ def _contexto_relatorio(user, pasta_id):
 @login_required
 def relatorio_mensal(request, pasta_id):
     """Gera relatório mensal de votos (HTML)."""
-    ctx = _contexto_relatorio(request.user, pasta_id)
+    ctx = _contexto_relatorio(
+        request.user, pasta_id, _parse_sessao(request.GET.get("sessao"))
+    )
     return render(request, "pareceres/relatorio_mensal.html", ctx)
 
 
 @login_required
 def relatorio_mensal_pdf(request, pasta_id):
     """Gera relatório mensal de votos (PDF via WeasyPrint)."""
-    ctx = _contexto_relatorio(request.user, pasta_id)
+    ctx = _contexto_relatorio(
+        request.user, pasta_id, _parse_sessao(request.GET.get("sessao"))
+    )
 
     html = render_to_string("pareceres/relatorio_mensal_pdf.html", ctx)
 
@@ -178,7 +228,12 @@ def relatorio_mensal_pdf(request, pasta_id):
         _log.error("[RELATORIO-PDF] Erro WeasyPrint: %s", e, exc_info=True)
         return HttpResponse("Erro ao gerar PDF.", status=500)
 
-    filename = f"relatorio_{ctx['mes_label'].lower()}_{ctx['ano']}.pdf"
+    if ctx["sessao"] and ctx["sessao"] != "sem-data":
+        filename = f"relatorio_sessao_{ctx['sessao']}.pdf"
+    elif ctx["sessao"]:
+        filename = f"relatorio_{ctx['mes_label'].lower()}_{ctx['ano']}_sem_data.pdf"
+    else:
+        filename = f"relatorio_{ctx['mes_label'].lower()}_{ctx['ano']}.pdf"
     response = HttpResponse(pdf_bytes, content_type="application/pdf")
     response["Content-Disposition"] = f'attachment; filename="{filename}"'
     return response
