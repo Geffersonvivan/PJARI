@@ -68,6 +68,19 @@
     }
     return fetch(url, { ...opts, headers: { ...headers, ...opts.headers } })
       .then(function(r) {
+        var ct = r.headers.get("content-type") || "";
+        var isJson = ct.indexOf("application/json") !== -1;
+
+        // Sessao expirada: o fetch segue sozinho o 302 do login e devolve a
+        // pagina de login (HTML, status 200). Antes isso caia no r.json() e
+        // virava o erro cru "Unexpected token '<', '<!DOCTYPE'". Agora vira
+        // um aviso claro.
+        if (r.redirected || (r.ok && !isJson)) {
+          var errSessao = new Error("Sua sessao expirou. Recarregue a pagina (F5) e entre novamente.");
+          errSessao.status = 401;
+          throw errSessao;
+        }
+
         if (!r.ok) {
           return r.text().then(function(body) {
             var msg;
@@ -75,6 +88,7 @@
             if (!msg) {
               if (r.status === 403) msg = "Sessao expirada ou CSRF invalido. Recarregue a pagina.";
               else if (r.status === 413) msg = "Arquivo muito grande.";
+              else if (!isJson) msg = "O servidor respondeu com um erro (" + r.status + "). Recarregue a pagina e tente novamente.";
               else msg = "Erro " + r.status + ": " + (body || "").substring(0, 200);
             }
             var err = new Error(msg);
@@ -395,7 +409,7 @@
             alert("Texto copiado não é uma data válida (DD/MM/AAAA):\n" + text);
           }
         }).catch(function(e) {
-          alert("Não foi possível acessar a área de transferência.\nPermita o acesso ao clipboard.");
+          alert("Não consegui ler a área de transferência.\nCole a data direto no campo com Ctrl+V — ou libere o acesso ao clipboard no ícone da barra de endereço.");
         });
       });
     });
