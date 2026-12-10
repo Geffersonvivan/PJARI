@@ -196,14 +196,29 @@
     let done = false;
     function finish(fn) { if (done) return; done = true; fn(); }
 
+    // Fallback por fase só deve recarregar quando o backend atinge uma fase
+    // ESTÁVEL que a página recarregada sabe tratar sozinha (tela de confirmação,
+    // polling próprio, ou passo final). A fase transitória "parecer" — setada
+    // pela view (avancar_fase(PARECER)) ANTES da task de fundo começar — NÃO
+    // conta: recarregar nela cai numa tela de parecer vazia e sem polling, que
+    // era a origem do loop de reconfirmação (bug #1). Esperamos "parecer_gerando"
+    // (a task assumiu → a página recarregada faz pollFaseChange(5)) ou a auditoria.
+    function _faseEstavelParaReload(d) {
+      if (!d || !d.fase) return false;
+      var f = d.fase;
+      if (f.indexOf("aguardando") !== -1) return true;          // *_aguardando → tela de confirmação
+      if (f.indexOf("gerando") !== -1) return true;             // parecer_gerando → pollFaseChange(5)
+      if (f === "documentos_extraidos") return true;            // revisão passo 2
+      if (f === "auditoria" || f === "finalizado") return true; // passo 6
+      return false;
+    }
+
     const checkFase = () => {
       if (done || !faseFallback || !urls.fase) return;
       api(urls.fase)
         .then((d) => {
           if (done || !d) return;
-          var avancou = typeof d.passo === "number" && d.passo > startPasso;
-          var aguardando = d.fase && d.fase.indexOf("aguardando") !== -1;
-          if (avancou || aguardando) {
+          if (_faseEstavelParaReload(d)) {
             finish(() => { if (loadingId) hideLoading(loadingId); transitionReload(); });
           }
         })
@@ -853,6 +868,11 @@
   var btnAdm = document.getElementById("btn-confirmar-adm");
   if (btnAdm) {
     btnAdm.addEventListener("click", function() {
+      // Trava anti-duplo-submit: desabilita no clique; só reabilita em erro/validação.
+      // Num fluxo de sucesso a página recarrega, então o botão permanece travado
+      // (nunca re-renderiza o "confirmar" depois de confirmado).
+      if (btnAdm.disabled) return;
+      btnAdm.disabled = true;
       function enviarAdm(forceFlag) {
         var body = {};
         ADM_CFG.forEach(function(cfg) {
@@ -867,6 +887,7 @@
             // Erros de validação (HTTP 422)
             if (data.validation_errors) {
               hideLoading("adm-loading");
+              btnAdm.disabled = false;
               handleValidationErrors(data, function() { enviarAdm(true); });
               return;
             }
@@ -890,11 +911,13 @@
             }
           } else {
             hideLoading("adm-loading");
+            btnAdm.disabled = false;
             alert(data.error || "Erro ao confirmar admissibilidade.");
           }
         })
         .catch(function(e) {
           hideLoading("adm-loading");
+          btnAdm.disabled = false;
           alert(e && e.message ? e.message : "Erro de conexao.");
         });
       }
@@ -993,6 +1016,9 @@
   var btnTeses = document.getElementById("btn-confirmar-teses");
   if (btnTeses) {
     btnTeses.addEventListener("click", function() {
+      // Trava anti-duplo-submit (ver btn-confirmar-adm).
+      if (btnTeses.disabled) return;
+      btnTeses.disabled = true;
       function enviarTeses(forceFlag) {
         var payload = { decisoes: teseDecisions };
         if (forceFlag) payload.force = true;
@@ -1004,6 +1030,7 @@
           .then(function(data) {
             if (data.validation_errors) {
               hideLoading("tese-loading");
+              btnTeses.disabled = false;
               handleValidationErrors(data, function() { enviarTeses(true); });
               return;
             }
@@ -1015,11 +1042,13 @@
               pollTask(data.task_id, function() { transitionReload(); }, "tese-loading", true);
             } else {
               hideLoading("tese-loading");
+              btnTeses.disabled = false;
               alert(data.error || "Erro ao confirmar teses.");
             }
           })
           .catch(function(e) {
             hideLoading("tese-loading");
+            btnTeses.disabled = false;
             alert(e && e.message ? e.message : "Erro de conexao.");
           });
       }
@@ -1083,6 +1112,16 @@
     return null;
   }
 
+  // Converte um nó em texto puro preservando quebras de linha (<br> e blocos).
+  // Sem isso o voto (que usa <br>) vinha numa linha só ao colar no DETRAN.
+  function _nodePlain(node) {
+    var html = (node && node.innerHTML != null) ? node.innerHTML : "";
+    if (!html) return (node && node.textContent ? node.textContent : "").trim();
+    var tmp = document.createElement("div");
+    tmp.innerHTML = html.replace(/<br\s*\/?>/gi, "\n");
+    return (tmp.textContent || "").trim();
+  }
+
   function _getSectionText(container, fromKeys, toKeys, skipTitle, trimClosing) {
     var startEl = _findSectionNode(container, fromKeys);
     if (!startEl) return null;
@@ -1095,13 +1134,52 @@
     while (node) {
       if (endBlock && node === endBlock) break;
       if (node.textContent) {
-        var line = node.textContent.trim();
+        var line = _nodePlain(node);
         if (trimClosing && closingRe.test(line)) { node = node.nextElementSibling; continue; }
-        parts.push(line);
+        if (line) parts.push(line);
       }
       node = node.nextElementSibling;
     }
     return parts.join("\n").trim();
+  }
+
+  // Igual ao _getSectionText, mas devolve o HTML da seção — preserva a
+  // centralização e o negrito que o DETRAN exige no voto.
+  function _getSectionHtml(container, fromKeys, toKeys, skipTitle, trimClosing) {
+    var startEl = _findSectionNode(container, fromKeys);
+    if (!startEl) return null;
+    var endEl = toKeys ? _findSectionNode(container, toKeys) : null;
+    var block = startEl.closest("p") || startEl.parentElement;
+    var endBlock = endEl ? (endEl.closest("p") || endEl.parentElement) : null;
+    var wrap = document.createElement("div");
+    var closingRe = /^(este é o relatório|essa é a fundamentação|esta é a fundamentação)\.?$/i;
+    var node = skipTitle ? block.nextElementSibling : block;
+    while (node) {
+      if (endBlock && node === endBlock) break;
+      var line = (node.textContent || "").trim();
+      if (trimClosing && closingRe.test(line)) { node = node.nextElementSibling; continue; }
+      wrap.appendChild(node.cloneNode(true));
+      node = node.nextElementSibling;
+    }
+    var html = wrap.innerHTML.trim();
+    return html || null;
+  }
+
+  // Escreve no clipboard com HTML formatado + texto puro. Ao colar num campo
+  // rico (o do DETRAN, Word), vai o negrito/centralização; num campo simples,
+  // cai no texto puro — que agora preserva as quebras de linha.
+  function _writeRich(html, plain) {
+    plain = plain || "";
+    if (html && window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+      try {
+        var item = new ClipboardItem({
+          "text/html": new Blob([html], { type: "text/html" }),
+          "text/plain": new Blob([plain], { type: "text/plain" }),
+        });
+        return navigator.clipboard.write([item]);
+      } catch (e) { /* fallback abaixo */ }
+    }
+    return navigator.clipboard.writeText(plain);
   }
 
   function _copyBtnFeedback(btn, label, ok) {
@@ -1138,7 +1216,10 @@
       btn.addEventListener("click", function() {
         var text = _getSectionText(container, cfg.from, cfg.to, cfg.skipTitle, cfg.trimClosing);
         if (!text) { _copyBtnFeedback(btn, cfg.label, false); return; }
-        navigator.clipboard.writeText(text).then(function() { _copyBtnFeedback(btn, cfg.label, true); });
+        var html = _getSectionHtml(container, cfg.from, cfg.to, cfg.skipTitle, cfg.trimClosing);
+        _writeRich(html, text)
+          .then(function() { _copyBtnFeedback(btn, cfg.label, true); })
+          .catch(function() { navigator.clipboard.writeText(text).then(function() { _copyBtnFeedback(btn, cfg.label, true); }); });
       });
       bar.appendChild(btn);
     });
@@ -1149,8 +1230,11 @@
     btnAll.className = "px-3 py-1.5 text-xs font-medium rounded-lg border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 hover:border-blue-400 transition flex items-center gap-1 ml-auto";
     btnAll.innerHTML = '<i class="ph ph-copy-simple" style="font-size:13px;"></i> Copiar Tudo';
     btnAll.addEventListener("click", function() {
-      var text = parecerTextoOriginal || container.innerText || container.textContent || "";
-      navigator.clipboard.writeText(text.trim()).then(function() {
+      // Texto puro limpo (sem as tags <div>/<b> cruas que vinham no original)
+      // e HTML formatado para colar com negrito/centralização preservados.
+      var plain = (container.innerText || container.textContent || "").trim();
+      var html = container.innerHTML;
+      _writeRich(html, plain).then(function() {
         btnAll.innerHTML = '<i class="ph ph-check" style="font-size:13px;color:#16a34a;"></i> Copiado!';
         setTimeout(function() {
           btnAll.innerHTML = '<i class="ph ph-copy-simple" style="font-size:13px;"></i> Copiar Tudo';
