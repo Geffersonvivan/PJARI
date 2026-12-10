@@ -289,7 +289,11 @@ def execute(processo) -> ServiceResult:
     except Exception:
         return ServiceResult.falha("Admissibilidade não encontrada.")
 
-    parecer_texto = parecer.texto_ia or parecer.texto_editado or ""
+    # Auditar o que REALMENTE vai para o PDF/DETRAN: o texto editado pelo
+    # julgador quando existe. conteudo_final = texto_editado or texto_ia, a
+    # mesma property usada na tela e no PDF. Antes a auditoria usava texto_ia
+    # primeiro, então edições do julgador não passavam pela blindagem.
+    parecer_texto = parecer.conteudo_final
     if not parecer_texto:
         return ServiceResult.falha("Texto do parecer está vazio.")
 
