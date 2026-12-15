@@ -74,11 +74,17 @@
   .home-folders-bar { background: var(--bg-muted); border-bottom: 1px solid var(--border); position: sticky; top: 60px; z-index: 40; }
   .home-wrap { width: 100%; padding: var(--space-5) 50px; flex: 1; display: flex; flex-direction: column; }
   .home-content { display: flex; flex-direction: column; flex: 1; }
-  .home-welcome { flex: 1; display: flex; align-items: center; justify-content: center; }
-  .home-welcome__inner { text-align: center; }
-  .home-welcome__p { color: #4b5563; font-size: 1.125rem; line-height: 1.7; }
-  .home-welcome__p strong { color: var(--ink); font-weight: 700; }
-  .home-welcome__cta { margin-top: var(--space-6); }
+  /* Campo de upload do PDF (home) */
+  .home-upload { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .hu-zone { width: 100%; max-width: 640px; border: 2px dashed var(--border-strong); border-radius: var(--radius-xl); padding: var(--space-8) var(--space-6); text-align: center; cursor: pointer; transition: border-color .15s, background .15s; background: var(--bg-card); }
+  .hu-zone:hover, .hu-zone--over { border-color: var(--pj-primary); background: var(--pj-primary-soft); }
+  .hu-zone__ic { font-size: 48px; color: var(--pj-primary); display: block; margin-bottom: var(--space-3); pointer-events: none; }
+  .hu-zone__t { font-size: 1.0625rem; font-weight: 600; color: var(--ink); margin-bottom: var(--space-1); pointer-events: none; }
+  .hu-zone__s { font-size: .875rem; color: var(--ink-subtle); pointer-events: none; }
+  .hu-loading { width: 100%; max-width: 640px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-8) var(--space-6); text-align: center; }
+  .hu-loading__t { font-weight: 600; color: var(--ink); margin-top: var(--space-2); }
+  .hu-loading__s { font-size: .875rem; color: var(--ink-subtle); }
+  .hu-err { margin-top: var(--space-4); color: var(--danger); font-size: .875rem; font-weight: 500; text-align: center; }
   /* Modal de exclusão */
   .me-overlay { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; }
   #modal-excluir.hidden { display: none; }
@@ -117,25 +123,21 @@
     </div>
   </div>
 
-  <!-- ── CONTENT CARD ───────────────────────── -->
+  <!-- ── CONTENT CARD (upload direto do PDF) ───────────────── -->
   <div class="pj-card home-content" style="padding:var(--space-8)">
-    <div class="home-welcome">
-      <div class="home-welcome__inner">
-        <p class="home-welcome__p">
-          Seja bem-vindo(a) ao <strong>P-JARI/SC!</strong>
-        </p>
-        <p class="home-welcome__p">
-          Sistema de apoio técnico aos Membros Julgadores da
-        </p>
-        <p class="home-welcome__p">
-          Junta Administrativa de Recursos de Infrações (JARI) de Santa Catarina.
-        </p>
-        <div class="home-welcome__cta">
-          <a href="{% url 'pareceres:processo_novo' %}" class="pj-btn pj-btn--primary pj-btn--lg">
-            Iniciar →
-          </a>
-        </div>
+    <div class="home-upload">
+      <input id="home-file-input" type="file" accept=".pdf" style="display:none">
+      <div id="home-dropzone" class="hu-zone" role="button" tabindex="0" aria-label="Enviar PDF do processo">
+        <i class="ph ph-upload-simple hu-zone__ic"></i>
+        <p class="hu-zone__t">Arraste o PDF do processo aqui ou clique para selecionar</p>
+        <p class="hu-zone__s">Apenas arquivos .PDF — o consolidado do processo</p>
       </div>
+      <div id="home-upload-loading" class="hu-loading" style="display:none">
+        <div class="spinner" style="width:40px;height:40px;border-width:4px"></div>
+        <p class="hu-loading__t">Enviando e iniciando a análise…</p>
+        <p class="hu-loading__s">Não feche esta janela.</p>
+      </div>
+      <p id="home-upload-err" class="hu-err" style="display:none"></p>
     </div>
   </div>
 
@@ -207,5 +209,79 @@ document.getElementById("btn-confirmar-excluir").addEventListener("click", funct
     fecharModalExcluir();
   });
 });
+
+// ── Upload do PDF direto da home ──────────────────────────────
+(function() {
+  var inp  = document.getElementById("home-file-input");
+  var zone = document.getElementById("home-dropzone");
+  var load = document.getElementById("home-upload-loading");
+  var err  = document.getElementById("home-upload-err");
+  if (!zone) return;
+
+  function csrf() {
+    var el = document.querySelector("[name=csrfmiddlewaretoken]");
+    return el ? el.value : "";
+  }
+  function fail(msg) {
+    err.textContent = msg;
+    err.style.display = "";
+    load.style.display = "none";
+    zone.style.display = "";
+  }
+  function pick(f) {
+    if (!f || !f.name.toLowerCase().endsWith(".pdf")) {
+      fail("Apenas arquivos .PDF são aceitos.");
+      return;
+    }
+    err.style.display = "none";
+    zone.style.display = "none";
+    load.style.display = "";
+
+    // 1) cria o processo e recebe o pk
+    fetch("/processo/novo/", { method: "POST", headers: { "X-CSRFToken": csrf() } })
+      .then(function(r) { return r.json().then(function(j) { return { ok: r.ok, j: j }; }); })
+      .then(function(res) {
+        if (!res.ok || !res.j.pk) {
+          if (res.j && res.j.error === "login_required") {
+            window.location.href = "/?login_required=1";
+            return;
+          }
+          throw new Error("create");
+        }
+        var pk = res.j.pk;
+        // 2) envia o PDF consolidado
+        var fd = new FormData();
+        fd.append("consolidado", f);
+        return fetch("/api/processo/" + pk + "/documentos/", {
+          method: "POST", headers: { "X-CSRFToken": csrf() }, body: fd
+        }).then(function(r) {
+          return r.json().then(function(j) { return { ok: r.ok, j: j, pk: pk }; });
+        });
+      })
+      .then(function(res) {
+        if (!res) return;
+        if (res.ok && res.j.ok) {
+          // 3) entra no wizard (já extraindo)
+          window.location.href = "/processo/" + res.pk + "/";
+        } else {
+          fail((res.j && res.j.error) || "Erro ao enviar o PDF.");
+        }
+      })
+      .catch(function() { fail("Erro de conexão. Tente novamente."); });
+  }
+
+  zone.addEventListener("click", function() { inp.click(); });
+  zone.addEventListener("keydown", function(e) {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inp.click(); }
+  });
+  zone.addEventListener("dragover", function(e) { e.preventDefault(); zone.classList.add("hu-zone--over"); });
+  zone.addEventListener("dragleave", function() { zone.classList.remove("hu-zone--over"); });
+  zone.addEventListener("drop", function(e) {
+    e.preventDefault();
+    zone.classList.remove("hu-zone--over");
+    if (e.dataTransfer.files.length) pick(e.dataTransfer.files[0]);
+  });
+  inp.addEventListener("change", function() { if (inp.files.length) pick(inp.files[0]); });
+})();
 </script>
 {% endblock %}

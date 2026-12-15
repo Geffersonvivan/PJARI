@@ -105,21 +105,31 @@ def _get_processo_or_404(request, pk):
 
 
 def processo_novo(request):
-    """Cria novo processo — autenticado ou anônimo (até MAX_PROCESSOS_ANONIMOS)."""
+    """Cria novo processo — autenticado ou anônimo (até MAX_PROCESSOS_ANONIMOS).
+
+    GET  → cria e redireciona pro wizard (fluxo do botão "Iniciar").
+    POST → cria e devolve {"ok": True, "pk": …} em JSON (upload direto da home).
+    """
+    is_ajax = request.method == "POST"
+
     if request.user.is_authenticated:
         processo = Processo.objects.create(user=request.user)
-        return redirect("pareceres:processo_wizard", pk=processo.pk)
+    else:
+        # Anônimo — garantir session
+        if not request.session.session_key:
+            request.session.create()
+        sk = request.session.session_key
 
-    # Anônimo — garantir session
-    if not request.session.session_key:
-        request.session.create()
-    sk = request.session.session_key
+        count = Processo.objects.filter(session_key=sk, user__isnull=True).count()
+        if count >= MAX_PROCESSOS_ANONIMOS:
+            if is_ajax:
+                return JsonResponse({"error": "login_required"}, status=403)
+            return redirect("/?login_required=1")
 
-    count = Processo.objects.filter(session_key=sk, user__isnull=True).count()
-    if count >= MAX_PROCESSOS_ANONIMOS:
-        return redirect("/?login_required=1")
+        processo = Processo.objects.create(session_key=sk)
 
-    processo = Processo.objects.create(session_key=sk)
+    if is_ajax:
+        return JsonResponse({"ok": True, "pk": processo.pk})
     return redirect("pareceres:processo_wizard", pk=processo.pk)
 
 
