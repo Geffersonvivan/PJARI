@@ -2,10 +2,20 @@
 {% block title %}Termos de Uso — P-JARI{% endblock %}
 
 {% block content %}
-<div class="container mx-auto max-w-3xl py-8 px-4">
-    <h1 class="text-2xl font-bold mb-6">Termos de Uso — P-JARI v{{ versao }}</h1>
+<style>
+  .termos-wrap { max-width: 48rem; margin: 0 auto; padding: var(--space-8) var(--space-4); }
+  .termos-wrap h1 { font-size: 1.5rem; font-weight: 700; color: var(--ink); margin-bottom: var(--space-6); }
+  .termos-doc { margin-bottom: var(--space-8); }
+  .termos-doc h2 { font-size: 1.05rem; font-weight: 600; color: var(--ink); margin: var(--space-5) 0 var(--space-2); }
+  .termos-doc h2:first-child { margin-top: 0; }
+  .termos-doc p { color: var(--ink); line-height: 1.6; }
+  .termos-ok { color: var(--success); font-weight: 500; }
+</style>
 
-    <div class="prose mb-8 bg-white rounded-lg p-6 shadow">
+<div class="termos-wrap">
+    <h1>Termos de Uso — P-JARI v{{ versao }}</h1>
+
+    <div class="pj-card termos-doc">
         <h2>1. Objeto</h2>
         <p>O P-JARI é uma ferramenta de assessoria para julgadores da JARI/SC. Todas as decisões finais permanecem sob responsabilidade exclusiva do julgador.</p>
 
@@ -25,12 +35,12 @@
     {% if not ja_aceitou %}
     <form method="post" action="{% url 'core:termos_aceitar' %}">
         {% csrf_token %}
-        <button type="submit" class="btn btn-primary bg-green-700 text-white px-6 py-3 rounded-lg font-semibold hover:bg-green-800">
+        <button type="submit" class="pj-btn pj-btn--primary pj-btn--lg">
             Aceitar Termos de Uso
         </button>
     </form>
     {% else %}
-    <p class="text-green-700 font-medium">Termos aceitos.</p>
+    <p class="termos-ok">Termos aceitos.</p>
     {% endif %}
 </div>
 {% endblock %}
