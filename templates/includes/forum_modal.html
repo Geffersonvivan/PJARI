@@ -1,21 +1,20 @@
 <!-- Forum Modal -->
 <style>
-    .forum-text a { color: #3b82f6; text-decoration: underline; }
-    .forum-text a:hover { color: #2563eb; }
+    .forum-text a { color: var(--pj-primary); text-decoration: underline; }
+    .forum-text a:hover { color: var(--pj-primary-hover); }
     @keyframes slideUpFade { to { transform: translateY(0); opacity: 1; } }
 </style>
 
 <div id="forum-modal"
     class="fixed inset-0 z-50 flex items-center justify-center hidden bg-gray-900/60 backdrop-blur-sm p-4 transition-opacity">
-    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-5xl overflow-hidden transform transition-all flex flex-col max-h-[90vh]">
+    <div class="w-full max-w-5xl overflow-hidden transform transition-all flex flex-col max-h-[90vh] pj-modal" style="max-width:64rem">
 
         <!-- Header -->
-        <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50 flex-shrink-0">
-            <h3 class="text-xl font-bold text-gray-800 flex items-center gap-2 mb-0">
-                <i class="ph ph-chats-circle text-blue-500"></i> Forum dos Julgadores
+        <div class="pj-modal__head flex-shrink-0">
+            <h3 class="pj-modal__title" style="font-size:20px">
+                <i class="ph ph-chats-circle" style="color:var(--pj-primary)"></i> Forum dos Julgadores
             </h3>
-            <button onclick="fecharModalForum()"
-                class="text-gray-400 hover:text-gray-600 transition p-1 hover:bg-gray-100 rounded-lg shrink-0 ml-4 focus:outline-none">
+            <button onclick="fecharModalForum()" class="pj-modal__close">
                 <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                 </svg>
@@ -24,7 +23,7 @@
 
         <!-- Body -->
         <div class="p-6 overflow-y-auto flex-1 bg-white relative">
-            <div class="absolute top-0 right-0 w-64 h-64 bg-blue-50 rounded-full blur-3xl -mx-20 -my-20 opacity-50 pointer-events-none"></div>
+            <div class="absolute top-0 right-0 w-64 h-64 bg-green-50 rounded-full blur-3xl -mx-20 -my-20 opacity-50 pointer-events-none"></div>
 
             <div class="relative z-10 flex flex-col md:flex-row md:items-start justify-between gap-6">
                 <!-- Coluna Principal -->
@@ -36,11 +35,11 @@
                         <form id="formNovoPost" onsubmit="forumSubmitPost(event)">
                             <textarea id="forum_novo_conteudo" rows="3"
                                 placeholder="O que voce quer compartilhar com a comunidade?"
-                                class="w-full p-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition shadow-sm text-sm resize-none bg-white"
+                                class="w-full p-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-green-600 focus:border-green-600 transition shadow-sm text-sm resize-none bg-white"
                                 required></textarea>
                             <div class="flex justify-end mt-3">
                                 <button type="submit" id="btnSubmitPost"
-                                    class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold shadow-sm transition-colors">
+                                    class="pj-btn pj-btn--primary">
                                     Publicar no Mural
                                 </button>
                             </div>
@@ -63,9 +62,9 @@
                         <i class="ph ph-push-pin text-lg text-red-400"></i> Regras do Forum
                     </h4>
                     <div class="group relative bg-white border border-gray-100 rounded-2xl p-3 shadow-sm hover:shadow-md transition-all overflow-hidden">
-                        <div class="absolute inset-y-0 left-0 w-1 bg-blue-500 rounded-l-2xl group-hover:w-1.5 transition-all"></div>
+                        <div class="absolute inset-y-0 left-0 w-1 bg-green-600 rounded-l-2xl group-hover:w-1.5 transition-all"></div>
                         <div class="pl-2 flex gap-3 items-start">
-                            <i class="ph ph-shield-check text-blue-500 text-lg mt-0.5"></i>
+                            <i class="ph ph-shield-check text-green-600 text-lg mt-0.5"></i>
                             <div>
                                 <h5 class="text-xs font-bold text-gray-800 mb-0.5">Decoro</h5>
                                 <p class="text-[11px] text-gray-500 leading-tight">Mantenha um nivel tecnico e respeitoso nos debates.</p>
@@ -164,7 +163,7 @@ async function forumCarregarPosts() {
             const html = `
             <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm hover:border-gray-200 transition" id="post-${post.id}">
                 <div class="flex items-center gap-3 mb-3">
-                    <div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-sm shadow-inner shrink-0">
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center text-white font-bold text-sm shadow-inner shrink-0">
                         ${initial}
                     </div>
                     <div>
@@ -174,7 +173,7 @@ async function forumCarregarPosts() {
                 </div>
                 <div class="text-sm text-gray-700 leading-relaxed mb-3 whitespace-pre-wrap forum-text">${_forumUrlize(post.conteudo)}</div>
                 <div class="flex items-center gap-4 pt-3 border-t border-gray-50">
-                    <button onclick="forumCurtir(${post.id})" class="flex items-center gap-1.5 text-xs font-semibold text-gray-500 hover:text-blue-600 transition focus:outline-none" id="btn-like-${post.id}">
+                    <button onclick="forumCurtir(${post.id})" class="flex items-center gap-1.5 text-xs font-semibold text-gray-500 hover:text-green-700 transition focus:outline-none" id="btn-like-${post.id}">
                         <i class="ph ph-thumbs-up text-base"></i>
                         <span id="count-like-${post.id}">${post.qtd_curtidas || 0}</span>
                     </button>
@@ -187,7 +186,7 @@ async function forumCarregarPosts() {
                     <div id="lista-comentarios-${post.id}" class="space-y-3 mb-4 max-h-60 overflow-y-auto"></div>
                     <form onsubmit="forumComentar(event, ${post.id})" class="flex gap-2">
                         <input type="text" id="novo_comentario_${post.id}" placeholder="Escreva um comentario..."
-                            class="flex-1 bg-white border border-gray-200 rounded-full px-4 py-2 text-xs focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition" required>
+                            class="flex-1 bg-white border border-gray-200 rounded-full px-4 py-2 text-xs focus:ring-2 focus:ring-green-600 focus:border-green-600 outline-none transition" required>
                         <button type="submit" class="bg-gray-800 hover:bg-black text-white rounded-full p-2 h-8 w-8 flex items-center justify-center transition focus:outline-none shrink-0" title="Enviar">
                             <i class="ph ph-paper-plane-tilt text-xs"></i>
                         </button>

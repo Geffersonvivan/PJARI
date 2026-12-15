@@ -187,7 +187,7 @@
           </button>
           {% endif %}
           <div class="flex-1"></div>
-          <button type="button" class="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-gray-500 bg-white border border-gray-200 rounded-full hover:bg-gray-50 hover:border-blue-300 hover:text-blue-600 transition-all" title="Buscar no PDF"
+          <button type="button" class="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-gray-500 bg-white border border-gray-200 rounded-full hover:bg-gray-50 hover:border-green-300 hover:text-green-700 transition-all" title="Buscar no PDF"
                   onclick="triggerPdfSearch()" style="box-shadow:0 1px 2px rgba(0,0,0,.06);">
             <i class="ph ph-magnifying-glass" style="font-size:13px;"></i>
             <span>Buscar: <kbd style="font-size:10px;background:#f1f3f4;border:1px solid #dadce0;border-radius:3px;padding:0 4px;">Ctrl+F</kbd> ou <kbd style="font-size:10px;background:#f1f3f4;border:1px solid #dadce0;border-radius:3px;padding:0 4px;">⌘+F</kbd></span>
@@ -222,15 +222,15 @@
       <!-- Modal backdrop -->
       <div class="fixed inset-0 z-50 flex items-center justify-center p-4" id="modal-documentos">
         <div class="absolute inset-0 bg-black/40 backdrop-blur-sm"></div>
-        <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden z-10">
+        <div class="relative overflow-hidden z-10 pj-modal" style="max-width:32rem">
 
           <!-- Header -->
-          <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-            <div class="flex items-center gap-2">
-              <i class="ph ph-files text-blue-600 text-xl"></i>
-              <h2 class="text-base font-semibold text-gray-800">Carregar Documentos do Processo</h2>
-            </div>
-            <button onclick="window.location.href='{% url 'pareceres:home' %}'" class="p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
+          <div class="pj-modal__head">
+            <h2 class="pj-modal__title">
+              <i class="ph ph-files" style="color:var(--pj-primary);font-size:24px"></i>
+              Carregar Documentos do Processo
+            </h2>
+            <button onclick="window.location.href='{% url 'pareceres:home' %}'" class="pj-modal__close">
               <i class="ph ph-x text-lg"></i>
             </button>
           </div>
@@ -243,7 +243,7 @@
             <!-- Drop zone -->
             <input id="doc-file-input" type="file" accept=".pdf" style="display:none;">
             <div id="doc-dropzone"
-                 class="border-2 border-dashed border-gray-300 rounded-2xl py-8 px-6 text-center cursor-pointer transition-all hover:border-blue-400 hover:bg-blue-50/30"
+                 class="border-2 border-dashed border-gray-300 rounded-2xl py-8 px-6 text-center cursor-pointer transition-all hover:border-green-400 hover:bg-green-50/30"
                  style="min-height:140px;">
               <i class="ph ph-upload-simple text-gray-400 block mb-2" style="font-size:40px;pointer-events:none;"></i>
               <p style="pointer-events:none;" class="text-sm font-semibold text-gray-700 mb-1">Arraste os PDFs aqui ou clique para selecionar</p>
@@ -864,8 +864,8 @@
     color: #9ca3af; border-radius: 6px; transition: all .15s;
     display: flex; align-items: center; font-size: 18px;
   }
-  .btn-colar-data:hover { color: #2563eb; background: #eff6ff; }
-  .btn-colar-data.ok { color: #16a34a; }
+  .btn-colar-data:hover { color: var(--pj-primary); background: var(--pj-primary-soft); }
+  .btn-colar-data.ok { color: var(--success); }
 
   /* Badges de confiança da extração */
   .conf-badge {
@@ -878,7 +878,7 @@
   .conf-tooltip {
     display: none; position: absolute; bottom: calc(100% + 6px); left: 50%;
     transform: translateX(-50%); white-space: nowrap;
-    background: #1f2937; color: #fff; font-size: 10px; font-weight: 400;
+    background: var(--ink); color: #fff; font-size: 10px; font-weight: 400;
     padding: 4px 10px; border-radius: 6px; z-index: 50;
     text-transform: none; letter-spacing: normal;
     box-shadow: 0 2px 8px rgba(0,0,0,.15);
@@ -886,7 +886,7 @@
   .conf-tooltip::after {
     content: ''; position: absolute; top: 100%; left: 50%;
     transform: translateX(-50%); border: 4px solid transparent;
-    border-top-color: #1f2937;
+    border-top-color: var(--ink);
   }
   .conf-badge.show-tip .conf-tooltip,
   .conf-badge:hover .conf-tooltip { display: block; }
@@ -894,12 +894,12 @@
     content: ''; display: inline-block;
     width: 6px; height: 6px; border-radius: 50%;
   }
-  .conf-alta { background: #dcfce7; color: #166534; }
-  .conf-alta::before { background: #22c55e; }
-  .conf-media { background: #fef9c3; color: #854d0e; }
-  .conf-media::before { background: #eab308; }
-  .conf-baixa { background: #fee2e2; color: #991b1b; }
-  .conf-baixa::before { background: #ef4444; animation: pulse-dot 1.5s infinite; }
+  .conf-alta { background: var(--success-soft); color: var(--success); }
+  .conf-alta::before { background: var(--success); }
+  .conf-media { background: var(--warning-soft); color: var(--warning); }
+  .conf-media::before { background: var(--warning); }
+  .conf-baixa { background: var(--danger-soft); color: var(--danger); }
+  .conf-baixa::before { background: var(--danger); animation: pulse-dot 1.5s infinite; }
   @keyframes pulse-dot { 0%,100% { opacity:1; } 50% { opacity:.4; } }
 
   /* Wizard: full viewport, no page scroll, steps scroll internally */
@@ -935,21 +935,22 @@
 
 <!-- Modal de Validação (reutilizável) -->
 <div id="modal-validacao" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40">
-  <div class="bg-white rounded-xl shadow-2xl max-w-lg w-full mx-4 overflow-hidden">
-    <div class="px-6 py-4 bg-amber-50 border-b border-amber-200 flex items-center gap-3">
-      <i class="ph ph-warning text-2xl text-amber-600"></i>
-      <h3 class="font-semibold text-gray-800">Dados incompletos para avancar</h3>
+  <div class="mx-4 overflow-hidden pj-modal" style="max-width:32rem">
+    <div class="pj-modal__head" style="background:var(--warning-soft)">
+      <h3 class="pj-modal__title" style="font-size:16px">
+        <i class="ph ph-warning" style="color:var(--warning);font-size:24px"></i>
+        Dados incompletos para avancar
+      </h3>
     </div>
     <div id="modal-validacao-body" class="px-6 py-4 max-h-80 overflow-y-auto">
       <!-- Erros são injetados aqui via JS -->
     </div>
-    <div class="px-6 py-4 bg-gray-50 border-t flex justify-end gap-3">
-      <button id="modal-validacao-fechar"
-        class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+    <div class="pj-modal__foot" style="background:var(--bg-muted)">
+      <button id="modal-validacao-fechar" class="pj-btn pj-btn--secondary">
         Corrigir
       </button>
       <button id="modal-validacao-forcar"
-        class="hidden px-4 py-2 text-sm font-medium text-white bg-amber-600 rounded-lg hover:bg-amber-700 transition-colors">
+        class="hidden pj-btn" style="background:var(--warning);color:#fff">
         <i class="ph ph-arrow-right mr-1"></i> Forcar Avanco
       </button>
     </div>
