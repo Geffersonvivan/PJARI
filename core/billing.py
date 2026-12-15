@@ -22,24 +22,48 @@ _log = logging.getLogger(__name__)
 
 # ── Planos ───────────────────────────────────────────────────────────────────
 
+# Preços e volumes espelham a landing page (LP). Cada processo = 1 crédito.
+# Cada plano existe em ciclo mensal e semestral (6x o volume mensal).
 PLANS = {
     "basic": {
-        "title": "Pacote Inicial",
-        "description": "5 pareceres avulsos",
-        "price": 49.90,
-        "credits": 5,
-        "credits_base": 5,
+        "title": "Básico",
+        "description": "40 processos por mês",
+        "price": 360.00,
+        "credits": 40,
+        "credits_base": 40,
         "credits_bonus": 0,
-        "is_subscription": False,
+        "is_subscription": True,
+        "cycle_days": 30,
+    },
+    "basic_sem": {
+        "title": "Básico (semestral)",
+        "description": "40 processos por mês · cobrado a cada 6 meses",
+        "price": 1782.00,
+        "credits": 240,
+        "credits_base": 240,
+        "credits_bonus": 0,
+        "is_subscription": True,
+        "cycle_days": 180,
     },
     "pro": {
-        "title": "Plano Profissional",
-        "description": "30 pareceres/mês + suporte prioritário",
-        "price": 199.90,
-        "credits": 30,
-        "credits_base": 25,
-        "credits_bonus": 5,
+        "title": "Profissional",
+        "description": "80 processos por mês",
+        "price": 540.00,
+        "credits": 80,
+        "credits_base": 80,
+        "credits_bonus": 0,
         "is_subscription": True,
+        "cycle_days": 30,
+    },
+    "pro_sem": {
+        "title": "Profissional (semestral)",
+        "description": "80 processos por mês · cobrado a cada 6 meses",
+        "price": 2922.00,
+        "credits": 480,
+        "credits_base": 480,
+        "credits_bonus": 0,
+        "is_subscription": True,
+        "cycle_days": 180,
     },
 }
 
@@ -149,7 +173,7 @@ def _process_payment(session):
 
             if plan["is_subscription"]:
                 agora = timezone.now()
-                expiracao = agora + datetime.timedelta(days=30)
+                expiracao = agora + datetime.timedelta(days=plan.get("cycle_days", 30))
 
                 user.subscriptions.filter(is_active=True).update(is_active=False)
 
