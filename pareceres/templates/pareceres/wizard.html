@@ -78,13 +78,7 @@
   <!-- ── PROGRESS CARD (Stepper pj-*) ──────────────────────── -->
   <div class="pj-card" style="padding:var(--space-5);margin-bottom:var(--space-6)">
     <div class="pj-st-head">
-      <div style="display:flex;align-items:center;gap:var(--space-2)">
-        <b id="st-passo">Passo {{ passo_atual }} de 6</b>
-        <button type="button" onclick="abrirAjudaTela()" title="O que é esta tela?" id="btn-ajuda-tela"
-                class="flex items-center justify-center w-5 h-5 rounded-full text-green-700 bg-green-50 hover:bg-green-100 transition-colors" style="font-size:12px;line-height:1;">
-          <i class="ph ph-question"></i>
-        </button>
-      </div>
+      <b id="st-passo">Passo {{ passo_atual }} de 6</b>
       <s id="fase-label">{{ processo.recorrente|default:"Novo processo" }}</s>
     </div>
     <div class="st" id="stepper-bars">
