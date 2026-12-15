@@ -2,41 +2,79 @@
 {% block title %}P-JARI — Relatório {{ mes_label }}/{{ ano }}{% if sessao_rotulo %} — {{ sessao_rotulo }}{% endif %}{% endblock %}
 
 {% block content %}
-<div class="w-full py-8 flex-1" style="padding-left:50px;padding-right:50px;">
+<style>
+  .rm-wrap { width: 100%; padding: var(--space-8) 50px; flex: 1; }
+  .rm-card { margin-bottom: var(--space-6); }
+  .rm-row { display: flex; align-items: center; justify-content: space-between; }
+  .rm-title { font-size: 1.25rem; font-weight: 700; color: var(--ink); }
+  .rm-sub { font-size: .875rem; color: var(--ink-subtle); margin-top: 4px; }
+  .rm-def { color: var(--success); font-weight: 600; }
+  .rm-ind { color: var(--danger); font-weight: 600; }
+  .rm-nc { color: var(--ink-subtle); font-weight: 600; }
+  .rm-actions { display: flex; align-items: center; gap: var(--space-2); }
+  .rm-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-6); }
+  .rm-chip { padding: 4px 12px; font-size: 12px; font-weight: 500; border-radius: var(--radius-full); border: 1px solid var(--border); background: var(--bg-card); color: var(--ink-subtle); text-decoration: none; transition: background .15s; }
+  .rm-chip:hover { background: var(--success-soft); }
+  .rm-chip--on, .rm-chip--on:hover { background: var(--success); color: #fff; border-color: var(--success); }
+  .rm-empty { padding: 48px; text-align: center; }
+  .rm-empty i { color: #d1d5db; }
+  .rm-empty p { color: #9ca3af; margin-top: var(--space-4); }
+  .rm-list > * + * { margin-top: var(--space-3); }
+  .rm-item { border-radius: var(--radius-lg); padding: var(--space-4) var(--space-6); transition: border-color .15s; }
+  .rm-item:hover { border-color: var(--border-strong); }
+  .rm-item__head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 4px; }
+  .rm-item__num { font-size: 10px; font-weight: 600; letter-spacing: .03em; color: #9ca3af; }
+  .rm-item__cab { font-size: .875rem; font-weight: 700; color: var(--ink); }
+  .rm-item__meta { display: flex; align-items: center; gap: var(--space-2); }
+  .rm-mark { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 500; color: var(--warning); }
+  .rm-sintese { font-size: 12px; color: var(--ink-subtle); line-height: 1.6; margin-top: var(--space-2); }
+  .rm-edit { margin-top: var(--space-2); }
+  .rm-edit .sintese-input { font-size: 12px; line-height: 1.6; }
+  .rm-edit .sintese-input:focus { outline: none; border-color: var(--pj-primary); box-shadow: 0 0 0 2px var(--pj-primary-soft); }
+  .rm-edit-foot { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
+  .rm-votos { font-size: 12px; color: var(--ink); line-height: 1.6; margin-top: var(--space-2); }
+  @media print {
+    nav, #folders-bar, #nav-sessoes, button, a[href*="home"], .btn-editar,
+    .sintese-edit, .marker-editado { display: none !important; }
+    .pj-card, .rm-item { box-shadow: none !important; }
+    body { background: white !important; }
+  }
+</style>
+<div class="rm-wrap">
 
   <!-- Cabeçalho -->
-  <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mb-6">
-    <div class="flex items-center justify-between">
+  <div class="pj-card rm-card">
+    <div class="rm-row">
       <div>
-        <h1 class="text-xl font-bold text-gray-800">
+        <h1 class="rm-title">
           Relatório mês {{ mes_label|lower }}/{{ ano }}{% if sessao_rotulo %} — {{ sessao_rotulo }}{% endif %}
         </h1>
-        <p class="text-sm text-gray-500 mt-1">
+        <p class="rm-sub">
           {{ total }} processo{{ total|pluralize:"s" }}
           {% if total > 0 %}
           —
-          <span class="text-green-600 font-semibold">{{ deferidos }} deferido{{ deferidos|pluralize:"s" }}</span>
+          <span class="rm-def">{{ deferidos }} deferido{{ deferidos|pluralize:"s" }}</span>
           &middot;
-          <span class="text-red-600 font-semibold">{{ indeferidos }} indeferido{{ indeferidos|pluralize:"s" }}</span>
+          <span class="rm-ind">{{ indeferidos }} indeferido{{ indeferidos|pluralize:"s" }}</span>
           {% if nao_conhecidos %}
           &middot;
-          <span class="text-gray-600 font-semibold">{{ nao_conhecidos }} não conhecido{{ nao_conhecidos|pluralize:"s" }}</span>
+          <span class="rm-nc">{{ nao_conhecidos }} não conhecido{{ nao_conhecidos|pluralize:"s" }}</span>
           {% endif %}
           {% endif %}
         </p>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="rm-actions">
         <a href="{% url 'pareceres:relatorio_mensal_pdf' pasta_id=pasta.id %}{% if sessao %}?sessao={{ sessao }}{% endif %}"
            class="pj-btn pj-btn--primary"
            style="text-decoration:none;">
           <i class="ph ph-file-pdf" style="font-size:16px;"></i>
           Baixar PDF
         </a>
-        <button onclick="window.print()" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-600 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 transition">
+        <button onclick="window.print()" class="pj-btn pj-btn--secondary">
           <i class="ph ph-printer" style="font-size:16px;"></i>
           Imprimir
         </button>
-        <a href="{% url 'pareceres:home' %}" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-600 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 transition" style="text-decoration:none;">
+        <a href="{% url 'pareceres:home' %}" class="pj-btn pj-btn--secondary" style="text-decoration:none;">
           <i class="ph ph-arrow-left" style="font-size:16px;"></i>
           Voltar
         </a>
@@ -45,67 +83,66 @@
   </div>
 
   {% if sessoes %}
-  <div class="flex flex-wrap items-center gap-2 mb-6" id="nav-sessoes">
+  <div class="rm-chips" id="nav-sessoes">
     <a href="{% url 'pareceres:relatorio_mensal' pasta_id=pasta.id %}"
-       class="px-3 py-1 text-xs font-medium rounded-full border transition {% if not sessao %}bg-green-600 text-white border-green-600{% else %}bg-white text-gray-600 border-gray-200 hover:bg-green-50{% endif %}"
+       class="rm-chip {% if not sessao %}rm-chip--on{% endif %}"
        style="text-decoration:none;">Mês inteiro</a>
     {% for s in sessoes %}
     <a href="{% url 'pareceres:relatorio_mensal' pasta_id=pasta.id %}?sessao={{ s.valor }}"
-       class="px-3 py-1 text-xs font-medium rounded-full border transition {% if sessao == s.valor %}bg-green-600 text-white border-green-600{% else %}bg-white text-gray-600 border-gray-200 hover:bg-green-50{% endif %}"
+       class="rm-chip {% if sessao == s.valor %}rm-chip--on{% endif %}"
        style="text-decoration:none;">{% if s.valor == "sem-data" %}{{ s.rotulo }}{% else %}Sessão {{ s.rotulo }}{% endif %}</a>
     {% endfor %}
   </div>
   {% endif %}
 
   {% if not itens %}
-  <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-12 text-center">
-    <i class="ph ph-clipboard-text text-gray-300" style="font-size:48px;"></i>
-    <p class="text-gray-400 mt-4">Nenhum processo finalizado {% if sessao %}nesta sessão{% else %}neste mês{% endif %}.</p>
+  <div class="pj-card rm-empty">
+    <i class="ph ph-clipboard-text" style="font-size:48px;"></i>
+    <p>Nenhum processo finalizado {% if sessao %}nesta sessão{% else %}neste mês{% endif %}.</p>
   </div>
   {% endif %}
 
   <!-- Itens do relatório -->
-  <div class="space-y-3">
+  <div class="rm-list">
     {% for item in itens %}
-    <div class="bg-white rounded-xl border border-gray-100 shadow-sm px-6 py-4 hover:border-gray-200 transition"
+    <div class="pj-card rm-item"
          data-item data-url-sintese="{% url 'pareceres:api_relatorio_sintese_editar' pk=item.processo.pk %}">
       <!-- Cabeçalho: PARECER: NOME / RESULTADO -->
-      <div class="flex items-start justify-between mb-1">
+      <div class="rm-item__head">
         <div>
-          <p class="text-[10px] font-semibold tracking-wide text-gray-400">{{ item.numero }}</p>
-          <p class="text-sm font-bold text-gray-800">{{ item.cabecalho }}</p>
+          <p class="rm-item__num">{{ item.numero }}</p>
+          <p class="rm-item__cab">{{ item.cabecalho }}</p>
         </div>
-        <div class="flex items-center gap-2">
-          <span class="marker-editado inline-flex items-center gap-1 text-[10px] font-medium text-amber-600 {% if not item.editado %}hidden{% endif %}">
+        <div class="rm-item__meta">
+          <span class="marker-editado rm-mark {% if not item.editado %}hidden{% endif %}">
             <i class="ph ph-pencil-line" style="font-size:12px;"></i> Texto editado
           </span>
-          <button type="button"
-             class="btn-editar inline-flex items-center gap-1 px-3 py-1 text-xs font-medium text-gray-600 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 transition">
+          <button type="button" class="btn-editar pj-btn pj-btn--secondary pj-btn--sm">
             <i class="ph ph-pencil-simple" style="font-size:14px;"></i>
             Editar
           </button>
           {% if item.resultado == "DEFERIDO" %}
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-700">DEFERIDO</span>
+          <span class="pj-badge pj-badge--success">DEFERIDO</span>
           {% elif item.resultado == "INDEFERIDO" %}
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">INDEFERIDO</span>
+          <span class="pj-badge pj-badge--danger">INDEFERIDO</span>
           {% elif item.resultado == "NAO_CONHECIDO" %}
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">NÃO CONHECIDO</span>
+          <span class="pj-badge">NÃO CONHECIDO</span>
           {% endif %}
         </div>
       </div>
       <!-- Síntese: modo leitura -->
-      <p class="sintese-view text-xs text-gray-600 leading-relaxed mt-2">{{ item.sintese }}</p>
+      <p class="sintese-view rm-sintese">{{ item.sintese }}</p>
       <!-- Síntese: modo edição (oculto) -->
-      <div class="sintese-edit hidden mt-2">
-        <textarea class="sintese-input w-full border border-gray-300 rounded-lg p-2 text-xs text-gray-700 leading-relaxed focus:ring-2 focus:ring-green-600 focus:border-green-600 outline-none" rows="4">{{ item.sintese }}</textarea>
-        <div class="flex items-center gap-2 mt-2">
+      <div class="sintese-edit rm-edit hidden">
+        <textarea class="sintese-input pj-input" rows="4">{{ item.sintese }}</textarea>
+        <div class="rm-edit-foot">
           <button type="button" class="btn-salvar-sintese pj-btn pj-btn--primary pj-btn--sm">Salvar</button>
-          <button type="button" class="btn-cancelar-sintese px-3 py-1 text-xs font-medium text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition">Cancelar</button>
+          <button type="button" class="btn-cancelar-sintese pj-btn pj-btn--secondary pj-btn--sm">Cancelar</button>
         </div>
       </div>
       <!-- Votos -->
-      <div class="text-xs text-gray-700 leading-relaxed mt-2">
-        <p class="font-semibold">{{ item.voto_principal }}</p>
+      <div class="rm-votos">
+        <p style="font-weight:600">{{ item.voto_principal }}</p>
         <p>{{ item.voto_subsidiario }}</p>
       </div>
     </div>
@@ -113,15 +150,6 @@
   </div>
 
 </div>
-
-<style>
-  @media print {
-    nav, #folders-bar, #nav-sessoes, button, a[href*="home"], .btn-editar,
-    .sintese-edit, .marker-editado { display: none !important; }
-    .shadow-sm { box-shadow: none !important; }
-    body { background: white !important; }
-  }
-</style>
 
 <script>
 (function () {
