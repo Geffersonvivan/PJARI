@@ -1,791 +1,908 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="pt-BR" class="dark scroll-smooth">
+<!doctype html>
+<html lang="pt-BR" data-theme="landing" data-primaria="a">
 <head>
-    <meta charset="utf-8"/>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>P-JARI | Inteligência Artificial para Membros da JARI/SC</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>P-JARI | Inteligência Artificial para Membros da JARI/SC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>:root,[data-theme="plataforma"]{--bg-page:#f1f5f9;--bg-card:#ffffff;--bg-muted:#f9fafb;--bg-inverse:#05060d;--border:#e5e7eb;--border-strong:#d1d5db;--ink:#1f2937;--ink-muted:#6b7280;--ink-subtle:#9ca3af;--brand-mark:#16a34a;--brand-mark-start:#4ade80;--brand-mark-end:#16a34a;--primary-a:#15803d;--primary-a-hover:#166534;--primary-a-soft:#f0fdf4;--on-primary-a:#ffffff;--primary-b:#2563eb;--primary-b-hover:#1d4ed8;--primary-b-soft:#eff6ff;--on-primary-b:#ffffff;--focus-ring:#3b82f6;--success:#15803d;--success-soft:#dcfce7;--danger:#b91c1c;--danger-soft:#fee2e2;--danger-solid:#dc2626;--warning:#b45309;--warning-soft:#fffbeb;--info:#1d4ed8;--info-soft:#eff6ff;--neutral-soft:#f3f4f6;--icon-amber:#fbbf24;--icon-amber-edge:#b45309;--icon-blue:#93c5fd;--icon-blue-edge:#1d4ed8;--icon-green:#86efac;--icon-green-edge:#15803d;--icon-red:#fca5a5;--icon-red-edge:#b91c1c;--whatsapp:#25d366;--shadow-card:0 1px 2px 0 rgba(0,0,0,0.05);--shadow-overlay:0 25px 50px -12px rgba(0,0,0,0.25);}
+[data-theme="landing"]{--bg-page:#02040a;--bg-card:#05060d;--bg-muted:#080b14;--bg-inverse:#f1f5f9;--border:rgba(255,255,255,0.05);--border-strong:rgba(255,255,255,0.16);--ink:#ffffff;--ink-muted:#9ca3af;--ink-subtle:#6b7280;--brand-mark:#4ade80;--brand-mark-start:#4ade80;--brand-mark-end:#16a34a;--primary-a:#4ade80;--primary-a-hover:#22c55e;--primary-a-soft:rgba(34,197,94,0.12);--on-primary-a:#02040a;--primary-b:#60a5fa;--primary-b-hover:#3b82f6;--primary-b-soft:rgba(59,130,246,0.14);--on-primary-b:#02040a;--focus-ring:#60a5fa;--success:#4ade80;--success-soft:rgba(34,197,94,0.14);--danger:#f87171;--danger-soft:rgba(239,68,68,0.14);--danger-solid:#dc2626;--warning:#fbbf24;--warning-soft:rgba(245,158,11,0.14);--info:#60a5fa;--info-soft:rgba(59,130,246,0.14);--neutral-soft:rgba(255,255,255,0.08);--icon-amber:#fbbf24;--icon-amber-edge:#b45309;--icon-blue:#93c5fd;--icon-blue-edge:#1d4ed8;--icon-green:#86efac;--icon-green-edge:#15803d;--icon-red:#fca5a5;--icon-red-edge:#b91c1c;--whatsapp:#25d366;}
+:root{--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-8:32px;--page-gutter:48px;--radius-md:8px;--radius-lg:12px;--radius-xl:16px;--radius-full:9999px;--z-sticky:40;--z-dropdown:50;--z-modal:60;--z-toast:70;--font-sans:Inter, system-ui, sans-serif;--font-display:"Space Grotesk", Inter, system-ui, sans-serif;--font-mono:ui-monospace, SFMono-Regular, Menlo, monospace;}
+/* P-JARI — componentes-base (proposta). Todos os valores vêm de tokens.json.
+   A primária é escolhida por [data-primaria="a|b"]; o padrão provisório é A. */
+:root,[data-primaria="a"]{--pj-primary:var(--primary-a);--pj-primary-hover:var(--primary-a-hover);--pj-primary-soft:var(--primary-a-soft);--pj-on-primary:var(--on-primary-a)}
+[data-primaria="b"]{--pj-primary:var(--primary-b);--pj-primary-hover:var(--primary-b-hover);--pj-primary-soft:var(--primary-b-soft);--pj-on-primary:var(--on-primary-b)}
+[data-theme="landing"]{--pj-primary:var(--primary-a);--pj-primary-hover:var(--primary-a-hover);--pj-primary-soft:var(--primary-a-soft);--pj-on-primary:var(--on-primary-a)}
+[data-theme="landing"][data-primaria="b"],[data-theme="landing"] [data-primaria="b"]{--pj-primary:var(--primary-b);--pj-primary-hover:var(--primary-b-hover);--pj-primary-soft:var(--primary-b-soft);--pj-on-primary:var(--on-primary-b)}
 
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com"/>
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet"/>
+/* Botão */
+.pj-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);height:40px;padding:0 var(--space-4);border:1px solid transparent;border-radius:var(--radius-lg);font:600 14px/20px var(--font-sans);cursor:pointer;text-decoration:none;white-space:nowrap}
+.pj-btn:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.pj-btn--sm{height:32px;padding:0 var(--space-3);border-radius:var(--radius-md);font-size:12px}
+.pj-btn--lg{height:48px;padding:0 var(--space-6)}
+.pj-btn--pill{border-radius:var(--radius-full)}
+.pj-btn--primary{background:var(--pj-primary);color:var(--pj-on-primary);border-color:var(--pj-primary-hover)}
+.pj-btn--primary:hover{background:var(--pj-primary-hover)}
+.pj-btn--secondary{background:var(--bg-card);color:var(--ink);border-color:var(--border-strong)}
+.pj-btn--secondary:hover{background:var(--bg-muted)}
+.pj-btn--ghost{background:none;color:var(--pj-primary)}
+.pj-btn--ghost:hover{background:var(--pj-primary-soft)}
+.pj-btn--danger{background:var(--danger-solid);color:#fff;border-color:var(--danger)}
+.pj-btn--danger-ghost{background:none;color:var(--danger)}
+.pj-btn--danger-ghost:hover{background:var(--danger-soft)}
+.pj-btn--tonal{background:var(--pj-primary-soft);color:var(--pj-primary-hover);border-color:color-mix(in srgb,var(--pj-primary) 35%,var(--bg-card))}
+.pj-btn--tonal:hover,.pj-btn--tonal.is-hover{background:color-mix(in srgb,var(--pj-primary) 14%,var(--bg-card))}
+.pj-btn--danger-tonal{background:var(--danger-soft);color:var(--danger);border-color:var(--icon-red)}
+.pj-btn--danger-tonal:hover,.pj-btn--danger-tonal.is-hover{background:color-mix(in srgb,var(--danger) 14%,var(--bg-card))}
+.pj-btn .pj-ico,.pj-btn .pj-icon{width:18px;height:18px}
+.pj-btn[disabled]{opacity:.5;cursor:not-allowed}
+.pj-btn--icon{width:40px;padding:0}
+.pj-btn--icon.pj-btn--sm{width:32px}
+.pj-btn--loading{pointer-events:none;cursor:progress}
+.pj-btn .pj-spinner{display:inline-block;flex:none;width:24px;height:24px;--sp-w:3;animation:pj-spin .8s linear infinite}
+.pj-spinner__t{fill:none;stroke:var(--border-strong);stroke-width:var(--sp-w)}
+.pj-spinner__a{fill:none;stroke:var(--pj-primary);stroke-width:var(--sp-w);stroke-linecap:round;stroke-dasharray:25 75}
+.pj-btn .pj-spinner__t{stroke:currentColor;opacity:.3}
+.pj-btn .pj-spinner__a{stroke:currentColor}
+.pj-btn--primary.is-hover{background:var(--pj-primary-hover)}
+.pj-btn--secondary.is-hover{background:var(--bg-muted)}
+.pj-btn--ghost.is-hover{background:var(--pj-primary-soft)}
+.pj-btn--danger:hover,.pj-btn--danger.is-hover{filter:brightness(.9)}
+.pj-btn--danger-ghost.is-hover{background:var(--danger-soft)}
+.pj-btn.is-focus{outline:2px solid var(--focus-ring);outline-offset:2px}
 
-    <!-- Phosphor Icons CDN -->
-    <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+/* Campo */
+.pj-field{display:flex;flex-direction:column;gap:6px;font-family:var(--font-sans)}
+.pj-label{font:700 12px/16px var(--font-sans);letter-spacing:.05em;text-transform:uppercase;color:var(--ink-muted)}
+.pj-input{width:100%;box-sizing:border-box;padding:var(--space-3) var(--space-4);background:var(--bg-card);color:var(--ink);border:1px solid var(--border-strong);border-radius:var(--radius-lg);font:400 14px/20px var(--font-sans)}
+.pj-input::placeholder{color:var(--ink-subtle)}
+.pj-input:hover:not(:disabled){border-color:var(--ink-muted)}
+.pj-input:focus{outline:2px solid var(--focus-ring);outline-offset:0;border-color:transparent}
+.pj-input:disabled{background:var(--bg-muted);color:var(--ink-muted);cursor:not-allowed}
+.pj-input.is-focus{outline:2px solid var(--focus-ring);border-color:transparent}
+.pj-input--manual{background:var(--warning-soft);border-color:var(--warning)}
+.pj-input--error{border-color:var(--danger)}
+.pj-help{font:400 12px/16px var(--font-sans);color:var(--ink-muted)}
+.pj-help--error{color:var(--danger)}
+.pj-help--manual{color:var(--warning)}
+.pj-help--error,.pj-help--manual{display:inline-flex;align-items:center;gap:var(--space-1)}
+.pj-help .pj-icon{width:14px;height:14px}
+.pj-select{position:relative;display:block}
+.pj-select select{appearance:none;-webkit-appearance:none;padding-right:44px;cursor:pointer}
+.pj-select__caret{position:absolute;right:var(--space-4);top:50%;width:16px;height:16px;margin-top:-8px;color:var(--ink-muted);pointer-events:none}
 
-    <!-- GSAP CDN -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+/* Card */
+.pj-card{background:var(--bg-card);color:var(--ink);border:1px solid var(--border);border-radius:var(--radius-xl);box-shadow:var(--shadow-card);padding:var(--space-6);font-family:var(--font-sans)}
+.pj-card--compact{padding:var(--space-5)}
+.pj-card__head{display:flex;align-items:center;gap:var(--space-3);margin-bottom:var(--space-2)}
+.pj-card__head .pj-card__title{margin:0}
+.pj-card__head .pj-icon{width:28px;height:28px}
+.pj-card__value{margin:0 0 var(--space-1);font:700 28px/32px var(--font-display);font-variant-numeric:tabular-nums}
+.pj-card__title{margin:0 0 var(--space-2);font:600 18px/28px var(--font-sans)}
+.pj-card__text{margin:0;font:400 14px/20px var(--font-sans);color:var(--ink-muted)}
 
-    <!-- Tailwind CDN (dev) -->
-    <script src="https://cdn.tailwindcss.com"></script>
+/* Badge */
+.pj-badge{white-space:nowrap;display:inline-flex;align-items:center;gap:var(--space-1);padding:2px var(--space-2);border-radius:var(--radius-full);font:600 11px/16px var(--font-sans);letter-spacing:.02em;text-transform:uppercase;background:var(--neutral-soft);color:var(--ink)}
+.pj-badge--success{background:var(--success-soft);color:var(--success)}
+.pj-badge--danger{background:var(--danger-soft);color:var(--danger)}
+.pj-badge--warning{background:var(--warning-soft);color:var(--warning)}
+.pj-badge--info{background:var(--info-soft);color:var(--info)}
+.pj-badge .pj-icon{width:14px;height:14px}
+.pj-badge--lg .pj-icon{width:18px;height:18px}
+.pj-badge--lg{padding:var(--space-2) var(--space-4);font-size:14px;line-height:20px}
 
-    <style>
-        :root {
-            --color-primary: #ffffff;
-            --color-secondary: #9ca3af;
-            --color-accent: #22c55e;
-            --color-neutral: #111111;
-        }
+/* Alerta inline */
+.pj-alert{display:flex;gap:var(--space-3);padding:var(--space-4) var(--space-5);border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--bg-muted);color:var(--ink);font:400 14px/20px var(--font-sans)}
+.pj-alert__title{display:block;font-weight:600}
+.pj-alert .pj-icon{margin-top:1px}
+.pj-alert--info{background:var(--info-soft);border-color:var(--icon-blue)}
+.pj-alert--info .pj-alert__title{color:var(--info)}
+.pj-alert--success{background:var(--success-soft);border-color:var(--icon-green)}
+.pj-alert--success .pj-alert__title{color:var(--success)}
+.pj-alert--warning{background:var(--warning-soft);border-color:var(--icon-amber)}
+.pj-alert--warning .pj-alert__title{color:var(--warning)}
+.pj-alert--danger{background:var(--danger-soft);border-color:var(--icon-red)}
+.pj-alert--danger .pj-alert__title{color:var(--danger)}
 
-        body {
-            background-color: #02040A;
-            color: #ffffff;
-            font-family: 'Inter', sans-serif;
-            overflow-x: hidden;
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
-        }
+/* Modal */
+.pj-backdrop{display:flex;align-items:center;justify-content:center;padding:var(--space-4);background:rgba(0,0,0,.45)}
+.pj-modal{width:100%;max-width:480px;background:var(--bg-card);color:var(--ink);border:1px solid var(--border);border-radius:var(--radius-xl);box-shadow:var(--shadow-overlay);font-family:var(--font-sans)}
+.pj-modal__head{display:flex;align-items:center;justify-content:space-between;padding:var(--space-4) var(--space-6);border-bottom:1px solid var(--border)}
+.pj-modal__title{display:flex;align-items:center;gap:var(--space-3);margin:0;font:600 18px/28px var(--font-sans)}
+.pj-modal__title .pj-icon{width:28px;height:28px}
+.pj-modal__close{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:0;border-radius:var(--radius-lg);background:none;color:var(--ink-muted);cursor:pointer}
+.pj-modal__close:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.pj-modal__close:hover{background:var(--bg-muted)}
+.pj-modal__body{padding:var(--space-5) var(--space-6);font:400 14px/20px var(--font-sans);color:var(--ink-muted)}
+.pj-modal__foot{display:flex;justify-content:flex-end;gap:var(--space-2);padding:var(--space-4) var(--space-6);border-top:1px solid var(--border)}
 
-        .font-display { font-family: 'Space Grotesk', sans-serif; }
+/* Toast */
+.pj-toast{display:flex;align-items:flex-start;gap:var(--space-3);width:340px;padding:var(--space-3) var(--space-4);background:var(--bg-card);color:var(--ink);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-overlay);font:400 14px/20px var(--font-sans)}
+.pj-toast .pj-icon{margin-top:0}
+.pj-toast__title{display:block;font-weight:600}
+.pj-toast__text{color:var(--ink-muted)}
+.pj-toast__body{flex:1;min-width:0}
+.pj-toast__close{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;margin:-4px -8px -4px 0;border:0;border-radius:var(--radius-lg);background:none;color:var(--ink-muted);cursor:pointer}
+.pj-toast__close:hover{background:var(--bg-muted)}
+.pj-toast__close:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.pj-toast__close .pj-ico{width:16px;height:16px}
 
-        .text-gradient {
-            background-clip: text;
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-image: linear-gradient(to right, #ffffff, #9ca3af);
-        }
+/* Stepper: nós conectados por segmentos, caixa suave no passo atual, descrição por passo. Proposta do Cowork (dez/2026). */
+.pj-st-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.pj-st-head b{font:700 14px/20px var(--font-sans);color:var(--ink)}
+.pj-st-head s{font:500 12px/16px var(--font-sans);color:var(--ink-muted);text-decoration:none}
+.st{display:grid;grid-template-columns:repeat(6,1fr)}
+.pj-st-cell{position:relative;display:flex;flex-direction:column;align-items:center;padding:10px 6px 8px}
+.pj-st-cell.cur::before{content:"";position:absolute;inset:0;background:var(--pj-primary-soft);border:1px solid var(--success-soft);border-radius:12px;z-index:0}
+.pj-st-seg{position:absolute;top:26px;height:2px;left:-50%;right:50%;border-radius:2px;background:var(--border-strong);z-index:0}
+.pj-st-cell:first-child .pj-st-seg{display:none}
+.pj-st-seg.done{background:var(--pj-primary)}
+.pj-st-node{position:relative;z-index:1;width:32px;height:32px;border-radius:9999px;display:grid;place-items:center;background:var(--bg-card);border:1.5px solid var(--border-strong);color:var(--ink-subtle);font:700 13px/1 var(--font-sans)}
+.pj-st-node.done{background:var(--pj-primary);border-color:var(--pj-primary);color:var(--pj-on-primary)}
+.pj-st-node.cur{border:2.5px solid var(--pj-primary);color:var(--pj-primary)}
+.pj-st-ttl{position:relative;z-index:1;margin-top:10px;font:600 12px/16px var(--font-sans);color:var(--ink-subtle);text-align:center}
+.pj-st-ttl.done{color:var(--ink-muted)}
+.pj-st-ttl.cur{color:var(--ink);font-weight:700}
+.pj-st-dsc{position:relative;z-index:1;margin-top:2px;font:400 11px/15px var(--font-sans);color:var(--ink-subtle);text-align:center}
+.pj-st-dsc.cur{color:var(--ink-muted)}
+.pj-st-node .pj-ico{width:16px;height:16px}
 
-        .text-gradient-accent {
-            background-clip: text;
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-image: linear-gradient(135deg, #22c55e, #10b981);
-        }
+/* Spinner e carregamento */
+@keyframes pj-spin{to{transform:rotate(360deg)}}
+.pj-spinner{display:inline-block;flex:none;width:24px;height:24px;box-sizing:border-box;border:3px solid var(--border-strong);border-top-color:var(--pj-primary);border-radius:var(--radius-full);animation:pj-spin .8s linear infinite}
+.pj-spinner--sm{width:16px;height:16px}
+.pj-spinner--lg{width:40px;height:40px;--sp-w:2.4}
+@media (prefers-reduced-motion:reduce){.pj-spinner{animation-duration:3s}}
+.pj-loading{display:flex;flex-direction:column;align-items:center;gap:var(--space-3);padding:var(--space-8) var(--space-6);text-align:center;font-family:var(--font-sans)}
+.pj-loading__title{margin:0;font:600 14px/20px var(--font-sans);color:var(--ink)}
+.pj-loading__text{margin:0;font:400 12px/16px var(--font-sans);color:var(--ink-muted)}
+.pj-overlay-host{position:relative}
+.pj-overlay{position:absolute;inset:0;z-index:var(--z-sticky);display:flex;align-items:center;justify-content:center;border-radius:inherit}
+.pj-overlay::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--bg-card);opacity:.88}
+.pj-overlay>*{position:relative}
 
-        .glass-panel {
-            background: rgba(255, 255, 255, 0.02);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.05);
-            transition: all 0.3s ease;
-        }
+/* Avatar */
+.pj-avatar{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;border-radius:var(--radius-full);background:var(--pj-primary-soft);color:var(--pj-primary-hover);box-shadow:inset 0 0 0 1.25px color-mix(in srgb,var(--pj-primary) 35%,var(--bg-card));font:700 12px/1 var(--font-display);overflow:hidden}
+.pj-avatar--lg{width:40px;height:40px;font-size:14px}
 
-        .nav-link {
-            position: relative;
-            padding: 6px 16px;
-            border-radius: 999px;
-            transition: color .35s ease;
-            font-size: 0.875rem;
-            font-weight: 500;
-            color: #9ca3af;
-        }
-        .nav-link::before {
-            content: ""; position: absolute; inset: -4px -8px; border-radius: 999px;
-            background: radial-gradient(circle at center, rgba(255,255,255,0.15), rgba(255,255,255,0.05) 35%, transparent 70%);
-            opacity: 0; transform: scale(.6); transition: opacity .35s ease, transform .35s ease; pointer-events: none; filter: blur(6px);
-        }
-        .nav-link:hover::before { opacity: 1; transform: scale(1); }
-        .nav-link:hover { color: white; text-shadow: 0 0 10px rgba(255,255,255,0.25); }
-        .nav-link::after {
-            content: ""; position: absolute; left: 10%; bottom: -2px; width: 80%; height: 1px;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.7), transparent);
-            opacity: 0; transform: scaleX(.3); transition: opacity .35s ease, transform .35s ease;
-        }
-        .nav-link:hover::after { opacity: 1; transform: scaleX(1); }
+/* Navbar e menu do avatar */
+.pj-nav{position:relative;display:flex;align-items:center;justify-content:space-between;height:60px;box-sizing:border-box;padding:0 var(--page-gutter);background:var(--bg-card);color:var(--ink);border-bottom:1px solid var(--border);font-family:var(--font-sans)}
+.pj-nav__brand{display:flex;align-items:center;gap:var(--space-3);color:var(--ink);font:700 16px/24px var(--font-display);letter-spacing:-.01em;text-decoration:none}
+.pj-nav__mark{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:42%;background:linear-gradient(135deg,var(--brand-mark-start),var(--brand-mark-end));color:#fff;box-shadow:var(--shadow-card),inset 0 0 0 1px rgba(255,255,255,.28)}
+.pj-nav__mark .pj-ico{width:20px;height:20px}
+.pj-nav__actions{display:flex;align-items:center;gap:var(--space-2)}
+.pj-nav__icon{position:relative;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:0;border-radius:var(--radius-lg);background:none;color:var(--ink-muted);cursor:pointer}
+.pj-nav__icon:hover,.pj-nav__icon.is-hover{background:var(--pj-primary-soft);color:var(--pj-primary)}
+.pj-nav__icon:focus-visible,.pj-nav__user:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.pj-nav__badge{position:absolute;top:-2px;right:-2px;min-width:18px;height:18px;box-sizing:border-box;padding:0 5px;border-radius:var(--radius-full);background:var(--danger-solid);color:#fff;font:700 11px/18px var(--font-sans);text-align:center}
+.pj-nav__user{display:flex;align-items:center;gap:var(--space-2);height:40px;padding:0 var(--space-3);border:1px solid var(--border-strong);border-radius:var(--radius-lg);background:var(--bg-card);color:var(--ink);font:600 14px/20px var(--font-sans);cursor:pointer}
+.pj-nav__user:hover{background:var(--bg-muted)}
+.pj-nav__user.is-open{background:var(--pj-primary-soft);border-color:color-mix(in srgb,var(--pj-primary) 35%,var(--bg-card))}
+.pj-menu{width:288px;box-sizing:border-box;background:var(--bg-card);color:var(--ink);border:1px solid var(--border);border-radius:var(--radius-xl);box-shadow:var(--shadow-overlay);overflow:hidden;font-family:var(--font-sans)}
+.pj-menu--float{position:absolute;right:var(--page-gutter);top:56px;z-index:var(--z-dropdown)}
+.pj-menu__user{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--border)}
+.pj-menu__who{min-width:0}
+.pj-menu__name{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 14px/20px var(--font-sans)}
+.pj-menu__mail{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 12px/16px var(--font-sans);color:var(--ink-muted)}
+.pj-menu__group{display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-3);border-bottom:1px solid var(--border)}
+.pj-menu__plan,.pj-menu__credits{display:flex;align-items:center;justify-content:space-between;padding:var(--space-2) var(--space-3);border-radius:var(--radius-lg);font:600 14px/20px var(--font-sans);text-decoration:none}
+.pj-menu__plan{background:var(--pj-primary-soft);color:var(--pj-primary-hover);border:1px solid color-mix(in srgb,var(--pj-primary) 35%,var(--bg-card))}
+.pj-menu__plan:hover{background:var(--neutral-soft)}
+.pj-menu__credits{background:var(--bg-muted);color:var(--ink-muted);font-weight:500}
+.pj-menu__credits strong{color:var(--ink);font-weight:700}
+.pj-menu__list{padding:var(--space-1) 0;border-bottom:1px solid var(--border)}
+.pj-menu__list:last-child{border-bottom:0}
+.pj-menu__item{display:flex;align-items:center;gap:var(--space-3);width:100%;box-sizing:border-box;padding:10px var(--space-4);border:0;background:none;color:var(--ink);font:400 14px/20px var(--font-sans);text-align:left;text-decoration:none;cursor:pointer}
+.pj-menu__item:hover,.pj-menu__item.is-hover{background:var(--bg-muted)}
+.pj-menu__item:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
+.pj-menu__item .pj-ico{color:var(--ink-muted)}
+.pj-menu__item--danger{color:var(--danger);font-weight:600}
+.pj-menu__item--danger .pj-ico{color:var(--danger)}
+.pj-menu__item--danger:hover{background:var(--danger-soft)}
+.pj-ico{flex:none;width:20px;height:20px}
 
-        .shiny-cta {
-            position: relative;
-            z-index: 1;
-            background: transparent !important;
-            color: #ffffff;
-            box-shadow: 0 0 20px -5px rgba(34, 197, 94, 0.3);
-            overflow: hidden;
-            border: 1px solid transparent;
-        }
-        .shiny-cta::before {
-            content: "";
-            position: absolute;
-            top: -50%; left: -50%;
-            width: 200%; height: 200%;
-            background: conic-gradient(from 0deg, transparent 0%, #22c55e 5%, #bbf7d0 15%, #22c55e 30%, transparent 40%, transparent 100%);
-            animation: border-spin 3s linear infinite;
-            z-index: -2;
-            pointer-events: none;
-        }
-        .shiny-cta::after {
-            content: "";
-            position: absolute;
-            inset: 1px;
-            background: #050505;
-            border-radius: 9999px;
-            z-index: -1;
-            transition: background 0.3s ease, box-shadow 0.3s ease;
-            box-shadow: inset 0 0 0 1px rgba(34, 197, 94, 0.1);
-            pointer-events: none;
-        }
-        .shiny-cta:hover {
-            box-shadow: 0 0 40px 0px rgba(34, 197, 94, 0.6);
-        }
-        .shiny-cta:hover::after {
-            background: #111111;
-            box-shadow: inset 0 0 0 1px rgba(34, 197, 94, 0.2);
-        }
-        @keyframes border-spin { to { transform: rotate(360deg); } }
+/* Abas */
+.pj-tabs{display:flex;align-items:center;gap:var(--space-2);font-family:var(--font-sans)}
+.pj-tabs--bar{padding:var(--space-2) var(--space-3);background:var(--bg-muted);border:1px solid var(--border);border-radius:var(--radius-lg) var(--radius-lg) 0 0}
+.pj-tab{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 var(--space-4);border:0;border-radius:var(--radius-full);background:var(--neutral-soft);color:var(--ink);font:600 12px/16px var(--font-sans);white-space:nowrap;cursor:pointer}
+.pj-tab:hover,.pj-tab.is-hover{background:var(--border)}
+.pj-tab:focus-visible,.pj-tab.is-focus{outline:2px solid var(--focus-ring);outline-offset:2px}
+.pj-tab[aria-selected="true"],.pj-tab--on{background:var(--pj-primary-soft);color:var(--pj-primary);box-shadow:inset 0 0 0 1px var(--pj-primary)}
+.pj-tab[disabled]{color:var(--ink-subtle);cursor:not-allowed;background:none}
+.pj-tab__count{padding:0 6px;border-radius:var(--radius-full);background:var(--bg-card);font:700 11px/16px var(--font-sans)}
+.pj-tabs--bar .pj-tab{background:none}
+.pj-tabs--bar .pj-tab:hover{background:var(--neutral-soft)}
+.pj-tabs--bar .pj-tab[aria-selected="true"],.pj-tabs--bar .pj-tab--on{background:var(--bg-card);color:var(--ink);box-shadow:var(--shadow-card),inset 0 0 0 1px var(--border-strong)}
 
-        .ambient-glow {
-            position: absolute; border-radius: 50%; filter: blur(140px);
-            z-index: 0; pointer-events: none; mix-blend-mode: screen;
-        }
+/* Tabela */
+.pj-table-wrap{overflow-x:auto;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-xl);box-shadow:var(--shadow-card)}
+.pj-table{width:100%;border-collapse:collapse;color:var(--ink);font:400 14px/20px var(--font-sans)}
+.pj-table caption{padding:var(--space-4) var(--space-5);text-align:left;font:600 18px/28px var(--font-sans)}
+.pj-table th{padding:var(--space-2) var(--space-4);background:var(--bg-muted);border-bottom:1px solid var(--border-strong);color:var(--ink-muted);font:700 12px/16px var(--font-sans);letter-spacing:.05em;text-align:left;text-transform:uppercase;white-space:nowrap}
+.pj-table td{padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--border);vertical-align:middle}
+.pj-table tbody tr:last-child td{border-bottom:0}
+.pj-table tbody tr:hover td{background:var(--bg-muted)}
+.pj-table__num{text-align:right!important;font-variant-numeric:tabular-nums}
+.pj-table__strong{font-weight:600}
+.pj-table__mono{font:400 12px/16px var(--font-mono)}
+.pj-table__muted{color:var(--ink-muted)}
+.pj-table--compact td{padding:6px var(--space-3)}
+.pj-table--compact th{padding:6px var(--space-3)}
 
-        .badge { display: inline-flex; align-items: center; gap: 0.5rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; padding: 0.25rem 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
-        .badge-accent { background: rgba(34, 197, 94, 0.1); border: 1px solid rgba(34, 197, 94, 0.2); color: #4ade80; }
+/* Estado vazio */
+.pj-empty{display:flex;flex-direction:column;align-items:center;gap:var(--space-2);padding:var(--space-8) var(--space-6);text-align:center;background:var(--bg-card);color:var(--ink);border:1px solid var(--border);border-radius:var(--radius-xl);box-shadow:var(--shadow-card);font-family:var(--font-sans)}
+.pj-empty--dashed{background:var(--bg-muted);border:1px dashed var(--border-strong);box-shadow:none}
+.pj-empty__icon{width:40px;height:40px;margin-bottom:var(--space-1);color:var(--ink-muted)}
+.pj-empty__title{margin:0;font:600 14px/20px var(--font-sans)}
+.pj-empty__text{max-width:44ch;margin:0;font:400 12px/16px var(--font-sans);color:var(--ink-muted)}
+.pj-empty .pj-btn{margin-top:var(--space-3)}
 
-        #tsparticles {
-            position: absolute;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
-            z-index: 0;
-            pointer-events: none;
-        }
+/* Upload */
+.pj-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-1);min-height:140px;box-sizing:border-box;padding:var(--space-6);border:2px dashed var(--border-strong);border-radius:var(--radius-xl);background:var(--bg-card);color:var(--ink);text-align:center;cursor:pointer;font-family:var(--font-sans)}
+.pj-drop:hover,.pj-drop--over{border-color:var(--pj-primary);background:var(--pj-primary-soft)}
+.pj-drop:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.pj-drop--error{border-color:var(--danger);background:var(--danger-soft)}
+.pj-drop--disabled{border-color:var(--border);background:var(--bg-muted);color:var(--ink-muted);cursor:not-allowed}
+.pj-drop__icon{width:40px;height:40px;margin-bottom:var(--space-1);color:var(--ink-muted)}
+.pj-drop:hover .pj-drop__icon,.pj-drop--over .pj-drop__icon{color:var(--pj-primary)}
+.pj-drop__title{margin:0;font:600 14px/20px var(--font-sans)}
+.pj-drop__hint{margin:0;font:400 12px/16px var(--font-sans);color:var(--ink-muted)}
+.pj-drop--error .pj-drop__hint{color:var(--danger)}
+.pj-file{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-4);background:var(--bg-muted);border:1px solid var(--border);border-radius:var(--radius-lg);color:var(--ink);font-family:var(--font-sans)}
+.pj-file__icon{width:24px;height:24px;flex:none}
+.pj-file__main{flex:1;min-width:0}
+.pj-file__name{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 14px/20px var(--font-sans)}
+.pj-file__meta{margin:0;font:400 12px/16px var(--font-sans);color:var(--ink-muted)}
+.pj-file__bar{display:block;height:4px;margin-top:6px;border-radius:var(--radius-full);background:var(--border);overflow:hidden}
+.pj-file__fill{display:block;height:100%;background:var(--pj-primary)}
 
-        .gsap-reveal { visibility: hidden; }
+/* Cartão de escolha (radio) */
+.pj-radio-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2);font-family:var(--font-sans)}
+.pj-radio{position:relative;display:flex;flex-direction:column;align-items:center;gap:var(--space-1);padding:var(--space-3) var(--space-2);border:2px solid var(--border-strong);border-radius:var(--radius-lg);background:var(--bg-card);color:var(--ink);text-align:center;cursor:pointer}
+.pj-radio:hover,.pj-radio.is-hover{border-color:var(--pj-primary)}
+.pj-radio:has(.pj-radio__input:checked),.pj-radio--selected{border-color:var(--pj-primary);background:var(--pj-primary-soft)}
+.pj-radio:has(.pj-radio__input:focus-visible),.pj-radio.is-focus{outline:2px solid var(--focus-ring);outline-offset:2px}
+.pj-radio--disabled{opacity:.5;cursor:not-allowed}
+.pj-radio--disabled:hover{border-color:var(--border-strong);background:var(--bg-card)}
+.pj-radio__input{position:absolute;opacity:0;pointer-events:none}
+.pj-radio__dot{position:relative;width:16px;height:16px;box-sizing:border-box;border:2px solid var(--border-strong);border-radius:var(--radius-full);background:var(--bg-card)}
+.pj-radio:has(.pj-radio__input:checked) .pj-radio__dot,.pj-radio--selected .pj-radio__dot{border-color:var(--pj-primary)}
+.pj-radio:has(.pj-radio__input:checked) .pj-radio__dot::after,.pj-radio--selected .pj-radio__dot::after{content:"";position:absolute;inset:2px;border-radius:var(--radius-full);background:var(--pj-primary)}
+.pj-radio__label{display:inline-flex;align-items:center;gap:6px;font:600 14px/20px var(--font-sans)}
+.pj-radio__sub{font:400 12px/16px var(--font-sans);color:var(--ink-muted)}
 
-        .scroll-reveal { opacity: 0; transform: translateY(40px); transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1), transform 0.8s cubic-bezier(0.4, 0, 0.2, 1); }
-        .scroll-reveal.active { opacity: 1; transform: translateY(0); }
+/* Tooltip */
+.pj-tip{position:relative;display:inline-flex;cursor:help}
+.pj-tip__bubble{display:none;position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);z-index:var(--z-dropdown);padding:6px var(--space-3);border-radius:var(--radius-md);background:var(--bg-inverse);color:var(--bg-card);box-shadow:var(--shadow-overlay);font:400 12px/16px var(--font-sans);letter-spacing:normal;text-transform:none;white-space:nowrap}
+.pj-tip__bubble::after{content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:var(--bg-inverse)}
+.pj-tip:hover .pj-tip__bubble,.pj-tip:focus-within .pj-tip__bubble,.pj-tip--show .pj-tip__bubble{display:block}
+.pj-tip:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px;border-radius:var(--radius-full)}
 
-        /* FAQ */
-        details > summary { list-style: none; }
-        details > summary::-webkit-details-marker { display: none; }
-        details[open] summary h3 { color: #4ade80 !important; }
-        details[open] summary .faq-icon { color: #4ade80 !important; transform: rotate(180deg); }
-        details[open] .faq-content { animation: faqFadeIn 0.4s ease forwards; }
-        .faq-wrapper:has(details[open]) .faq-glow { opacity: 1; }
-        @keyframes faqFadeIn {
-            from { opacity: 0; transform: translateY(-4px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-    </style>
+/* Só para as amostras desta página */
+.pv{margin:0;padding:var(--space-4);background:var(--bg-page);font-family:var(--font-sans);color:var(--ink)}
+.pv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-4)}
+.pv-grid--2{grid-template-columns:repeat(2,1fr)}
+.pv-col{padding:var(--space-4);background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg)}
+.pv-col[data-theme="landing"]{background:var(--bg-page)}
+.pv-cap{margin:0 0 var(--space-3);font:600 11px/16px var(--font-sans);letter-spacing:.05em;text-transform:uppercase;color:var(--ink-muted)}
+.pv-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);margin-bottom:var(--space-3)}
+.pv-row:last-child{margin-bottom:0}
+.pv-stack{display:flex;flex-direction:column;gap:var(--space-3)}
 
-    <!-- Clerk Integration -->
-    {% if CLERK_PUBLISHABLE_KEY %}
-    <script>
-        window.clerkPublishableKey = "{{ CLERK_PUBLISHABLE_KEY }}";
-    </script>
-    <script async crossorigin="anonymous" data-clerk-publishable-key="{{ CLERK_PUBLISHABLE_KEY }}" src="https://cdn.jsdelivr.net/npm/@clerk/clerk-js@5/dist/clerk.browser.js" type="text/javascript"></script>
-    {% endif %}
+/* Pastas mensais (MonthFolders): chip por mês; ao pousar o mouse abre o dropdown com sessões e processos. Proposta do Cowork (dez/2026). */
+.pj-mf-chips{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:0}
+.pj-mf-chipwrap{position:relative;flex:none}
+.pj-mf-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;background:var(--bg-card);border:1px solid var(--border);border-radius:8px;font:500 12px/16px var(--font-sans);color:var(--ink-muted);cursor:pointer;white-space:nowrap}
+.pj-mf-chip .pj-icon{width:14px;height:14px;flex:none}
+.pj-mf-chip .mn{color:var(--ink);font-weight:600}
+.pj-mf-chip .mc{color:var(--ink-subtle)}
+.pj-mf-chip .cr{width:9px;height:9px;color:var(--ink-subtle);flex:none}
+.pj-mf-chip:hover{border-color:var(--pj-primary);background:var(--pj-primary-soft)}
+.pj-mf-chip.empty{color:var(--ink-subtle)}
+.pj-mf-chip.empty .mn{color:var(--ink-muted);font-weight:500}
+.pj-mf-chip.current{border-color:var(--pj-primary)}
+.pj-mf-chip.open{border-color:var(--pj-primary);box-shadow:0 0 0 2px var(--pj-primary-soft)}
+
+.pj-mf-drop{position:absolute;top:calc(100% + 6px);right:0;min-width:300px;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-overlay);z-index:50;overflow:hidden;font-family:var(--font-sans);
+  opacity:0;visibility:hidden;transform:translateY(-4px);transition:opacity .14s ease, transform .14s ease, visibility 0s linear .14s}
+/* hover-intent: o painel só abre depois de ~350ms de mouse pousado (dwell) */
+.pj-mf-chipwrap:hover .pj-mf-drop{opacity:1;visibility:visible;transform:none;transition:opacity .14s ease .35s, transform .14s ease .35s, visibility 0s linear .35s}
+.pj-mf-drop__head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:12px 14px;border-bottom:1px solid var(--border)}
+.pj-mf-drop__t{margin:0;font:700 14px/18px var(--font-sans)}
+.pj-mf-drop__s{display:block;margin-top:2px;font:400 11px/14px var(--font-sans);color:var(--ink-muted)}
+.pj-mf-drop__tally{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.pj-mf-cols{display:flex;align-items:stretch;max-height:320px;overflow:auto}
+.pj-mf-col{flex:0 0 174px;min-width:0;border-right:1px solid var(--border);display:flex;flex-direction:column}
+.pj-mf-col:last-child{border-right:0}
+.pj-mf-col__h{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:7px 11px;background:var(--bg-muted);border-bottom:1px solid var(--border)}
+.pj-mf-col__d{font:700 12px/16px var(--font-sans);font-variant-numeric:tabular-nums}
+.pj-mf-col__wd{display:block;font:400 11px/14px var(--font-sans);color:var(--ink-muted)}
+.pj-mf-col__rep{flex:none;font:600 10px/16px var(--font-sans);color:var(--pj-primary);text-decoration:none;white-space:nowrap}
+.pj-mf-col__rep:hover{text-decoration:underline}
+.pj-mf-pi{display:block;padding:6px 11px;border-bottom:1px solid var(--border);text-decoration:none;color:var(--ink)}
+.pj-mf-pi:last-child{border-bottom:0}
+.pj-mf-pi:hover{background:var(--pj-primary-soft)}
+.pj-mf-pn{font:600 12px/16px var(--font-sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pj-mf-pm{display:flex;align-items:center;gap:6px;margin-top:3px;flex-wrap:wrap}
+.pj-mf-pa{font:400 11px/14px var(--font-sans);color:var(--ink-muted)}
+.pj-mf-res{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;flex:none}
+.pj-mf-res svg{width:16px;height:16px}
+
+.pj-mf-drop__foot{padding:9px 14px;border-top:1px solid var(--border)}
+.pj-mf-badge.sm{font-size:10px;padding:1px 7px}
+
+/* ====== Versão elevada: vazios recuados + resultado em proporção ====== */
+.pj-mfe-bar{display:flex;align-items:center;gap:5px}
+.pj-mfe-ghost{display:inline-flex;align-items:center;gap:4px;flex:none;padding:6px 8px;border-radius:7px;font:500 11px/14px var(--font-sans);color:var(--ink-subtle);background:transparent;border:1px dashed var(--border)}
+.pj-mfe-ghost .pj-icon{width:12px;height:12px}
+.pj-mfe-ac{position:relative;display:inline-flex;align-items:center;gap:6px;flex:none;padding:6px 7px 6px 9px;border-radius:8px;font:600 12px/16px var(--font-sans);color:var(--ink);background:var(--bg-card);border:1px solid var(--border);cursor:pointer}
+.pj-mfe-ac .pj-icon{width:14px;height:14px}
+.pj-mfe-ac .num{display:inline-flex;align-items:center;justify-content:center;min-width:21px;height:18px;padding:0 5px;border-radius:9999px;background:var(--neutral-soft);color:var(--ink);font:700 11px/1 var(--font-sans);font-variant-numeric:tabular-nums}
+.pj-mfe-ac:hover{border-color:var(--pj-primary);background:var(--pj-primary-soft)}
+.pj-mfe-ac .cr{width:9px;height:9px;color:var(--ink-subtle);margin-left:1px}
+.pj-mfe-ac.current{border-color:var(--pj-primary);box-shadow:0 0 0 2px var(--pj-primary-soft)}
+.pj-mfe-ac.current .num{background:var(--success-soft);color:var(--pj-primary)}
+.pj-mf-drop__head.col{display:block;padding:11px 14px}
+.pj-mf-drop__t.lg{font-size:14px;line-height:19px;letter-spacing:-.01em}
+.pj-mf-prop{display:flex;height:5px;border-radius:9999px;overflow:hidden;margin-top:9px;background:var(--neutral-soft);gap:2px}
+.pj-mf-prop i{display:block;border-radius:2px}
+.pj-mf-prop .g{background:var(--success)}.pj-mf-prop .r{background:var(--danger)}
+.pj-mf-leg{display:flex;gap:14px;margin-top:7px;font:500 11px/14px var(--font-sans);color:var(--ink-muted);flex-wrap:wrap}
+.pj-mf-leg b{color:var(--ink)}
+.pj-mf-leg .d{width:7px;height:7px;border-radius:9999px;display:inline-block;margin-right:5px;vertical-align:middle}
+.pj-link{color:var(--pj-primary);font:600 12px/16px var(--font-sans);text-decoration:none}
+.pj-link:hover{color:var(--pj-primary-hover);text-decoration:underline}
+.pv-note{font:400 12px/16px var(--font-sans);color:var(--ink-muted)}
+
+/* Ícones coloridos: preenchimento + contorno do mesmo tom, grade de 24 px. Cada SVG tem um path .f (forma) e um .d (detalhe). */
+.pj-icon{flex:none;width:20px;height:20px;--i-fill:var(--neutral-soft);--i-edge:var(--ink-muted)}
+.pj-icon--amber{--i-fill:var(--icon-amber);--i-edge:var(--icon-amber-edge)}
+.pj-icon--blue{--i-fill:var(--icon-blue);--i-edge:var(--icon-blue-edge)}
+.pj-icon--green{--i-fill:var(--icon-green);--i-edge:var(--icon-green-edge)}
+.pj-icon--red{--i-fill:var(--icon-red);--i-edge:var(--icon-red-edge)}
+.pj-icon--mute{--i-fill:var(--neutral-soft);--i-edge:var(--ink-subtle)}
+.pj-icon .f{fill:var(--i-fill);stroke:var(--i-edge);stroke-width:1.25;stroke-linejoin:round}
+.pj-icon .d{fill:none;stroke:var(--i-edge);stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round}
+.pj-empty__icon.pj-icon{width:40px;height:40px}
+.pj-table__sort{display:inline-flex;align-items:center;gap:var(--space-1);padding:0;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer}
+.pj-table__sort:hover{color:var(--ink)}
+.pj-table__sort:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px;border-radius:var(--radius-md)}
+.pj-sort__caret{width:14px;height:14px}
+th[aria-sort] .pj-table__sort{color:var(--ink)}
+.pj-table__act{display:flex;justify-content:flex-end;gap:var(--space-2)}
+.pj-table__res{display:inline-flex;align-items:center;gap:var(--space-2)}
+.pj-table .pj-icon{width:18px;height:18px}
+.pj-table .pj-btn .pj-icon{width:18px;height:18px}
+.pj-drop__hint--icon{display:inline-flex;align-items:center;gap:var(--space-1)}
+.pj-drop__hint .pj-icon{width:14px;height:14px}
+.pj-radio:has(.pj-radio__input:checked) .pj-radio__label,.pj-radio--selected .pj-radio__label{color:var(--pj-primary-hover)}
+.pj-nav__icon .pj-icon{width:22px;height:22px}
+.pj-menu__item .pj-icon{width:20px;height:20px}
+.pj-menu__item--danger .pj-ico{width:20px;height:20px}
+
+
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+/* movimento: só com função, curto, e desligado com prefers-reduced-motion */
+a.pj-btn{transition:transform .15s ease,filter .15s ease}
+a.pj-btn:hover{transform:translateY(-1px);filter:brightness(1.07)}
+.lp-cell,.lp-pl{transition:transform .15s ease,border-color .15s ease}
+.lp-cell:hover,.lp-pl:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.3)}
+.lp-cell--tone:hover{border-color:var(--primary-a)}
+.lp-pl--on:hover{border-color:var(--pj-primary)}
+.rv-on .rv{opacity:0;transform:translateY(12px);transition:opacity .4s ease,transform .4s ease;transition-delay:var(--d,0s)}
+.rv-on .rv.in{opacity:1;transform:none}
+@keyframes lp-drop{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+.lp-hero .pj-mf-drop{animation:lp-drop .45s ease .3s both}
+@media (prefers-reduced-motion:reduce){
+  a.pj-btn,.lp-cell,.lp-pl{transition:none}
+  a.pj-btn:hover,.lp-cell:hover,.lp-pl:hover{transform:none;filter:none}
+  .lp-hero .pj-mf-drop{animation:none}
+  .rv-on .rv{opacity:1;transform:none;transition:none}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg-page);color:var(--ink);font-family:var(--font-sans);-webkit-font-smoothing:antialiased}
+:root{--lp-max:1480px;--lp-pad:clamp(24px,4vw,64px);--lp-surface:color-mix(in srgb,var(--ink) 6%,var(--bg-page));--lp-fold:color-mix(in srgb,var(--ink) 3.5%,var(--bg-page));--lp-line:rgba(255,255,255,.14)}
+.lp-wrap{max-width:calc(var(--lp-max) + 2*var(--lp-pad));margin:0 auto;padding:0 var(--lp-pad)}
+.lp-wrap--m{max-width:calc(1180px + 2*var(--lp-pad))}
+.lp-head{display:grid;grid-template-columns:7fr 5fr;column-gap:var(--space-8);align-items:end;margin-bottom:calc(var(--space-8)*1.5)}
+.lp-head .lp-k{grid-column:1/-1}
+.lp-head .lp-h2{max-width:18ch;margin:0;font-size:clamp(36px,4.6vw,60px);line-height:1.04}
+.lp-head .lp-lead{margin:0 0 var(--space-2);font-size:18px;line-height:28px;max-width:44ch}
+@media (max-width:1000px){.lp-head{grid-template-columns:1fr;row-gap:var(--space-4)}}
+.lp-center{text-align:center}
+.lp-center .lp-h2{max-width:20ch;margin-left:auto;margin-right:auto}
+.lp-center .lp-lead{margin-left:auto;margin-right:auto}
+.lp-sec{padding:calc(var(--space-8)*3.5) 0;border-top:1px solid var(--lp-line)}
+.lp-sec--tight{padding:calc(var(--space-8)*2) 0}
+.lp-k{margin:0 0 var(--space-3);font:700 12px/16px var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--pj-primary)}
+.lp-h2{margin:0 0 var(--space-4);max-width:22ch;font:600 clamp(28px,4vw,40px)/1.1 var(--font-display);letter-spacing:-.02em}
+.lp-h3{margin:0 0 var(--space-2);font:600 20px/28px var(--font-display);letter-spacing:-.01em}
+.lp-lead{margin:0 0 calc(var(--space-8)*1.5);max-width:60ch;font:400 16px/24px var(--font-sans);color:var(--ink-muted)}
+.lp-p{margin:0;font:400 14px/24px var(--font-sans);color:var(--ink-muted)}
+
+/* barra superior */
+.lp-nav{position:sticky;top:0;z-index:50;background:var(--bg-page);border-bottom:1px solid var(--lp-line)}
+.lp-nav__in{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);height:64px}
+.lp-nav .pj-nav__brand{gap:var(--space-3)}
+.lp-links{display:flex;gap:var(--space-6)}
+.lp-links a{font:500 14px/20px var(--font-sans);color:var(--ink-muted);text-decoration:none}
+.lp-links a:hover{color:var(--ink)}
+.lp-links a:focus-visible,.lp-brandlink:focus-visible,.lp-q summary:focus-visible{outline:2px solid var(--focus-ring);outline-offset:4px;border-radius:var(--radius-md)}
+
+/* primeira dobra */
+.lp-hero{padding:calc(var(--space-8)*2.5) 0 calc(var(--space-8)*3)}
+.lp-hero__grid{display:grid;grid-template-columns:4.8fr 7.2fr;gap:calc(var(--space-8)*1.5);align-items:center}
+.lp-h1{margin:var(--space-4) 0 var(--space-5);font:700 clamp(36px,4.2vw,52px)/1.05 var(--font-display);letter-spacing:-.025em}
+.lp-h1 em{font-style:normal;color:var(--pj-primary)}
+.lp-hero .lp-lead{margin-bottom:var(--space-6)}
+.lp-cta{display:flex;flex-wrap:wrap;gap:var(--space-3)}
+.lp-fine{margin:var(--space-5) 0 0;max-width:52ch;font:400 12px/16px var(--font-sans);color:var(--ink-subtle)}
+
+/* moldura da tela do produto (tema claro dentro da página escura) */
+.lp-shot{margin:0}
+.lp-frame{overflow:hidden;background:var(--bg-page);border:1px solid var(--border-strong);border-radius:var(--radius-xl);box-shadow:var(--shadow-overlay);color:var(--ink);font-family:var(--font-sans)}
+.lp-frame__bar{display:flex;align-items:center;gap:var(--space-3);height:44px;padding:0 var(--space-4);background:var(--bg-card);border-bottom:1px solid var(--border)}
+.lp-frame__mark{width:24px;height:24px;border-radius:42%}
+.lp-frame__mark .pj-ico{width:14px;height:14px}
+.lp-frame__t{font:600 13px/16px var(--font-sans);color:var(--ink-muted)}
+.lp-frame__body{padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-3)}
+.lp-frame__body--mf{padding:var(--space-4) 0 0;min-height:470px;background:var(--bg-page)}
+.lp-cap{margin:var(--space-2) 0 0;font:400 12px/16px var(--font-sans);color:var(--ink-subtle)}
+.pv-open .pj-mf-drop{opacity:1;visibility:visible;transform:none}
+.pj-mfe-bar{overflow:visible}
+.lp-hero .lp-mfwrap{margin-right:calc(-1*max(var(--lp-pad),(100vw - var(--lp-max))/2))}
+.lp-hero .lp-frame{border-right:0;border-radius:var(--radius-xl) 0 0 var(--radius-xl)}
+.lp-hero .lp-frame__bar{height:52px}
+.lp-hero .lp-frame__body--mf{min-height:540px;padding-right:0}
+.lp-hero .pj-mf-drop{width:530px!important}
+body{overflow-x:clip}
+
+/* cartões e linhas dentro dos recortes */
+.lp-row{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:var(--space-3) 0;border-top:1px solid var(--border);font:400 14px/20px var(--font-sans)}
+.lp-row:first-of-type{border-top:0}
+.lp-fields{display:grid;gap:var(--space-4)}
+.lp-lab{display:flex;align-items:center;justify-content:space-between}
+.lp-skel{display:flex;flex-direction:column;gap:var(--space-2)}
+.lp-skel i{display:block;height:8px;border-radius:var(--radius-full);background:var(--neutral-soft);background:var(--border-strong);opacity:.7}
+.lp-skel--doc{gap:var(--space-2);padding-top:var(--space-2)}
+.lp-actions{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+
+/* como funciona: palco fixo que muda a cada passo */
+.lp-st{margin-bottom:var(--space-4);padding:var(--space-4);background:var(--lp-surface);border:1px solid var(--lp-line);border-radius:var(--radius-xl)}
+.lp-how{display:grid;grid-template-columns:4.8fr 7.2fr;gap:calc(var(--space-8)*1.5);align-items:start}
+.lp-how__stage{position:sticky;top:88px;margin-right:calc(-1*max(var(--lp-pad),(100vw - var(--lp-max))/2))}
+.lp-stage .lp-st{margin-right:max(var(--lp-pad),(100vw - var(--lp-max))/2)}
+.lp-stage__frames{position:relative;min-height:540px}
+.lp-stage__f{position:absolute;top:0;left:0;right:0;opacity:0;visibility:hidden;transition:opacity .2s}
+.lp-stage__f.is-on{opacity:1;visibility:visible}
+.lp-stage__f .lp-frame{border-right:0;border-radius:var(--radius-xl) 0 0 var(--radius-xl)}
+.lp-stage .lp-cap{margin-top:var(--space-3)}
+.lp-step{display:flex;align-items:center;min-height:min(72vh,620px);opacity:.5;transition:opacity .2s}
+.lp-step.is-on{opacity:1}
+.lp-step__txt{display:flex;gap:var(--space-4);align-items:flex-start}
+.lp-step__n{position:static;flex:none}
+.lp-step__k{margin:0 0 var(--space-1);font:700 12px/16px var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-muted)}
+.lp-step__m{margin-top:var(--space-5)}
+.lp-step .lp-h3{margin-bottom:var(--space-3);font-size:clamp(28px,2.9vw,40px);line-height:1.1;letter-spacing:-.02em}
+.lp-step .lp-p{font-size:clamp(17px,1.4vw,20px);line-height:1.6}
+.lp-step .lp-step__k{margin-bottom:var(--space-2);font-size:13px}
+.lp-step .lp-step__txt{gap:var(--space-5)}
+.lp-only-m{display:none}
+@media (prefers-reduced-motion:reduce){.lp-stage__f,.lp-step{transition:none}}
+
+/* benefícios: ícone pequeno, uma cor só (verde da landing) */
+.pj-icon--brand{--i-fill:var(--pj-primary-soft);--i-edge:var(--pj-primary)}
+.lp-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-4)}
+.lp-grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--space-4)}
+.lp-grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-4)}
+.lp-benef .pj-card__head .pj-icon{width:20px;height:20px}
+.lp-benef .pj-card__title{font-size:16px;line-height:24px}
+
+/* prova */
+.lp-prova{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-4)}
+.lp-bign{display:flex;flex-direction:column;gap:var(--space-3);padding:var(--space-6);background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-xl)}
+.lp-bign__n{margin:0;font:700 clamp(48px,7vw,80px)/1 var(--font-display);letter-spacing:-.03em;color:var(--pj-primary);font-variant-numeric:tabular-nums}
+.lp-bign__n small{font:600 .4em/1 var(--font-display);letter-spacing:0;margin-left:.1em;color:var(--ink-muted)}
+.lp-bign__t{margin:0;font:400 16px/24px var(--font-sans);color:var(--ink)}
+.lp-bign .pj-badge{align-self:flex-start}
+.lp-bign--cta{justify-content:space-between;background:var(--pj-primary-soft);border-color:color-mix(in srgb,var(--pj-primary) 35%,var(--bg-card))}
+
+/* planos */
+.lp-planos{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-4);align-items:stretch}
+.lp-plano{display:flex;flex-direction:column;gap:var(--space-2)}
+.lp-plano__top{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
+.lp-plano__top .pj-card__title{margin:0}
+.lp-plano__q{margin:var(--space-3) 0 0;font:600 24px/32px var(--font-display);letter-spacing:-.01em}
+.lp-preco{display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap;margin:var(--space-4) 0;padding:var(--space-4) 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.lp-preco__v{font:600 28px/32px var(--font-display);color:var(--ink-muted)}
+.lp-lista{list-style:none;margin:0 0 var(--space-5);padding:0;display:flex;flex-direction:column;gap:var(--space-3);flex:1}
+.lp-lista li{display:flex;gap:var(--space-3);align-items:flex-start;font:400 14px/20px var(--font-sans);color:var(--ink-muted)}
+.lp-ok{flex:none;color:var(--pj-primary)}
+.lp-w{width:100%;box-sizing:border-box;justify-content:center;text-decoration:none}
+.lp-nota{margin-top:var(--space-6)}
+.lp-nota ul{margin:var(--space-2) 0 0;padding-left:var(--space-5);color:var(--ink-muted)}
+
+/* perguntas */
+.lp-h2+.lp-faq{margin-top:var(--space-8)}
+.lp-final .lp-h2{margin:0}
+.lp-faq{display:flex;flex-direction:column;gap:var(--space-2);max-width:820px}
+.lp-q{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg)}
+.lp-q summary{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);padding:var(--space-4) var(--space-5);font:600 16px/24px var(--font-sans);cursor:pointer;list-style:none}
+.lp-q summary::-webkit-details-marker{display:none}
+.lp-q__c{flex:none;color:var(--ink-muted)}
+.lp-q[open] .lp-q__c{transform:rotate(180deg)}
+.lp-q[open]{border-color:var(--border-strong)}
+.lp-q p{margin:0;padding:0 var(--space-5) var(--space-5);font:400 14px/24px var(--font-sans);color:var(--ink-muted);max-width:68ch}
+
+/* chamada final e rodapé */
+.lp-final{display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-5)}
+.lp-foot{padding:var(--space-8) 0;border-top:1px solid var(--lp-line);font:400 12px/16px var(--font-sans);color:var(--ink-subtle)}
+.lp-foot__in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--space-3)}
+
+@media (max-width:1240px){.lp-hero .pj-mfe-ghost{display:none}.lp-hero .pj-mfe-bar{justify-content:flex-end}}
+
+/* dobras de cor (contidas): escura, clara, escura mais alta, verde no fim */
+.lp-fold{border-top:0}
+.lp-fold--light{background:var(--bg-page);color:var(--ink)}
+.lp-fold--muted{background:var(--lp-fold);border-top:1px solid var(--lp-line);border-bottom:1px solid var(--lp-line)}
+.lp-fold--green{background:var(--primary-a);color:var(--on-primary-a)}
+.lp-btn-dark{background:var(--bg-page);color:var(--ink);border:1px solid var(--bg-page);padding:var(--space-4) var(--space-8);font:600 16px/24px var(--font-sans);cursor:pointer}
+.lp-btn-dark:hover{background:var(--bg-card)}
+.lp-btn-dark:focus-visible{outline:2px solid var(--on-primary-a);outline-offset:3px}
+
+/* recursos: bento com a tela do produto espiando no canto */
+.lp-bento{display:grid;grid-template-columns:repeat(12,1fr);gap:var(--space-6)}
+.lp-cell{position:relative;display:flex;flex-direction:column;gap:var(--space-3);padding:var(--space-8);min-height:400px;overflow:hidden;background:var(--lp-surface);border:1px solid var(--lp-line);border-radius:var(--radius-xl)}
+.lp-cell--7{grid-column:span 7}.lp-cell--5{grid-column:span 5}.lp-cell--4{grid-column:span 4}
+.lp-cell__k{display:flex;align-items:center;gap:var(--space-2);margin:0;font:700 12px/16px var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--pj-primary)}
+.lp-cell h3{margin:0;max-width:22ch;font:600 24px/30px var(--font-display);letter-spacing:-.015em}
+.lp-cell p:not(.lp-cell__k){margin:0;max-width:46ch;font:400 14px/24px var(--font-sans);color:var(--ink-muted)}
+.lp-cell__shot{margin:auto calc(-1*var(--space-8)) calc(-1*var(--space-8)) var(--space-6);padding-top:var(--space-5)}
+.lp-cell--tone{justify-content:flex-end;background:var(--primary-a);border-color:var(--primary-a);color:var(--on-primary-a)}
+.lp-cell--tone .lp-cell__k{color:var(--on-primary-a)}
+.lp-cell--tone .pj-icon{--i-fill:transparent;--i-edge:var(--on-primary-a)}
+.lp-cell--tone p:not(.lp-cell__k){color:var(--on-primary-a)}
+.lp-cell__big{font:700 clamp(32px,3.4vw,46px)/1.02 var(--font-display)!important;letter-spacing:-.03em!important;max-width:11ch!important}
+.lp-mini{padding:var(--space-4);background:var(--bg-page);color:var(--ink);border:1px solid var(--border-strong);border-right:0;border-bottom:0;border-radius:var(--radius-xl) 0 0 0;font-family:var(--font-sans)}
+.lp-mini__h{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);margin-bottom:var(--space-1);font:400 12px/16px var(--font-sans);color:var(--ink-muted)}
+.lp-mini__h b{font:600 14px/20px var(--font-sans);color:var(--ink)}
+.lp-mini .lp-row{font-size:13px}
+.lp-mute{margin-left:var(--space-2);font:400 12px/16px var(--font-sans);color:var(--ink-muted)}
+.lp-mini .pj-mf-prop{display:flex;gap:2px;height:6px;border-radius:var(--radius-full);overflow:hidden}
+.lp-mini .pj-mf-prop i{display:block;height:100%}
+.lp-mini .pj-mf-prop i.g{background:var(--success)}
+.lp-mini .pj-mf-prop i.r{background:var(--danger)}
+
+/* resultados: dobra clara, números enormes */
+.lp-fold--light .lp-lead{margin-bottom:calc(var(--space-8)*1.5)}
+.lp-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-8);padding-bottom:var(--space-8);border-bottom:1px solid var(--border-strong)}
+.lp-num{display:flex;flex-direction:column;gap:var(--space-3);align-items:flex-start}
+.lp-num__n{margin:0;font:700 clamp(64px,8.6vw,128px)/.92 var(--font-display);letter-spacing:-.04em;color:var(--ink);font-variant-numeric:tabular-nums}
+.lp-num__n{white-space:nowrap}
+.lp-num__n small{margin-left:.06em;font:600 .28em/1 var(--font-display);letter-spacing:0;color:var(--ink-muted)}
+.lp-num__t{margin:0;font:400 20px/28px var(--font-sans);color:var(--ink)}
+.lp-hero{isolation:isolate}
+.lp-pull{padding:calc(var(--space-8)*1.5) 0}
+.lp-pull figure{margin:0;display:grid;grid-template-columns:auto 1fr;gap:var(--space-8);align-items:center;padding:var(--space-8) calc(var(--space-8)*1.5);background:var(--lp-surface);border:1px solid var(--lp-line);border-radius:var(--radius-xl)}
+.lp-pull__av{width:112px;height:112px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:var(--pj-primary-soft);border:2px solid var(--pj-primary);font:700 34px/1 var(--font-display);color:var(--pj-primary)}
+.lp-pull__av img{width:100%;height:100%;object-fit:cover}
+.lp-pull__t{display:flex;flex-direction:column;gap:var(--space-4)}
+.lp-pull blockquote{margin:0;max-width:30ch;font:600 clamp(26px,3.2vw,42px)/1.12 var(--font-display);letter-spacing:-.025em;color:var(--ink)}
+.lp-pull figcaption{display:flex;flex-direction:column;gap:2px;font:400 14px/20px var(--font-sans);color:var(--ink-muted)}
+.lp-pull figcaption b{font:600 15px/20px var(--font-sans);color:var(--ink)}
+.lp-quotes{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-8);padding:var(--space-8) 0}
+.lp-quote{margin:0;display:flex;flex-direction:column;gap:var(--space-5);padding-left:var(--space-6);border-left:3px solid var(--pj-primary)}
+.lp-quote blockquote{margin:0;font:400 17px/28px var(--font-sans);color:var(--ink)}
+.lp-quote figcaption{display:flex;flex-direction:column;gap:2px;font:400 14px/20px var(--font-sans);color:var(--ink-muted)}
+.lp-quote figcaption b{font:600 15px/20px var(--font-sans);color:var(--ink)}
+.lp-prova__cta{display:flex;align-items:center;justify-content:space-between;gap:var(--space-6);flex-wrap:wrap;margin-top:var(--space-4);padding:var(--space-6) var(--space-8);background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-xl);font:600 clamp(20px,2.2vw,28px)/1.2 var(--font-display);letter-spacing:-.01em}
+
+/* segurança: afirmação grande + lista sem caixas */
+.lp-seg{display:grid;grid-template-columns:5fr 7fr;gap:calc(var(--space-8)*2);align-items:start}
+.lp-h2--xl{max-width:12ch;font-size:clamp(40px,5vw,64px);line-height:1}
+.lp-defs{display:flex;flex-direction:column}
+.lp-def{padding:var(--space-6) 0;border-top:1px solid var(--lp-line)}
+.lp-def:last-child{border-bottom:1px solid var(--lp-line)}
+.lp-def h3{margin:0 0 var(--space-2);font:600 20px/28px var(--font-display);letter-spacing:-.01em}
+.lp-def p{margin:0;max-width:56ch;font:400 14px/24px var(--font-sans);color:var(--ink-muted)}
+
+/* planos: três cards separados, comparáveis; botão logo depois do preço */
+.lp-pls{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-4);align-items:stretch}
+.lp-pl{display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-6);background:var(--bg-page);border:1px solid var(--lp-line);border-radius:var(--radius-xl)}
+.lp-pl--on{background:var(--pj-primary-soft);border-color:color-mix(in srgb,var(--pj-primary) 55%,var(--bg-page))}
+.lp-pl__top{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);min-height:28px}
+.lp-pl__top h3{margin:0;font:600 18px/28px var(--font-sans)}
+.lp-pl__s{margin:0;min-height:72px;font:400 14px/24px var(--font-sans);color:var(--ink-muted)}
+.lp-pl__n{margin:var(--space-3) 0 0;font:700 clamp(44px,4.4vw,60px)/1 var(--font-display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.lp-pl__n small{display:block;margin-top:var(--space-2);font:500 14px/20px var(--font-sans);letter-spacing:0;color:var(--ink-muted)}
+.lp-pl__p{margin:var(--space-4) 0;padding:var(--space-4) 0;border-top:1px solid var(--lp-line);border-bottom:1px solid var(--lp-line);font:600 22px/28px var(--font-display);color:var(--ink-muted)}
+.lp-pl__p small{margin-left:var(--space-2);font:500 14px/20px var(--font-sans);color:var(--ink-muted)}
+.lp-pl__p{color:var(--ink)!important}
+.lp-pl__lab{display:block;margin-bottom:var(--space-1);font:700 11px/16px var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-subtle)}
+.lp-pl__v{display:none}
+.lp-pl__v.is-mes{display:block}
+.lp-pls.is-sem .lp-pl__v.is-mes{display:none}
+.lp-pls.is-sem .lp-pl__v.is-sem{display:block}
+.lp-pl__v em{display:block;margin:var(--space-2) 0 0;font:500 12px/18px var(--font-sans);font-style:normal;letter-spacing:0;color:var(--ink-subtle)}
+.lp-ciclo-wrap{display:flex;justify-content:center;margin:var(--space-7) 0 var(--space-8)}
+.lp-ciclo{display:inline-flex;gap:4px;padding:4px;background:var(--lp-surface);border:1px solid var(--lp-line);border-radius:999px}
+.lp-ciclo__b{display:inline-flex;align-items:center;gap:8px;appearance:none;-webkit-appearance:none;border:0;background:none;cursor:pointer;padding:8px 22px;border-radius:999px;font:600 14px/20px var(--font-sans);color:var(--ink-muted);transition:background .15s ease,color .15s ease}
+.lp-ciclo__b.is-on{background:var(--bg-page);color:var(--ink);box-shadow:0 1px 2px rgba(16,24,40,.08)}
+.lp-ciclo__tag{display:inline-block;padding:1px 9px;border-radius:999px;background:var(--pj-primary-soft);color:var(--pj-primary);font:700 11px/16px var(--font-sans);letter-spacing:.01em}
+.lp-eco{display:block;width:fit-content;margin:var(--space-2) 0 0;padding:2px 10px;border-radius:999px;background:var(--pj-primary-soft);color:var(--pj-primary);font:700 11px/18px var(--font-sans);letter-spacing:.01em}
+/* visibilidade por ciclo: --mes aparece no mensal, --sem no semestral */
+.lp-only--sem{display:none}
+.lp-pls.is-sem .lp-only--mes{display:none}
+.lp-pls.is-sem .lp-only--sem{display:inline-flex}
+/* destaque "Mais escolhido" trocando de card conforme o ciclo */
+.lp-pl.lp-feat--mes{background:var(--pj-primary-soft);border-color:color-mix(in srgb,var(--pj-primary) 55%,var(--bg-page))}
+.lp-pls.is-sem .lp-pl.lp-feat--mes{background:var(--bg-page);border-color:var(--lp-line)}
+.lp-pls.is-sem .lp-pl.lp-feat--sem{background:var(--pj-primary-soft);border-color:color-mix(in srgb,var(--pj-primary) 55%,var(--bg-page))}
+.lp-pl .lp-lista{margin:var(--space-5) 0 0;flex:none}
+
+/* perguntas: título fixo ao lado, lista sem caixas */
+.lp-faqgrid{display:grid;grid-template-columns:4fr 8fr;gap:calc(var(--space-8)*2);align-items:start}
+.lp-faqgrid__l{position:sticky;top:96px}
+.lp-faqgrid .lp-faq{max-width:none;gap:0}
+.lp-faqgrid .lp-q{background:none;border:0;border-top:1px solid var(--lp-line);border-radius:0}
+.lp-faqgrid .lp-q:last-child{border-bottom:1px solid var(--lp-line)}
+.lp-faqgrid .lp-q summary{padding:var(--space-5) 0;font:600 18px/28px var(--font-sans)}
+.lp-faqgrid .lp-q p{padding:0 0 var(--space-5);max-width:62ch}
+.lp-faqgrid .lp-q[open]{border-color:var(--lp-line)}
+
+/* fechamento: dobra verde, tipografia grande */
+.lp-final__h{margin:0;max-width:14ch;font:700 clamp(44px,7vw,96px)/.98 var(--font-display);letter-spacing:-.035em}
+.lp-final__p{margin:0;max-width:44ch;font:400 18px/28px var(--font-sans)}
+.lp-fold--green.lp-sec{padding:calc(var(--space-8)*4) 0}
+@media (max-width:1000px){
+  .lp-bento{grid-template-columns:1fr}
+  .lp-cell--7,.lp-cell--5,.lp-cell--4{grid-column:auto}
+  .lp-nums,.lp-quotes,.lp-seg,.lp-faqgrid{grid-template-columns:1fr}
+  .lp-pull figure{grid-template-columns:1fr;padding:var(--space-6)}
+  .lp-pull__av{width:80px;height:80px;font-size:26px}
+  .lp-faqgrid__l{position:static}
+  .lp-pls{grid-template-columns:1fr}
+  .lp-pl__s{min-height:0}
+}
+@media (max-width:720px){
+  .lp-cell{padding:var(--space-6);min-height:0}
+  .lp-cell__shot{margin:var(--space-5) calc(-1*var(--space-6)) calc(-1*var(--space-6)) var(--space-4)}
+  .lp-fold--green.lp-sec{padding:calc(var(--space-8)*2) 0}
+  .lp-btn-dark{width:100%;box-sizing:border-box;justify-content:center;padding:var(--space-4)}
+}
+
+
+/* fechamento em duas colunas: frase e botão + o parecer pronto, sangrando à direita */
+.lp-final{display:grid;grid-template-columns:6fr 6fr;gap:calc(var(--space-8)*2);align-items:center}
+.lp-final__txt{display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-5)}
+.lp-final__h{font-size:clamp(40px,5.2vw,76px)!important;max-width:11ch!important}
+.lp-final__shot{margin-right:calc(-1*max(var(--lp-pad),(100vw - 1180px)/2))}
+.lp-final__shot .lp-frame{border-right:0;border-radius:var(--radius-xl) 0 0 var(--radius-xl);box-shadow:var(--shadow-overlay)}
+.lp-final__shot .lp-cap{color:var(--on-primary-a)}
+.lp-fold--green.lp-sec{padding:calc(var(--space-8)*3) 0}
+.lp-seg>div:first-child{position:sticky;top:96px}
+@media (max-width:1000px){
+  .lp-final{grid-template-columns:1fr;gap:var(--space-8)}
+  .lp-seg>div:first-child{position:static}
+}
+
+/* telas estreitas */
+@media (max-width:1000px){
+  .lp-hero__grid,.lp-how{grid-template-columns:1fr}
+  .lp-only-d{display:none}
+  .lp-only-m{display:block}
+  .lp-step{min-height:0;opacity:1;padding:var(--space-8) 0;border-top:1px solid var(--border)}
+  .lp-step:first-child{border-top:0;padding-top:0}
+  .lp-hero .lp-mfwrap{margin-right:0}
+  .lp-hero .lp-frame{border-right:1px solid var(--border-strong);border-radius:var(--radius-xl)}
+  .lp-hero .pj-mfe-ghost{display:none}
+  .lp-hero .pj-mfe-bar{justify-content:flex-end}
+  .lp-hero .pj-mf-drop{width:530px!important}
+  .lp-hero .lp-frame__body--mf{min-height:470px}
+  .lp-grid3,.lp-planos,.lp-prova{grid-template-columns:1fr}
+  .lp-grid4{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:720px){
+  .lp-links{display:none}
+  .lp-sec{padding:calc(var(--space-8)*2) 0}
+  .lp-hero{padding:var(--space-8) 0 calc(var(--space-8)*2)}
+  .lp-grid2,.lp-grid4{grid-template-columns:1fr}
+  .lp-st .pj-st-ttl,.lp-st .pj-st-dsc{display:none}
+  .lp-st{padding:var(--space-3)}
+  .lp-hero .lp-mfwrap{zoom:.6}
+  .lp-cta .pj-btn{width:100%;justify-content:center;box-sizing:border-box}
+}
+
+.lp-badges{display:flex;flex-wrap:wrap;gap:var(--space-2);margin:var(--space-5) 0 0}
+.lp-draft{display:inline-block;margin-left:var(--space-2);padding:1px 8px;border:1px dashed var(--warning-text,#f5b84a);border-radius:999px;font:600 11px/16px var(--font-sans);color:var(--warning-text,#f5b84a);letter-spacing:.02em;vertical-align:middle;white-space:normal}
+.lp-fold--light .lp-draft{color:#92580a;border-color:#92580a}
+.lp-notad{margin:0!important}
+.lp-pain{list-style:none;margin:0;padding:0}
+.lp-pain li{display:flex;align-items:baseline;gap:var(--space-5);padding:var(--space-5) 0;border-top:1px solid var(--lp-line)}
+.lp-pain li:last-child{border-bottom:1px solid var(--lp-line)}
+.lp-pain__n{font:600 14px/1 var(--font-display);color:var(--ink-subtle);min-width:2ch}
+.lp-pain__t{font:600 clamp(22px,2.8vw,34px)/1.2 var(--font-display);letter-spacing:-.015em}
+.lp-turn{margin:var(--space-6) 0 0;font:500 20px/28px var(--font-sans);color:var(--ink-muted)}
+.lp-after{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-5)}
+.lp-after .lp-cell{min-height:440px}
+.lp-bign{margin:var(--space-3) 0 0;font:700 40px/1 var(--font-display);letter-spacing:-.03em}
+.lp-mcs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-4)}
+.lp-mc{display:flex;gap:var(--space-4);padding:var(--space-5);background:var(--lp-surface);border:1px solid var(--lp-line);border-radius:var(--radius-xl)}
+.lp-mc h3{margin:0 0 var(--space-2);font:600 18px/24px var(--font-display)}
+.lp-mc p{margin:0;font:400 14px/22px var(--font-sans);color:var(--ink-muted)}
+.lp-mc__n{flex:none}
+.lp-for{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-5)}
+.lp-forc{padding:var(--space-6);background:var(--lp-surface);border:1px solid var(--lp-line);border-radius:var(--radius-xl)}
+.lp-forc h3{margin:0 0 var(--space-4);font:600 22px/28px var(--font-display)}
+.lp-forc .lp-lista li{align-items:flex-start}
+.lp-no{color:var(--ink-subtle);flex:none;margin-top:3px}
+.lp-pl__t{display:flex;align-items:center;gap:var(--space-2);margin:0 0 var(--space-3);font:500 13px/20px var(--font-sans);color:var(--ink-muted)}
+.lp-pl__t svg{width:16px;height:16px}
+.lp-link{color:var(--ink);text-decoration:underline;text-underline-offset:4px;font:500 15px/24px var(--font-sans)}
+.lp-final.lp-final--c{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--space-6)}
+.lp-final--c .lp-final__h{max-width:16ch!important}
+.lp-final--c .lp-final__p{max-width:48ch}
+@media (max-width:1000px){.lp-after,.lp-for{grid-template-columns:1fr}.lp-mcs{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.lp-mcs{grid-template-columns:1fr}.lp-after .lp-cell{min-height:0}}
+</style>
+
+<!-- Clerk Integration -->
+{% if CLERK_PUBLISHABLE_KEY %}
+<script>window.clerkPublishableKey = "{{ CLERK_PUBLISHABLE_KEY }}";</script>
+<script async crossorigin="anonymous" data-clerk-publishable-key="{{ CLERK_PUBLISHABLE_KEY }}" src="https://cdn.jsdelivr.net/npm/@clerk/clerk-js@5/dist/clerk.browser.js" type="text/javascript"></script>
+{% endif %}
 </head>
+<body>
 
-<body class="overflow-x-hidden selection:bg-green-500/30 selection:text-green-200">
+<header class="lp-nav"><div class="lp-wrap lp-nav__in">
+  <a class="pj-nav__brand lp-brandlink" href="#topo"><span class="pj-nav__mark"><svg class="pj-ico" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v17M8 20.5h8M4.5 9L19.5 6M4.5 9L1.2 15.5M4.5 9l3.3 6.5M19.5 6l-3.3 6.5M19.5 6l3.3 6.5"/></g><path d="M1.2 15.5h6.6a3.3 3.3 0 0 1-6.6 0zM16.2 12.5h6.6a3.3 3.3 0 0 1-6.6 0z" fill="currentColor" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></svg></span>P-JARI</a>
+  <nav class="lp-links" aria-label="Seções"><a href="#depois">Sua semana</a><a href="#como-funciona">Como funciona</a><a href="#prova">Prova</a><a href="#planos">Planos</a><a href="#perguntas">Perguntas</a></nav>
+  <button type="button" onclick="pjariLogin()" class="pj-btn pj-btn--secondary pj-btn--sm pj-btn--pill lp-nav__cta" style="text-decoration:none">Área do cliente</button>
+</div></header>
 
-<!-- BACKGROUND & PARTICLES -->
-<div id="tsparticles"></div>
-<div class="ambient-glow bg-green-500/15 w-[800px] h-[800px] top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 animate-pulse"></div>
+<main id="topo">
 
-<!-- ══ HEADER ══════════════════════════════════════ -->
-<nav id="headerNav" class="fixed top-0 w-full z-50 bg-[#02040A]/80 backdrop-blur-md border-b border-white/5 gsap-reveal">
-    <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
-        <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl flex items-center justify-center bg-gradient-to-br from-green-400 to-green-600 shadow-[0_0_15px_rgba(34,197,94,0.4)] relative">
-                <i class="ph ph-scales text-white text-xl"></i>
-            </div>
-            <span class="font-display font-bold text-xl tracking-widest text-green-400">P-JARI</span>
-        </div>
-        <div class="hidden md:flex items-center gap-6">
-            <a href="#beneficios" class="nav-link">Recursos</a>
-            <a href="#metodologia" class="nav-link">Metodologia</a>
-            <a href="#autoridade" class="nav-link">Segurança</a>
-            <a href="#planos" class="nav-link">Planos</a>
-        </div>
-        <div>
-            <button onclick="pjariLogin()" class="glass-panel px-6 py-2 rounded-full text-sm font-semibold tracking-wide text-white flex items-center gap-2 hover:bg-white/5 hover:border-white/20 transition-colors cursor-pointer">
-                Área do Cliente <i class="ph ph-sign-in"></i>
-            </button>
-        </div>
+<section class="lp-hero" id="produto"><div class="lp-wrap lp-hero__grid">
+  <div>
+    <span class="pj-badge pj-badge--success">Para o Membro Julgador da JARI/SC</span>
+    <h1 class="lp-h1">O P-JARI pensa com rapidez. <em>Você decide</em> com segurança.</h1>
+    <p class="lp-lead">Imagine chegar à sessão com os pareceres prontos, os prazos conferidos e o relatório de leitura montado.</p>
+    <div class="lp-cta">
+      <button type="button" onclick="pjariSignUp()" class="pj-btn pj-btn--primary pj-btn--pill" style="text-decoration:none">Testar grátis com um processo real</button>
     </div>
-</nav>
+    <div class="lp-badges"><span class="pj-badge pj-badge--neutral">Exclusivo JARI/SC</span><span class="pj-badge pj-badge--neutral">Prazos por regra fixa, não por IA</span><span class="pj-badge pj-badge--neutral">A decisão é sempre sua</span></div>
+    <p class="lp-fine">O P-JARI é uma ferramenta de apoio técnico. A conferência das informações e a decisão final continuam sob responsabilidade exclusiva do Membro Julgador.</p>
+  </div>
+  <div class="lp-mfwrap"><figure class="lp-shot"><div class="lp-frame" data-theme="plataforma" data-primaria="a"><div class="lp-frame__bar"><span class="pj-nav__mark lp-frame__mark"><svg class="pj-ico" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v17M8 20.5h8M4.5 9L19.5 6M4.5 9L1.2 15.5M4.5 9l3.3 6.5M19.5 6l-3.3 6.5M19.5 6l3.3 6.5"/></g><path d="M1.2 15.5h6.6a3.3 3.3 0 0 1-6.6 0zM16.2 12.5h6.6a3.3 3.3 0 0 1-6.6 0z" fill="currentColor" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></svg></span><span class="lp-frame__t">P-JARI · Relatório do mês</span></div><div class="lp-frame__body lp-frame__body--mf">
 
-<!-- ══ HERO ══════════════════════════════════════ -->
-<section class="relative min-h-screen flex items-center justify-center pt-20 pb-16 overflow-hidden">
-    <div class="max-w-5xl mx-auto px-6 flex flex-col items-center justify-center text-center z-10 w-full">
-
-        <div class="hero-el inline-flex items-center mb-8 gsap-reveal">
-            <span class="badge badge-accent shadow-[0_0_15px_rgba(34,197,94,0.2)]">
-                <span class="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse"></span>
-                Exclusividade: JARI / Santa Catarina
-            </span>
-        </div>
-
-        <h1 class="hero-el font-display text-5xl md:text-6xl lg:text-7xl font-bold tracking-tighter text-white mb-6 leading-[1.1] max-w-4xl mx-auto gsap-reveal">
-            O P‑JARI pensa com rapidez.<br>
-            <span class="text-gradient-accent">Você decide com segurança, pagando pouco por isso.</span>
-        </h1>
-
-        <p class="hero-el font-sans text-lg md:text-xl text-white mb-12 max-w-3xl font-light leading-relaxed mx-auto gsap-reveal">
-            Sistema de apoio técnico para Membros Julgadores da JARI/SC. <br><br>
-            Organize prazos e teses, visualize a linha do tempo, analise fundamentos e gere pareceres em minutos, mantendo 100% da autonomia na decisão.
-        </p>
-        <p class="hero-el text-white/70 text-base md:text-lg max-w-2xl leading-relaxed gsap-reveal mb-6">
-            Conte com relatório compilado dos processos do mês para apoio nas reuniões de votação.
-        </p>
-
-        <div class="hero-el flex flex-col items-center gap-8 w-full gsap-reveal mt-6">
-            <div class="flex flex-col sm:flex-row items-center justify-center gap-6 w-full max-w-3xl">
-                <button onclick="pjariSignUp()" class="shiny-cta px-8 py-4 rounded-full text-base font-semibold tracking-wide flex items-center gap-3 w-full sm:w-auto justify-center group cursor-pointer">
-                    Quero testar em um processo real
-                    <i class="ph-bold ph-arrow-right group-hover:translate-x-1 transition-transform"></i>
-                </button>
-                <button class="glass-panel border-white/10 hover:border-white/30 px-8 py-4 rounded-full text-base font-medium text-white flex items-center gap-3 w-full sm:w-auto justify-center hover:bg-white/5 transition-all group">
-                    Ver como funciona na prática
-                    <i class="ph-bold ph-play-circle text-green-400 group-hover:scale-110 transition-transform"></i>
-                </button>
+<div class="pv-open" style="padding:var(--space-4) var(--space-4) 0">
+    <div class="pj-mfe-bar" style="overflow:visible">
+      <span class="pj-mfe-ghost"><svg class="pj-icon pj-icon--mute" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M3 7a2 2 0 0 1 2-2h4.5l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path class="d" d="M3 10h18"/></svg>jan</span>
+      <span class="pj-mfe-ghost">fev</span>
+      <span class="pj-mfe-ghost">mar</span>
+      <span class="pj-mfe-ghost">abr</span>
+      <span class="pj-mfe-ghost">mai</span>
+      <span class="pj-mfe-ghost">jun</span>
+      <span class="pj-mfe-ghost">jul</span>
+      <button class="pj-mfe-ac"><svg class="pj-icon pj-icon--amber" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M3 7a2 2 0 0 1 2-2h4.5l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path class="d" d="M3 10h18"/></svg>Ago<span class="num">4</span></button>
+      <button class="pj-mfe-ac"><svg class="pj-icon pj-icon--amber" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M3 7a2 2 0 0 1 2-2h4.5l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path class="d" d="M3 10h18"/></svg>Set<span class="num">6</span></button>
+      <button class="pj-mfe-ac"><svg class="pj-icon pj-icon--amber" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M3 7a2 2 0 0 1 2-2h4.5l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path class="d" d="M3 10h18"/></svg>Out<span class="num">3</span></button>
+      <button class="pj-mfe-ac"><svg class="pj-icon pj-icon--amber" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M3 7a2 2 0 0 1 2-2h4.5l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path class="d" d="M3 10h18"/></svg>Nov<span class="num">10</span></button>
+      <div class="pj-mf-chipwrap">
+        <button class="pj-mfe-ac current"><svg class="pj-icon pj-icon--amber" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M3 7a2 2 0 0 1 2-2h4.5l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path class="d" d="M3 10h18"/></svg>Dez<span class="num">11</span></button>
+        <div class="pj-mf-drop" style="width:542px">
+          <div class="pj-mf-drop__head col">
+            <h3 class="pj-mf-drop__t lg">Dezembro de 2026</h3>
+            <span class="pj-mf-drop__s">11 processos em 3 sessões</span>
+            <div class="pj-mf-prop"><i class="g" style="flex:7"></i><i class="r" style="flex:4"></i></div>
+            <div class="pj-mf-leg">
+              <span><span class="d" style="background:var(--success)"></span><b>7</b> deferidos</span>
+              <span><span class="d" style="background:var(--danger)"></span><b>4</b> indeferidos</span>
             </div>
-            <p class="text-sm text-white/70 text-center">
-                Sem fidelidade. Você mantém a autonomia, escolhendo as teses finais.
-            </p>
-
-            <div class="flex items-start gap-3 mt-4 text-left sm:text-center max-w-2xl bg-white/[0.02] p-4 rounded-2xl border border-white/5 mx-auto">
-                <i class="ph-fill ph-check-circle text-green-400 text-lg shrink-0 mt-0.5"></i>
-                <p class="text-[13px] text-white/80 font-light leading-relaxed">
-                    O P‑JARI é uma ferramenta de apoio técnico. A conferência das informações e a decisão final continuam sob responsabilidade exclusiva do Membro Julgador.
-                </p>
+          </div>
+          <div class="pj-mf-cols">
+            <div class="pj-mf-col">
+              <div class="pj-mf-col__h"><div><span class="pj-mf-col__d">04/12</span><span class="pj-mf-col__wd">sexta-feira · 4</span></div><a class="pj-mf-col__rep" href="#produto" tabindex="-1">Relatório</a></div>
+              <a class="pj-mf-pi" href="#produto" tabindex="-1"><div class="pj-mf-pn" title="Everson Martins de Albuquerque">Everson Martins de Albuquerque</div><div class="pj-mf-pm"><span class="pj-mf-res suc" title="Deferido" aria-label="Deferido"><svg class="pj-icon pj-icon--green" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path class="d" d="M8 12.5l3 3 5-6.5"/></svg></span><span class="pj-mf-pa">PA 2026/004871</span></div></a>
+              <a class="pj-mf-pi" href="#produto" tabindex="-1"><div class="pj-mf-pn">Ana Souza</div><div class="pj-mf-pm"><span class="pj-mf-res suc" title="Deferido" aria-label="Deferido"><svg class="pj-icon pj-icon--green" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path class="d" d="M8 12.5l3 3 5-6.5"/></svg></span><span class="pj-mf-pa">PA 2026/004902</span></div></a>
+              <a class="pj-mf-pi" href="#produto" tabindex="-1"><div class="pj-mf-pn">Carlos Nunes</div><div class="pj-mf-pm"><span class="pj-mf-res dan" title="Indeferido" aria-label="Indeferido"><svg class="pj-icon pj-icon--red" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path class="d" d="M9 9l6 6M15 9l-6 6"/></svg></span><span class="pj-mf-pa">PA 2026/004915</span></div></a>
+              <a class="pj-mf-pi" href="#produto" tabindex="-1"><div class="pj-mf-pn">Marina Alves</div><div class="pj-mf-pm"><span class="pj-mf-res suc" title="Deferido" aria-label="Deferido"><svg class="pj-icon pj-icon--green" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path class="d" d="M8 12.5l3 3 5-6.5"/></svg></span><span class="pj-mf-pa">PA 2026/004928</span></div></a>
             </div>
+            <div class="pj-mf-col">
+              <div class="pj-mf-col__h"><div><span class="pj-mf-col__d">11/12</span><span class="pj-mf-col__wd">sexta-feira · 4</span></div><a class="pj-mf-col__rep" href="#produto" tabindex="-1">Relatório</a></div>
+              <a class="pj-mf-pi" href="#produto" tabindex="-1"><div class="pj-mf-pn">João Pereira</div><div class="pj-mf-pm"><span class="pj-mf-res suc" title="Deferido" aria-label="Deferido"><svg class="pj-icon pj-icon--green" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path class="d" d="M8 12.5l3 3 5-6.5"/></svg></span><span class="pj-mf-pa">PA 2026/005010</span></div></a>
+              <a class="pj-mf-pi" href="#produto" tabindex="-1"><div class="pj-mf-pn">Beatriz Lima</div><div class="pj-mf-pm"><span class="pj-mf-res dan" title="Indeferido" aria-label="Indeferido"><svg class="pj-icon pj-icon--red" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path class="d" d="M9 9l6 6M15 9l-6 6"/></svg></span><span class="pj-mf-pa">PA 2026/005021</span></div></a>
+              <a class="pj-mf-pi" href="#produto" tabindex="-1"><div class="pj-mf-pn">Rafael Costa</div><div class="pj-mf-pm"><span class="pj-mf-res suc" title="Deferido" aria-label="Deferido"><svg class="pj-icon pj-icon--green" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path class="d" d="M8 12.5l3 3 5-6.5"/></svg></span><span class="pj-mf-pa">PA 2026/005033</span></div></a>
+              <a class="pj-mf-pi" href="#produto" tabindex="-1"><div class="pj-mf-pn">Letícia Dias</div><div class="pj-mf-pm"><span class="pj-mf-res dan" title="Indeferido" aria-label="Indeferido"><svg class="pj-icon pj-icon--red" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path class="d" d="M9 9l6 6M15 9l-6 6"/></svg></span><span class="pj-mf-pa">PA 2026/005047</span></div></a>
+            </div>
+            <div class="pj-mf-col">
+              <div class="pj-mf-col__h"><div><span class="pj-mf-col__d">18/12</span><span class="pj-mf-col__wd">sexta-feira · 3</span></div><a class="pj-mf-col__rep" href="#produto" tabindex="-1">Relatório</a></div>
+              <a class="pj-mf-pi" href="#produto" tabindex="-1"><div class="pj-mf-pn">Gustavo Reis</div><div class="pj-mf-pm"><span class="pj-mf-res suc" title="Deferido" aria-label="Deferido"><svg class="pj-icon pj-icon--green" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path class="d" d="M8 12.5l3 3 5-6.5"/></svg></span><span class="pj-mf-pa">PA 2026/005120</span></div></a>
+              <a class="pj-mf-pi" href="#produto" tabindex="-1"><div class="pj-mf-pn">Patrícia Melo</div><div class="pj-mf-pm"><span class="pj-mf-res suc" title="Deferido" aria-label="Deferido"><svg class="pj-icon pj-icon--green" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path class="d" d="M8 12.5l3 3 5-6.5"/></svg></span><span class="pj-mf-pa">PA 2026/005131</span></div></a>
+              <a class="pj-mf-pi" href="#produto" tabindex="-1"><div class="pj-mf-pn">Diego Santos</div><div class="pj-mf-pm"><span class="pj-mf-res dan" title="Indeferido" aria-label="Indeferido"><svg class="pj-icon pj-icon--red" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path class="d" d="M9 9l6 6M15 9l-6 6"/></svg></span><span class="pj-mf-pa">PA 2026/005142</span></div></a>
+            </div>
+          </div>
+          <div class="pj-mf-drop__foot"><a class="pj-link" href="#produto" tabindex="-1">Relatório do mês inteiro</a></div>
         </div>
-
+      </div>
+    
     </div>
-</section>
+</div>
+</div></div></figure></div>
+</div></section>
 
-<!-- ══ BENEFITS ══════════════════════════════════════ -->
-<section id="beneficios" class="relative min-h-screen py-24 z-10 border-t border-white/5 bg-[#02040A] overflow-hidden">
-    <div class="ambient-glow bg-green-500/5 w-[800px] h-[800px] top-0 left-[-200px]"></div>
-    <div class="ambient-glow bg-gray-700/50 w-[800px] h-[800px] bottom-[-200px] right-[-200px]"></div>
+<section class="lp-sec" id="dor"><div class="lp-wrap lp-wrap--m"><p class="lp-k">A semana antes da sessão</p><h2 class="lp-h2">Você se reconhece?</h2><p class="lp-lead" style="margin-bottom:var(--space-6)">Cinco frases que um Membro Julgador diria. </p><ol class="lp-pain"><li><span class="lp-pain__n">01</span><span class="lp-pain__t">Perco a noite da véspera montando parecer.</span></li><li><span class="lp-pain__n">02</span><span class="lp-pain__t">Reconto prazo à mão e ainda fico com medo de errar.</span></li><li><span class="lp-pain__n">03</span><span class="lp-pain__t">Toda semana monto a leitura do voto do zero.</span></li><li><span class="lp-pain__n">04</span><span class="lp-pain__t">Cada parecer meu sai com uma estrutura diferente.</span></li><li><span class="lp-pain__n">05</span><span class="lp-pain__t">Penso na carga da semana seguinte antes de terminar a atual.</span></li></ol><p class="lp-turn">Dá para chegar à sessão sem carregar isso.</p></div></section>
+<section class="lp-sec lp-fold lp-fold--muted" id="depois"><div class="lp-wrap"><p class="lp-k">Depois</p><h2 class="lp-h2">Como fica a sua semana de sessão.</h2><p class="lp-lead">Quatro coisas que mudam quando a parte pesada da análise fica com o P-JARI.</p><div class="lp-after"><div class="lp-cell"><p class="lp-cell__k">01 &middot; Tempo</p><h3>Você julga a carga da semana em cerca de uma hora.</h3><p>Quem testou chegou a 9 processos em cerca de uma hora.</p><div class="lp-cell__shot"><div class="lp-mini" data-theme="plataforma" data-primaria="a"><div class="lp-mini__h"><b>Carga da semana</b></div><p class="lp-bign">9 processos</p><p class="lp-mute" style="margin:0">em cerca de uma hora</p></div></div></div><div class="lp-cell"><p class="lp-cell__k">02 &middot; Prazos</p><h3>Você não reconta prazo à mão.</h3><p>Tempestividade, prescrição e decadência por regra fixa. A IA não calcula data.</p><div class="lp-cell__shot"><div class="lp-mini" data-theme="plataforma" data-primaria="a"><div class="pj-card pj-card--compact"><div class="pj-card__head"><svg class="pj-icon pj-icon--green" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path class="d" d="M8.5 12l2.5 2.5 4.5-5"/></svg><h3 class="pj-card__title">Admissibilidade</h3></div><div class="lp-row"><span>Tempestividade</span><span class="pj-badge pj-badge--success">Conferido</span></div><div class="lp-row"><span>Prescrição</span><span class="pj-badge pj-badge--success">Conferido</span></div><div class="lp-row"><span>Decadência</span><span class="pj-badge pj-badge--warning">Revisar</span></div></div></div></div></div><div class="lp-cell"><p class="lp-cell__k">03 &middot; Controle</p><h3>A decisão continua sua.</h3><p>Você confirma ou afasta cada tese antes de qualquer parecer sair.</p><div class="lp-cell__shot"><div class="lp-mini" data-theme="plataforma" data-primaria="a"><div class="pj-card pj-card--compact"><h3 class="pj-card__title" style="font-size:16px;line-height:24px">Tese 1</h3><div class="lp-skel"><i style="width:100%"></i><i style="width:86%"></i><i style="width:58%"></i></div><div class="pj-radio-grid" style="margin-top:var(--space-4)"><label class="pj-radio pj-radio--selected"><input class="pj-radio__input" type="radio" name="t1x" checked><span class="pj-radio__dot"></span><span class="pj-radio__label"><svg class="pj-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M5 12.5l4.5 4.5L19 7"/></svg> Confirmar</span><span class="pj-radio__sub">Manter resultado técnico</span></label><label class="pj-radio"><input class="pj-radio__input" type="radio" name="t1x"><span class="pj-radio__dot"></span><span class="pj-radio__label"><svg class="pj-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg> Afastar</span><span class="pj-radio__sub">Inverter decisão do julgador</span></label></div></div></div></div></div><div class="lp-cell"><p class="lp-cell__k">04 &middot; Sessão</p><h3>Você chega à sessão com o relatório pronto.</h3><p>Os pareceres do mês reunidos numa página, por sessão de julgamento.</p><div class="lp-cell__shot"><div class="lp-mini" data-theme="plataforma" data-primaria="a"><div class="lp-mini__h"><b>Dezembro de 2026</b><span>11 processos em 3 sessões</span></div><div class="pj-mf-prop" style="margin:var(--space-3) 0"><i class="g" style="flex:7"></i><i class="r" style="flex:4"></i></div><div class="lp-row"><span>Ana Souza <span class="lp-mute">PA 2026/004902</span></span><span class="pj-badge pj-badge--success"><svg class="pj-icon pj-icon--green" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path class="d" d="M8 12.5l3 3 5-6.5"/></svg> Deferido</span></div><div class="lp-row"><span>Carlos Nunes <span class="lp-mute">PA 2026/004915</span></span><span class="pj-badge pj-badge--danger"><svg class="pj-icon pj-icon--red" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path class="d" d="M9 9l6 6M15 9l-6 6"/></svg> Indeferido</span></div><div class="lp-row"><span>Marina Alves <span class="lp-mute">PA 2026/004928</span></span><span class="pj-badge pj-badge--success"><svg class="pj-icon pj-icon--green" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path class="d" d="M8 12.5l3 3 5-6.5"/></svg> Deferido</span></div></div></div></div></div></div></section>
+<section class="lp-sec" id="como-funciona"><div class="lp-wrap lp-wrap--m"><p class="lp-k">Como funciona</p><h2 class="lp-h2">Do PDF do processo ao parecer pronto.</h2><p class="lp-lead">Todo processo segue os mesmos seis passos. Em cada um, você vê o que o sistema fez e confere antes de avançar.</p><ol class="lp-mcs"><li class="lp-mc"><span class="pj-st-node lp-mc__n">1</span><div><h3>Anexe o processo</h3><p>Envie o PDF consolidado do recurso. É o sistema que lê os autos, então você não redigita o que já está nos documentos.</p></div></li><li class="lp-mc"><span class="pj-st-node lp-mc__n">2</span><div><h3>Confira o que foi lido</h3><p>Recorrente, datas e demais dados aparecem com o grau de certeza da leitura. O que o sistema leu com dúvida vem sinalizado, e o que você corrige à mão fica marcado.</p></div></li><li class="lp-mc"><span class="pj-st-node lp-mc__n">3</span><div><h3>Veja a admissibilidade</h3><p>Tempestividade, prescrição e decadência numa tela só. Os prazos são calculados por regra fixa, sem recontar à mão, e a IA não calcula data.</p></div></li><li class="lp-mc"><span class="pj-st-node lp-mc__n">4</span><div><h3>Escolha as teses</h3><p>O sistema organiza as teses do caso, e você não precisa montá-las do zero. Você confirma ou afasta cada uma.</p></div></li><li class="lp-mc"><span class="pj-st-node lp-mc__n">5</span><div><h3>Edite o parecer sugerido</h3><p>O rascunho sai a partir das suas escolhas, em estrutura uniforme e linguagem técnica. Você pode editar qualquer trecho.</p></div></li><li class="lp-mc"><span class="pj-st-node lp-mc__n">6</span><div><h3>Exporte e arquive</h3><p>Baixe o PDF e guarde o processo na pasta do mês. No fim do mês, o Relatório Voto reúne os pareceres para a sessão de julgamento.</p></div></li></ol></div></section>
+<section class="lp-sec lp-fold lp-fold--light" id="prova" data-theme="plataforma" data-primaria="a"><div class="lp-wrap lp-wrap--m"><p class="lp-k">Prova</p><h2 class="lp-h2" style="max-width:26ch">Não prometemos resultado de julgamento. Mostramos o tempo que voltou.</h2><p class="lp-lead">Antes e depois, no relato de Peterson Vivan, Membro Julgador e cofundador do P&#8209;JARI.</p><div class="lp-nums"><div class="lp-num"><p class="lp-num__n"><span class="cnt" data-to="4">4</span><small>h</small></p><p class="lp-num__t">por processo, antes do P&#8209;JARI</p></div><div class="lp-num"><p class="lp-num__n"><span class="cnt" data-to="9">9</span></p><p class="lp-num__t">processos em cerca de uma hora, com o P&#8209;JARI</p></div><div class="lp-num"><p class="lp-num__n"><span class="cnt" data-to="40">40</span><small>min</small><span style="margin:0 .12em">&ndash;</span><span class="cnt" data-to="1">1</span><small>h</small></p><p class="lp-num__t">por semana na leitura do voto, hoje</p></div></div><div class="lp-quotes"><figure class="lp-quote"><blockquote>&ldquo;Na JARI, o que mais consome energia é analisar os autos, as teses e os prazos. Criei o P-JARI justamente para sistematizar essa parte pesada: o sistema monta a linha do tempo, organiza as teses, e o Membro Julgador escolhe quais seguir; a partir disso, recebe um parecer editável em minutos. Assim, é possível analisar com calma e decidir com muito mais segurança.&rdquo;</blockquote><figcaption><b>Peterson Vivan</b><span>Membro Julgador regional oeste e cofundador do P-JARI</span></figcaption></figure><figure class="lp-quote"><blockquote>&ldquo;Como Membro Julgador, participei dos testes do P-JARI desde as primeiras sessões. A ferramenta otimizou de forma significativa o meu tempo de análise, elevando a qualidade das fundamentações. Hoje consigo conduzir as análises com muita segurança, a um custo bastante reduzido.&rdquo;</blockquote><figcaption><b>Jonas Fantin</b><span>Membro Julgador regional oeste</span></figcaption></figure></div><div class="lp-prova__cta"><span>Quer ver com os seus processos?</span><button type="button" onclick="pjariSignUp()" class="pj-btn pj-btn--primary pj-btn--pill" style="text-decoration:none">Testar grátis com um processo real</button></div></div></section>
+<section class="lp-sec" id="seguranca"><div class="lp-wrap lp-wrap--m lp-seg"><div><p class="lp-k">Segurança</p><h2 class="lp-h2 lp-h2--xl">Você é a fronteira final.</h2><p class="lp-lead" style="margin:0">O sistema sugere teses e caminhos jurídicos. A decisão, e a responsabilidade por ela, é do Membro Julgador.</p></div><div class="lp-defs"><div class="lp-def"><h3>Prazos calculados, não estimados</h3><p>Datas e prazos saem de uma regra de cálculo fixa, a mesma em todo processo. A IA não calcula data, então a contagem não muda de um parecer para outro.</p></div><div class="lp-def"><h3>IA como apoio</h3><p>A IA entra só como apoio técnico e consultivo, com integração restrita. Ela nunca substitui a decisão.</p></div><div class="lp-def"><h3>Direito fiel</h3><p>Os pareceres se fundamentam na CF, no CTB, nas resoluções válidas do CONTRAN, nos entendimentos do CETRAN/SC e em normas atualizadas.</p></div><div class="lp-def"><h3>Proteção de dados</h3><p>As informações dos processos trafegam em ambiente criptografado.</p></div></div></div></section>
+<section class="lp-sec" id="para-quem"><div class="lp-wrap lp-wrap--m"><p class="lp-k">Para quem é</p><h2 class="lp-h2" style="margin-bottom:var(--space-8)">O P-JARI não serve para todo mundo.</h2><div class="lp-for"><div class="lp-forc"><h3>É para você se&hellip;</h3><ul class="lp-lista"><li><svg class="pj-icon pj-icon--green" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path class="d" d="M8 12.5l3 3 5-6.5"/></svg><span>Julga recursos na JARI/SC.</span></li><li><svg class="pj-icon pj-icon--green" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path class="d" d="M8 12.5l3 3 5-6.5"/></svg><span>Quer conferir e decidir, não redigitar.</span></li><li><svg class="pj-icon pj-icon--green" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path class="d" d="M8 12.5l3 3 5-6.5"/></svg><span>Quer pareceres com a mesma estrutura.</span></li></ul></div><div class="lp-forc lp-forc--no"><h3>Não é para você se&hellip;</h3><ul class="lp-lista"><li><svg class="pj-ico lp-no" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg><span>Procura decisão automática.</span></li><li><svg class="pj-ico lp-no" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg><span>Não pretende conferir o que o sistema leu.</span></li></ul></div></div></div></section>
+<section class="lp-sec lp-fold lp-fold--muted" id="planos"><div class="lp-wrap lp-wrap--m"><div class="lp-center"><p class="lp-k">Acesso ao sistema</p><h2 class="lp-h2">Escolha o plano para o seu volume de processos.</h2><p class="lp-lead">Cada processo completo usa 1 crédito. Sem fidelidade: você compra o que vai usar. O P-JARI custa menos de 10% do que um Membro Julgador recebe.</p></div><div class="lp-ciclo-wrap"><div class="lp-ciclo" role="group" aria-label="Ciclo de cobrança"><button class="lp-ciclo__b is-on" type="button" data-c="mes" aria-pressed="true">Mensal</button><button class="lp-ciclo__b" type="button" data-c="sem" aria-pressed="false">Semestral<span class="lp-ciclo__tag">até 17% off</span></button></div></div><div class="lp-pls"><div class="lp-pl lp-feat--sem"><div class="lp-pl__top"><h3>Básico</h3><span class="pj-badge pj-badge--info lp-only--sem">Mais escolhido</span></div><p class="lp-pl__s">Para quem participa apenas de sessões ordinárias.</p><p class="lp-pl__n">40<small>processos por mês</small></p><p class="lp-pl__p"><span class="lp-pl__lab">Preço</span><span class="lp-pl__v is-mes">R$ 360<small>por mês</small></span><span class="lp-pl__v is-sem">R$ 297<small>por mês</small><span class="lp-eco">Economize R$ 378 no semestre</span><em>cobrado R$ 1.782 a cada 6 meses</em></span></p><p class="lp-pl__t"><svg class="pj-icon pj-icon--green" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path class="d" d="M8 12.5l3 3 5-6.5"/></svg> Teste grátis antes de contratar</p><button type="button" onclick="pjariSignUp()" class="pj-btn pj-btn--primary pj-btn--pill lp-w lp-only--sem">Testar grátis com um processo real</button><button type="button" onclick="pjariSignUp()" class="pj-btn pj-btn--secondary pj-btn--pill lp-w lp-only--mes">Testar grátis com um processo real</button><ul class="lp-lista"><li><svg class="pj-ico lp-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>Até 40 pareceres por mês, com apoio técnico completo</span></li><li><svg class="pj-ico lp-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>Suporte por WhatsApp, de segunda a quinta, 24 horas</span></li><li><svg class="pj-ico lp-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>1 processo completo = 1 crédito</span></li></ul></div><div class="lp-pl lp-feat--mes"><div class="lp-pl__top"><h3>Profissional</h3><span class="pj-badge pj-badge--info lp-only--mes">Mais escolhido</span></div><p class="lp-pl__s">Para quem julga sessões ordinárias e extraordinárias, com alto volume.</p><p class="lp-pl__n">80<small>processos por mês</small></p><p class="lp-pl__p"><span class="lp-pl__lab">Preço</span><span class="lp-pl__v is-mes">R$ 540<small>por mês</small></span><span class="lp-pl__v is-sem">R$ 487<small>por mês</small><span class="lp-eco">Economize R$ 318 no semestre</span><em>cobrado R$ 2.922 a cada 6 meses</em></span></p><p class="lp-pl__t"><svg class="pj-icon pj-icon--green" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path class="d" d="M8 12.5l3 3 5-6.5"/></svg> Teste grátis antes de contratar</p><button type="button" onclick="pjariSignUp()" class="pj-btn pj-btn--primary pj-btn--pill lp-w lp-only--mes">Testar grátis com um processo real</button><button type="button" onclick="pjariSignUp()" class="pj-btn pj-btn--secondary pj-btn--pill lp-w lp-only--sem">Testar grátis com um processo real</button><ul class="lp-lista"><li><svg class="pj-ico lp-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>Até 80 pareceres por mês, sempre sob decisão humana</span></li><li><svg class="pj-ico lp-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>Suporte por WhatsApp, de segunda a quinta, 24 horas</span></li><li><svg class="pj-ico lp-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>1 processo completo = 1 crédito</span></li></ul></div><div class="lp-pl"><div class="lp-pl__top"><h3>Créditos extras</h3></div><p class="lp-pl__s">Para quando os créditos do mês acabarem e ainda houver processos a julgar.</p><p class="lp-pl__n">1<small>crédito avulso</small></p><p class="lp-pl__p"><span class="lp-pl__lab">Preço</span><span class="lp-pl__v is-mes">R$ 20<small>por crédito</small></span><span class="lp-pl__v is-sem">R$ 20<small>por crédito</small></span></p><p class="lp-pl__t"><svg class="pj-icon pj-icon--green" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path class="d" d="M8 12.5l3 3 5-6.5"/></svg> Teste grátis antes de contratar</p><button type="button" onclick="pjariSignUp()" class="pj-btn pj-btn--secondary pj-btn--pill lp-w">Testar grátis com um processo real</button><ul class="lp-lista"><li><svg class="pj-ico lp-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>Compra avulsa, com ativação imediata</span></li><li><svg class="pj-ico lp-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>Serve para meses de pico ou acúmulo de recursos</span></li><li><svg class="pj-ico lp-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>1 processo completo = 1 crédito</span></li></ul></div></div><script>(function(){var g=document.querySelector(".lp-pls"),bs=document.querySelectorAll(".lp-ciclo__b");if(!g)return;Array.prototype.forEach.call(bs,function(b){b.addEventListener("click",function(){Array.prototype.forEach.call(bs,function(x){x.classList.remove("is-on");x.setAttribute("aria-pressed","false")});b.classList.add("is-on");b.setAttribute("aria-pressed","true");g.classList.toggle("is-sem",b.getAttribute("data-c")==="sem")})})})();</script></div></section>
+<section class="lp-sec" id="perguntas"><div class="lp-wrap lp-wrap--m lp-faqgrid"><div class="lp-faqgrid__l"><p class="lp-k">Perguntas frequentes</p><h2 class="lp-h2">Dúvidas antes de começar?</h2><p class="lp-p" style="margin-bottom:var(--space-5)">Não achou a sua? Fale com a gente.</p><a class="lp-link" href="https://wa.me/554991031516?text=Ol%C3%A1%2C%20gostaria%20de%20mais%20informa%C3%A7%C3%B5es%20sobre%20o%20P-JARI." target="_blank" rel="noopener">Fale com a gente</a></div><div class="lp-faq"><details class="lp-q" open><summary>A IA decide por mim?<svg class="pj-ico lp-q__c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:20px;height:20px"><path d="M6 9l6 6 6-6"/></svg></summary><p>Não. O P-JARI organiza o caso, monta a linha do tempo, apresenta as teses e sugere um rascunho de parecer. Só o Membro Julgador escolhe o resultado de cada tese e decide o julgamento.</p></details><details class="lp-q"><summary>E se o parecer vier com algum erro?<svg class="pj-ico lp-q__c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:20px;height:20px"><path d="M6 9l6 6 6-6"/></svg></summary><p>Você pode alterar as respostas, ajustar as teses e editar qualquer trecho do parecer antes de exportar o PDF. O sistema é apoio técnico e não substitui a sua responsabilidade jurídica.</p></details><details class="lp-q"><summary>Posso usar meus próprios modelos de fundamentação?<svg class="pj-ico lp-q__c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:20px;height:20px"><path d="M6 9l6 6 6-6"/></svg></summary><p>Sim. O Banco de Citações guarda os seus argumentos. Você também pode usar os de outros Membros Julgadores como base prioritária ao redigir os pareceres.</p></details><details class="lp-q"><summary>Meus dados e processos são seguros?<svg class="pj-ico lp-q__c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:20px;height:20px"><path d="M6 9l6 6 6-6"/></svg></summary><p>As informações de cada processo trafegam em ambiente criptografado e são usadas para gerar o parecer dele.</p></details><details class="lp-q"><summary>Preciso entender de tecnologia para usar?<svg class="pj-ico lp-q__c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:20px;height:20px"><path d="M6 9l6 6 6-6"/></svg></summary><p>Não. Você anexa o processo, responde às perguntas e escolhe as teses sugeridas. Se travar em alguma etapa, há suporte por WhatsApp, de segunda a quinta, 24 horas.</p></details><details class="lp-q"><summary>Tem teste grátis?<svg class="pj-ico lp-q__c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:20px;height:20px"><path d="M6 9l6 6 6-6"/></svg></summary><p>Sim. Você pode testar o P-JARI gratuitamente antes de contratar um plano.</p></details><details class="lp-q"><summary>Posso cancelar a qualquer momento?<svg class="pj-ico lp-q__c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:20px;height:20px"><path d="M6 9l6 6 6-6"/></svg></summary><p>Sim. Não há fidelidade: você compra créditos e pode parar de usar quando quiser.</p></details></div></div></section>
+<section class="lp-sec lp-fold lp-fold--green" id="cta"><div class="lp-wrap lp-wrap--m lp-final lp-final--c"><h2 class="lp-final__h">Chegue à próxima sessão com o parecer pronto.</h2><button type="button" onclick="pjariSignUp()" class="pj-btn pj-btn--pill lp-btn-dark" style="text-decoration:none">Testar grátis com um processo real</button><p class="lp-final__p">Você anexa o PDF de um processo seu e acompanha os seis passos até o parecer sugerido, para conferir e editar.</p></div></section>
 
-    <div class="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-16 xl:gap-24 relative z-10">
+</main>
 
-        <div class="flex flex-col items-start">
-            <div class="badge badge-accent mb-6 bg-green-500/10 border border-green-500/20 text-green-400 scroll-reveal">
-                <span class="w-1.5 h-1.5 rounded-full bg-green-400"></span>
-                VOTAÇÃO EFICIENTE
-            </div>
-
-            <h2 class="font-display text-4xl md:text-5xl lg:text-6xl font-bold tracking-tighter text-white mb-16 leading-[1.1] scroll-reveal" style="transition-delay: 100ms;">
-                Julgue melhor e mais rápido, sempre no <span class="text-gradient-accent">controle das decisões.</span>
-            </h2>
-
-            <div class="relative pl-6 border-l border-white/10 space-y-12 mb-12">
-                <div class="relative group scroll-reveal" style="transition-delay: 200ms;">
-                    <div class="absolute -left-[30px] top-1 w-3 h-3 rounded-full bg-[#02040A] border-2 border-green-500/40 group-hover:border-green-400 flex items-center justify-center transition-colors">
-                        <div class="w-1 h-1 rounded-full bg-green-400 opacity-50 group-hover:opacity-100 transition-opacity"></div>
-                    </div>
-                    <h4 class="text-white font-semibold text-lg mb-3 group-hover:text-green-300 transition-colors">Julgue mais processos em menos tempo</h4>
-                    <p class="text-white text-sm font-light leading-relaxed max-w-sm">Reduza drasticamente o tempo de leitura de defesas e elaboração de pareceres, mantendo controle sobre as teses e nulidades de cada caso.</p>
-                </div>
-                <div class="relative group scroll-reveal" style="transition-delay: 300ms;">
-                    <div class="absolute -left-[30px] top-1 w-3 h-3 rounded-full bg-[#02040A] border-2 border-green-500/40 group-hover:border-green-400 flex items-center justify-center transition-colors">
-                        <div class="w-1 h-1 rounded-full bg-green-400 opacity-50 group-hover:opacity-100 transition-opacity"></div>
-                    </div>
-                    <h4 class="text-white font-semibold text-lg mb-3 group-hover:text-green-300 transition-colors">Segurança jurídica em cada voto</h4>
-                    <p class="text-white text-sm font-light leading-relaxed max-w-sm">O P‑JARI organiza as informações relevantes do processo para você analisar com clareza e decidir com segurança.</p>
-                </div>
-                <div class="relative group scroll-reveal" style="transition-delay: 400ms;">
-                    <div class="absolute -left-[30px] top-1 w-3 h-3 rounded-full bg-[#02040A] border-2 border-green-500/40 group-hover:border-green-400 flex items-center justify-center transition-colors">
-                        <div class="w-1 h-1 rounded-full bg-green-400 opacity-50 group-hover:opacity-100 transition-opacity"></div>
-                    </div>
-                    <h4 class="text-white font-semibold text-lg mb-3 group-hover:text-green-300 transition-colors">Pareceres padronizados e prontos</h4>
-                    <p class="text-white text-sm font-light leading-relaxed max-w-sm">O Parecer sugerido é entregue em estrutura uniforme, com linguagem técnica adequada e exportação imediata em PDF.</p>
-                </div>
-                <div class="relative group scroll-reveal" style="transition-delay: 500ms;">
-                    <div class="absolute -left-[30px] top-1 w-3 h-3 rounded-full bg-[#02040A] border-2 border-green-500/40 group-hover:border-green-400 flex items-center justify-center transition-colors">
-                        <div class="w-1 h-1 rounded-full bg-green-400 opacity-50 group-hover:opacity-100 transition-opacity"></div>
-                    </div>
-                    <h4 class="text-white font-semibold text-lg mb-3 group-hover:text-green-300 transition-colors">Relatório Voto</h4>
-                    <p class="text-white text-sm font-light leading-relaxed max-w-sm">Resumo mensal dos pareceres julgados, com visão rápida e compilada dos principais pontos de cada processo, para apoiar os Membros Julgadores nas reuniões de votação.</p>
-                </div>
-            </div>
-
-            <button class="glass-panel border-white/10 hover:border-white/30 px-6 py-3 rounded-full text-sm font-semibold tracking-wide flex items-center gap-2 group scroll-reveal hover:bg-white/5 transition-all text-white" style="transition-delay: 500ms;">
-                Explorar mais recursos <i class="ph ph-arrow-right text-green-400 group-hover:translate-x-1 transition-transform"></i>
-            </button>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-6 relative mt-16 lg:mt-0 items-start">
-            <!-- Card: UX -->
-            <div class="p-6 flex flex-col h-full bg-[#05060D]/60 w-full relative overflow-hidden border border-white/5 hover:border-green-500/30 transition-all duration-500 group scroll-reveal rounded-2xl" style="transition-delay: 300ms;">
-                <div class="absolute inset-x-0 -top-20 h-40 bg-gradient-to-b from-white/10 to-transparent opacity-50 z-0"></div>
-                <div class="absolute top-0 right-0 p-4 opacity-5 mix-blend-screen pointer-events-none transition-transform group-hover:scale-110 duration-700">
-                    <i class="ph-fill ph-magic-wand text-9xl"></i>
-                </div>
-                <div class="flex items-center gap-2 mb-12 z-10">
-                    <div class="px-2 py-0.5 rounded uppercase font-semibold text-[9px] tracking-wider bg-white/5 border border-white/10 text-white/70">UX / UI</div>
-                </div>
-                <div class="mt-auto z-10 relative">
-                    <h4 class="text-white font-semibold text-base mb-3 group-hover:text-white transition-colors">Simples de usar, sem "tecniquês"</h4>
-                    <p class="text-white/80 text-sm font-light leading-relaxed">Envie o dossiê do processo, responda 4 perguntas, analise as teses apresentadas e edite o parecer sugerido sem maiores dificuldades.</p>
-                </div>
-            </div>
-            <!-- Card: Auditoria -->
-            <div class="p-6 flex flex-col h-full bg-[#05060D]/60 w-full relative overflow-hidden border border-white/5 hover:border-green-500/30 transition-all duration-500 group scroll-reveal rounded-2xl" style="transition-delay: 400ms;">
-                <div class="absolute inset-x-0 -bottom-20 h-40 bg-gradient-to-t from-green-500/10 to-transparent opacity-50 z-0"></div>
-                <div class="absolute bottom-0 right-0 p-4 opacity-10 mix-blend-screen text-green-500 pointer-events-none transition-transform group-hover:scale-110 duration-700">
-                    <i class="ph-fill ph-shield-check text-9xl"></i>
-                </div>
-                <div class="flex items-center gap-2 mb-12 z-10">
-                    <div class="px-2 py-0.5 rounded uppercase font-semibold text-[9px] tracking-wider bg-green-500/10 border border-green-500/20 text-green-400">AUDITORIA</div>
-                </div>
-                <div class="mt-auto z-10 relative">
-                    <h4 class="text-white font-semibold text-base mb-3 group-hover:text-green-300 transition-colors">JARI Match</h4>
-                    <p class="text-white/80 text-sm font-light leading-relaxed">Confronta respostas, teses escolhidas e os dados do processo para verificar se tudo está coerente com os documentos anexados.</p>
-                </div>
-            </div>
-            <!-- Card: Fórum -->
-            <div class="p-6 flex flex-col h-full bg-[#05060D]/60 w-full relative overflow-hidden border border-white/5 hover:border-blue-500/30 transition-all duration-500 group scroll-reveal rounded-2xl" style="transition-delay: 500ms;">
-                <div class="absolute inset-y-0 right-0 w-32 bg-gradient-to-l from-blue-500/10 to-transparent opacity-50 z-0"></div>
-                <div class="absolute top-1/2 -right-4 -translate-y-1/2 opacity-10 mix-blend-screen text-blue-500 pointer-events-none transition-transform group-hover:scale-110 duration-700">
-                    <i class="ph-fill ph-users-three text-9xl"></i>
-                </div>
-                <div class="flex items-center gap-2 mb-12 z-10">
-                    <div class="px-2 py-0.5 rounded uppercase font-semibold text-[9px] tracking-wider bg-blue-500/10 border border-blue-500/20 text-blue-400">FÓRUM</div>
-                </div>
-                <div class="mt-auto z-10 relative">
-                    <h4 class="text-white font-semibold text-base mb-3 group-hover:text-blue-300 transition-colors">Comunidade P-JARI</h4>
-                    <p class="text-white/80 text-sm font-light leading-relaxed">Troque experiências e tire dúvidas normativas recorrentes com outros Membros Julgadores em um fórum exclusivo da plataforma.</p>
-                </div>
-            </div>
-            <!-- Card: Citações -->
-            <div class="p-6 flex flex-col h-full bg-[#05060D]/60 w-full relative overflow-hidden border border-white/5 hover:border-white/30 transition-all duration-500 group scroll-reveal rounded-2xl" style="transition-delay: 600ms;">
-                <div class="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent opacity-50 z-0"></div>
-                <div class="absolute top-4 right-4 opacity-5 mix-blend-screen pointer-events-none transition-transform group-hover:scale-110 duration-700">
-                    <i class="ph-fill ph-quotes text-8xl"></i>
-                </div>
-                <div class="flex items-center gap-2 mb-12 z-10">
-                    <div class="px-2 py-0.5 rounded uppercase font-semibold text-[9px] tracking-wider bg-white/5 border border-white/10 text-white/70">CITAÇÕES</div>
-                </div>
-                <div class="mt-auto z-10 relative">
-                    <h4 class="text-white font-semibold text-base mb-3 group-hover:text-white transition-colors">Banco Compartilhado</h4>
-                    <p class="text-white/80 text-sm font-light leading-relaxed">Acesse fundamentos validados criados por outros Membros para fortalecer e embasar a segurança lógica dos seus pareceres.</p>
-                </div>
-            </div>
-            <!-- Card: Custo-benefício (full width) -->
-            <div class="sm:col-span-2 p-6 flex flex-col sm:flex-row items-center gap-6 bg-[#05060D]/60 w-full relative overflow-hidden border border-white/5 hover:border-green-500/30 transition-all duration-500 group sm:mt-4 scroll-reveal z-20 shadow-2xl rounded-2xl" style="transition-delay: 700ms;">
-                <div class="absolute inset-0 bg-gradient-to-r from-green-500/5 via-transparent to-green-500/10 opacity-50 z-0"></div>
-                <div class="w-16 h-16 shrink-0 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-green-400 group-hover:scale-110 transition-transform z-10 backdrop-blur-md">
-                    <i class="ph-fill ph-chart-line-up text-3xl"></i>
-                </div>
-                <div class="z-10 relative">
-                    <div class="flex items-center gap-2 mb-2">
-                        <div class="px-2 py-0.5 rounded uppercase font-semibold text-[9px] tracking-wider bg-green-500/10 border border-green-500/20 text-green-400">FINANÇAS E CUSTO-BENEFÍCIO</div>
-                    </div>
-                    <h4 class="text-white font-semibold text-lg mb-2 group-hover:text-green-300 transition-colors">Apoio que custa pouco</h4>
-                    <p class="text-white/80 text-sm font-light leading-relaxed">Você fica com mais de 90% do que recebe por processo, enquanto o P‑JARI cuida da parte pesada da análise estrutural e técnica lhe entregando todo o apoio necessário por menos de 10% do valor.</p>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- ══ PRICING ══════════════════════════════════════ -->
-<section id="planos" class="relative min-h-screen py-24 z-10 bg-[#02040A] overflow-hidden border-t border-white/5">
-    <div class="absolute inset-0 pointer-events-none overflow-hidden hidden md:block z-0">
-        <div class="ambient-glow bg-white/5 w-[600px] h-[600px] top-[10%] left-1/2 -translate-x-1/2"></div>
-        <svg fill="none" viewBox="0 0 1000 600" class="absolute top-[15%] left-1/2 -translate-x-1/2 w-[1000px] h-[600px] opacity-40">
-            <circle cx="500" cy="100" r="16" fill="rgba(255,255,255,0.05)" class="animate-pulse" />
-            <circle cx="500" cy="100" r="12" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1" />
-            <circle cx="500" cy="100" r="8" fill="#ffffff" />
-            <circle cx="475" cy="110" r="2" fill="#ffffff" class="animate-pulse" />
-            <circle cx="540" cy="120" r="1.5" fill="rgba(255,255,255,0.5)" />
-            <path d="M492 105 C 300 150, 200 250, 200 320" stroke="url(#lineGrad)" stroke-width="1.5" />
-            <circle cx="200" cy="320" r="4" fill="transparent" stroke="rgba(255,255,255,0.3)" stroke-width="1.5" />
-            <path d="M500 110 L 500 300" stroke="url(#lineGrad)" stroke-width="1.5" />
-            <circle cx="500" cy="300" r="4" fill="transparent" stroke="rgba(255,255,255,0.7)" stroke-width="1.5" />
-            <path d="M508 105 C 700 150, 800 250, 800 320" stroke="url(#lineGrad)" stroke-width="1.5" />
-            <circle cx="800" cy="320" r="4" fill="transparent" stroke="rgba(255,255,255,0.3)" stroke-width="1.5" />
-            <circle r="2.5" fill="#22c55e" style="filter: drop-shadow(0 0 4px #22c55e);">
-                <animateMotion dur="3.5s" repeatCount="indefinite" path="M492 105 C 300 150, 200 250, 200 320" />
-                <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.9;1" dur="3.5s" repeatCount="indefinite" />
-            </circle>
-            <circle r="3" fill="#22c55e" style="filter: drop-shadow(0 0 6px #22c55e);">
-                <animateMotion dur="2.5s" repeatCount="indefinite" path="M500 110 L 500 300" />
-                <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.9;1" dur="2.5s" repeatCount="indefinite" />
-            </circle>
-            <circle r="2.5" fill="#22c55e" style="filter: drop-shadow(0 0 4px #22c55e);">
-                <animateMotion dur="4s" repeatCount="indefinite" path="M508 105 C 700 150, 800 250, 800 320" />
-                <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.9;1" dur="4s" repeatCount="indefinite" />
-            </circle>
-            <defs>
-                <linearGradient id="lineGrad" x1="500" y1="100" x2="500" y2="350" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#ffffff" stop-opacity="0.8" />
-                    <stop offset="100%" stop-color="#ffffff" stop-opacity="0.05" />
-                </linearGradient>
-            </defs>
-        </svg>
-    </div>
-
-    <div class="max-w-7xl mx-auto px-6 relative z-10 flex flex-col items-center pt-8">
-        <div class="relative inline-flex rounded-full overflow-hidden p-[1px] mb-6 scroll-reveal shadow-[0_0_15px_rgba(34,197,94,0.15)]" style="transition-delay: 50ms;">
-            <div class="absolute inset-0 bg-[conic-gradient(from_0deg,transparent_60%,rgba(34,197,94,1)_100%)] animate-[spin_2.5s_linear_infinite] opacity-100 pointer-events-none"></div>
-            <div class="relative flex items-center justify-center gap-2 rounded-full font-semibold text-[10px] md:text-xs uppercase tracking-widest px-5 py-1.5 bg-[#05060D] text-green-400 border border-white/10 z-10 backdrop-blur-xl">
-                <span class="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse"></span>
-                Acesso ao Sistema
-            </div>
-        </div>
-
-        <h2 class="font-display text-4xl md:text-5xl lg:text-5xl font-bold tracking-tighter text-white mb-4 text-center scroll-reveal" style="transition-delay: 100ms;">
-            Escolha o plano ideal para o seu <span class="text-white/80">volume de processos.</span>
-        </h2>
-        <p class="text-white text-sm md:text-base mb-16 md:mb-24 max-w-xl text-center font-light leading-relaxed scroll-reveal" style="transition-delay: 200ms;">
-            Planos pensados para diferentes rotinas de julgamento, sempre com a mesma lógica simples: 1 processo completo = 1 crédito.
-        </p>
-
-        <!-- Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 w-full max-w-5xl items-start relative mt-8 md:mt-24">
-
-            <!-- Básico -->
-            <div class="p-8 lg:p-10 flex flex-col items-center bg-[#05060D]/80 border border-white/5 scroll-reveal hover:-translate-y-2 transition-transform duration-500 w-full mt-0 md:mt-6 backdrop-blur-xl rounded-2xl" style="transition-delay: 300ms;">
-                <h3 class="font-display text-xl text-white font-medium mb-2 w-full text-left">Plano Básico</h3>
-                <div class="text-3xl lg:text-4xl font-display font-medium text-white w-full text-left flex items-baseline gap-1">
-                    40 <span class="text-[10px] text-white font-sans font-medium tracking-[0.15em] uppercase mt-2"> / processos / mês</span>
-                </div>
-                <div class="text-2xl font-sans font-medium text-green-400 mt-2 mb-1 w-full text-left flex items-baseline gap-1">
-                    R$ 360<span class="text-xs font-medium text-green-400/80 tracking-wide uppercase"> / mês</span>
-                </div>
-                <div class="w-full h-px bg-white/5 my-8"></div>
-                <ul class="space-y-5 text-[13px] w-full mb-10 font-light flex-grow leading-relaxed">
-                    <li class="flex items-start gap-4 text-white/90"><i class="ph ph-check text-white opacity-40 mt-1"></i><span>Ideal para quem participa apenas de sessões ordinárias.</span></li>
-                    <li class="flex items-start gap-4 text-white/90"><i class="ph ph-check text-white opacity-40 mt-1"></i><span>Até 40 pareceres por mês com apoio técnico completo.</span></li>
-                    <li class="flex items-start gap-4 text-white/90"><i class="ph ph-check text-white opacity-40 mt-1"></i><span>Suporte via WhatsApp para dúvidas sobre o sistema.</span></li>
-                    <li class="flex items-start gap-4 text-white/90"><i class="ph ph-check text-white opacity-40 mt-1"></i><span>Controle simples: 1 processo completo = 1 crédito.</span></li>
-                </ul>
-                <div class="relative w-full rounded-xl overflow-hidden p-[1px] group mt-auto shadow-lg shadow-green-900/20">
-                    <div class="absolute inset-0 bg-[conic-gradient(from_0deg,transparent_70%,rgba(255,255,255,0.6)_100%)] animate-[spin_3s_linear_infinite] group-hover:bg-[conic-gradient(from_0deg,transparent_40%,rgba(255,255,255,0.9)_100%)] opacity-70 group-hover:opacity-100 transition-all duration-300 pointer-events-none"></div>
-                    <button onclick="pjariLogin()" class="relative flex justify-center w-full py-3.5 text-white font-medium text-[13px] bg-green-600 rounded-[11px] hover:bg-green-500 transition-colors z-10 cursor-pointer">
-                        Assinar Plano Básico
-                    </button>
-                </div>
-            </div>
-
-            <!-- Profissional (Destacado) -->
-            <div class="relative flex flex-col items-center w-full z-20 scroll-reveal hover:-translate-y-2 transition-transform duration-500 md:-mt-8" style="transition-delay: 400ms;">
-                <div class="absolute inset-0 bg-gradient-to-b from-white/30 via-white/5 to-transparent rounded-2xl -z-10 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)]"></div>
-                <div class="bg-[#05060D] w-[calc(100%-2px)] h-[calc(100%-2px)] rounded-[15px] p-8 lg:p-10 flex flex-col relative overflow-hidden backdrop-blur-2xl mt-[1px]">
-                    <div class="absolute top-0 left-1/2 -translate-x-1/2 w-full h-32 bg-white/5 blur-3xl rounded-full"></div>
-                    <div class="absolute -top-1 left-1/2 -translate-x-1/2 bg-white text-gray-900 px-4 py-1.5 rounded-full text-[9px] font-bold tracking-widest uppercase shadow-[0_0_20px_rgba(255,255,255,0.4)] z-30 whitespace-nowrap">
-                        MAIS ESCOLHIDO
-                    </div>
-                    <h3 class="font-display text-xl text-white font-medium mb-2 w-full text-left relative z-10 pt-2">Plano Profissional</h3>
-                    <div class="text-4xl lg:text-5xl font-display font-medium text-white w-full text-left flex items-baseline gap-1 relative z-10">
-                        80 <span class="text-[10px] text-white font-sans font-medium tracking-[0.15em] uppercase mt-2"> / processos / mês</span>
-                    </div>
-                    <div class="text-3xl font-sans font-medium text-green-400 mt-2 mb-1 w-full text-left flex items-baseline gap-1 relative z-10 drop-shadow-[0_0_15px_rgba(34,197,94,0.3)]">
-                        R$ 540<span class="text-xs font-medium text-green-400/80 tracking-wide uppercase"> / mês</span>
-                    </div>
-                    <div class="w-full h-px bg-white/10 my-8 relative z-10"></div>
-                    <ul class="space-y-5 text-[13px] w-full mb-10 font-normal flex-grow text-white/90 leading-relaxed relative z-10">
-                        <li class="flex items-start gap-4"><i class="ph-fill ph-check-circle text-white mt-1 text-[15px] opacity-90 drop-shadow-[0_0_8px_rgba(255,255,255,0.5)]"></i><span>Para quem julga sessões ordinárias e extraordinárias, com alto volume de processos mensais.</span></li>
-                        <li class="flex items-start gap-4"><i class="ph-fill ph-check-circle text-white mt-1 text-[15px] opacity-90 drop-shadow-[0_0_8px_rgba(255,255,255,0.5)]"></i><span>Até 80 pareceres por mês com processamento otimizado, sempre sob decisão humana.</span></li>
-                        <li class="flex items-start gap-4"><i class="ph-fill ph-check-circle text-white mt-1 text-[15px] opacity-90 drop-shadow-[0_0_8px_rgba(255,255,255,0.5)]"></i><span>Suporte via WhatsApp para dúvidas sobre o sistema.</span></li>
-                        <li class="flex items-start gap-4"><i class="ph-fill ph-check-circle text-white mt-1 text-[15px] opacity-90 drop-shadow-[0_0_8px_rgba(255,255,255,0.5)]"></i><span>Controle simples: 1 processo completo = 1 crédito.</span></li>
-                    </ul>
-                    <div class="relative w-full rounded-xl overflow-hidden p-[2px] group mt-auto shadow-[0_0_20px_rgba(34,197,94,0.4)] hover:shadow-[0_0_30px_rgba(34,197,94,0.7)] z-10 transition-shadow duration-300">
-                        <div class="absolute inset-0 bg-[conic-gradient(from_0deg,transparent_40%,rgba(34,197,94,1)_80%,rgba(255,255,255,1)_100%)] animate-[spin_2.5s_linear_infinite] pointer-events-none"></div>
-                        <button onclick="pjariLogin()" class="relative w-full py-3.5 text-white font-bold text-[13px] bg-green-500 rounded-[10px] flex justify-center items-center gap-2 hover:bg-green-400 transition-colors z-10 cursor-pointer">
-                            Assinar Plano Profissional <i class="ph-bold ph-arrow-right group-hover:translate-x-1 transition-transform"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Créditos Extras -->
-            <div class="p-8 lg:p-10 flex flex-col items-center bg-[#05060D]/80 border border-white/5 scroll-reveal hover:-translate-y-2 transition-transform duration-500 w-full mt-0 md:mt-6 backdrop-blur-xl rounded-2xl" style="transition-delay: 500ms;">
-                <h3 class="font-display text-xl text-white font-medium mb-2 w-full text-left">Créditos Extras</h3>
-                <div class="text-3xl lg:text-4xl font-display font-medium text-white w-full text-left flex items-baseline gap-1">Avulso</div>
-                <div class="text-2xl font-sans font-medium text-green-400 mt-2 mb-1 w-full text-left flex items-baseline gap-1">
-                    R$ 20<span class="text-xs font-medium text-green-400/80 tracking-wide uppercase"> / crédito</span>
-                </div>
-                <div class="w-full h-px bg-white/5 my-8"></div>
-                <ul class="space-y-5 text-[13px] w-full mb-10 font-light flex-grow leading-relaxed">
-                    <li class="flex items-start gap-4 text-white/90"><i class="ph ph-check text-white opacity-40 mt-1"></i><span>Para quando os créditos do mês acabarem e você ainda tiver processos a julgar.</span></li>
-                    <li class="flex items-start gap-4 text-white/90"><i class="ph ph-check text-white opacity-40 mt-1"></i><span>Compra avulsa de créditos, com ativação imediata e sem burocracia.</span></li>
-                    <li class="flex items-start gap-4 text-white/90"><i class="ph ph-check text-white opacity-40 mt-1"></i><span>Ideal para meses de pico ou acúmulo inesperado de novos recursos.</span></li>
-                </ul>
-                <div class="relative w-full rounded-xl overflow-hidden p-[1px] group mt-auto shadow-lg shadow-green-900/20">
-                    <div class="absolute inset-0 bg-[conic-gradient(from_0deg,transparent_70%,rgba(255,255,255,0.6)_100%)] animate-[spin_3s_linear_infinite] group-hover:bg-[conic-gradient(from_0deg,transparent_40%,rgba(255,255,255,0.9)_100%)] opacity-70 group-hover:opacity-100 transition-all duration-300 pointer-events-none"></div>
-                    <button onclick="pjariLogin()" class="relative flex justify-center w-full py-3.5 text-white font-medium text-[13px] bg-green-600 rounded-[11px] hover:bg-green-500 transition-colors z-10 cursor-pointer">
-                        Comprar créditos extras
-                    </button>
-                </div>
-            </div>
-
-        </div>
-
-        <div class="mt-16 md:mt-24 scroll-reveal max-w-4xl text-center glass-panel p-6 lg:p-8 border-white/5 rounded-2xl bg-[#02040A] relative overflow-hidden" style="transition-delay: 600ms;">
-            <div class="absolute inset-0 bg-gradient-to-r from-green-500/0 via-green-500/5 to-green-500/0 opacity-50 pointer-events-none"></div>
-            <p class="text-[13.5px] md:text-sm text-white font-light leading-relaxed">
-                Na prática, você fica com <span class="text-white font-medium">mais de 90% do valor</span> de cada processo, enquanto o P‑JARI fica com menos de 10% para fazer o trabalho duro e entregar todo o apoio técnico e estrutural adequado.
-            </p>
-        </div>
-    </div>
-</section>
-
-<!-- ══ AUTHORITY / DEPOIMENTOS ══════════════════════════════════════ -->
-<section id="autoridade" class="relative min-h-screen py-24 z-10 bg-[#02040A] overflow-hidden border-t border-white/5">
-    <div class="ambient-glow bg-green-500/5 w-[800px] h-[800px] top-1/4 left-[-300px]"></div>
-    <div class="ambient-glow bg-blue-500/5 w-[600px] h-[600px] bottom-[-100px] right-[-100px]"></div>
-
-    <div class="max-w-7xl mx-auto px-6 relative z-10">
-        <div class="mb-16 scroll-reveal pt-8">
-            <h2 class="font-display text-4xl md:text-5xl lg:text-6xl font-bold tracking-tighter text-white leading-[1.1] max-w-4xl">
-                Feito por quem julga recursos, <br class="hidden md:block">
-                <span class="text-gradient-accent">para quem julga recursos.</span>
-            </h2>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 w-full">
-            <!-- Peterson -->
-            <div class="flex flex-col justify-between p-8 md:p-12 relative overflow-hidden group border border-white/5 bg-[#05060D] scroll-reveal shadow-[0_0_40px_rgba(0,0,0,0.5)] hover:border-green-500/20 transition-all duration-700 rounded-2xl" style="transition-delay: 100ms;">
-                <div class="absolute inset-0 bg-gradient-to-br from-green-500/10 via-transparent to-[#02040A] opacity-50 group-hover:opacity-80 transition-opacity duration-700 pointer-events-none"></div>
-                <div class="absolute -top-32 -right-32 w-96 h-96 bg-green-500/20 blur-[100px] rounded-full pointer-events-none group-hover:scale-125 transition-transform duration-1000"></div>
-                <div class="relative z-10">
-                    <div class="inline-flex items-center gap-2 rounded-full font-semibold text-[9px] uppercase tracking-widest px-3 py-1 bg-white/5 text-green-400 border border-white/10 mb-10 backdrop-blur-md shadow-lg">
-                        <span class="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse shadow-[0_0_5px_#22c55e]"></span>
-                        MEMBRO JULGADOR
-                    </div>
-                    <i class="ph-fill ph-quotes text-5xl text-white/5 mb-6 block transform -translate-x-2 group-hover:text-green-500/20 transition-colors duration-500"></i>
-                    <p class="text-white/90 text-lg md:text-xl font-light leading-[1.8] font-sans mb-12 tracking-wide drop-shadow-md">
-                        "Na JARI, o que mais consome energia é analisar os autos, as teses e os prazos. Criei o P‑JARI justamente para sistematizar essa parte pesada: o sistema monta a linha do tempo, organiza as teses, e o Membro Julgador escolhe quais seguir; a partir disso, recebe um parecer editável em minutos. Assim, é possível analisar com calma e decidir com muito mais segurança."
-                    </p>
-                </div>
-                <div class="relative z-10 flex items-center gap-4 mt-auto pt-8 border-t border-white/5">
-                    <div class="w-12 h-12 rounded-full border border-white/10 overflow-hidden bg-gray-800 flex items-center justify-center text-green-400 group-hover:scale-105 transition-transform shadow-[0_0_15px_rgba(34,197,94,0.1)]">
-                        <img src="https://ui-avatars.com/api/?name=Peterson+Vivan&background=02040A&color=4ade80&rounded=true&font-size=0.33" alt="Peterson Vivan" class="w-full h-full object-cover">
-                    </div>
-                    <div>
-                        <h4 class="text-white font-semibold text-sm">Peterson Vivan</h4>
-                        <p class="text-green-400/70 text-[10px] font-semibold tracking-widest uppercase mt-0.5">Membro Julgador regional oeste</p>
-                    </div>
-                </div>
-            </div>
-            <!-- Jonas -->
-            <div class="flex flex-col justify-between p-8 md:p-12 relative overflow-hidden group border border-white/5 bg-[#05060D] scroll-reveal shadow-[0_0_40px_rgba(0,0,0,0.5)] hover:border-white/30 transition-all duration-700 md:mt-12 rounded-2xl" style="transition-delay: 300ms;">
-                <div class="absolute inset-0 bg-gradient-to-bl from-white/5 via-transparent to-[#02040A] opacity-50 group-hover:opacity-80 transition-opacity duration-700 pointer-events-none"></div>
-                <div class="absolute -bottom-32 -left-32 w-80 h-80 bg-blue-400/10 blur-[100px] rounded-full pointer-events-none group-hover:scale-125 transition-transform duration-1000"></div>
-                <div class="relative z-10">
-                    <div class="inline-flex items-center gap-2 rounded-full font-semibold text-[9px] uppercase tracking-widest px-3 py-1 bg-white/5 text-white border border-white/10 mb-10 backdrop-blur-md shadow-lg">
-                        MEMBRO JULGADOR
-                    </div>
-                    <i class="ph-fill ph-quotes text-5xl text-white/5 mb-6 block transform -translate-x-2 group-hover:text-white/20 transition-colors duration-500"></i>
-                    <p class="text-white/90 text-lg md:text-xl font-light leading-[1.8] font-sans mb-12 tracking-wide drop-shadow-md">
-                        "Como Membro Julgador, participei dos testes do P‑JARI desde as primeiras sessões. A ferramenta otimizou de forma significativa o meu tempo de análise, elevando a qualidade das fundamentações. Hoje consigo conduzir as análises com muita segurança, a um custo bastante reduzido."
-                    </p>
-                </div>
-                <div class="relative z-10 flex items-center gap-4 mt-auto pt-8 border-t border-white/5">
-                    <div class="w-12 h-12 rounded-full border border-white/10 overflow-hidden bg-gray-800 flex items-center justify-center text-white group-hover:scale-105 transition-transform">
-                        <img src="https://ui-avatars.com/api/?name=Jonas+Fantin&background=02040A&color=9ca3af&rounded=true&font-size=0.33" alt="Jonas Fantin" class="w-full h-full object-cover">
-                    </div>
-                    <div>
-                        <h4 class="text-white font-semibold text-sm">Jonas Fantin</h4>
-                        <p class="text-white/70 text-[10px] font-semibold tracking-widest uppercase mt-0.5">Membro Julgador regional oeste</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Metodologia -->
-        <h3 id="metodologia" class="scroll-mt-32 font-display text-2xl md:text-3xl lg:text-4xl text-white text-center mt-32 mb-16 scroll-reveal font-semibold">
-            Por que confiar no <span class="text-gradient-accent">P-JARI</span>?
-        </h3>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto scroll-reveal delay-200">
-            <div class="glass-panel p-8 rounded-[1.2rem] bg-[#05060D]/60 hover:bg-[#080B14] border border-white/5 hover:border-green-500/30 transition-all duration-300 group">
-                <div class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-green-400 mb-6 group-hover:scale-110 transition-transform"><i class="ph-fill ph-code text-2xl"></i></div>
-                <p class="text-white/90 text-sm leading-relaxed font-light"><span class="text-white font-medium">Base Lógica Exata:</span> Python usado primariamente para cálculos matemáticos, dando mais confiabilidade aos resultados.</p>
-            </div>
-            <div class="glass-panel p-8 rounded-[1.2rem] bg-[#05060D]/60 hover:bg-[#080B14] border border-white/5 hover:border-green-500/30 transition-all duration-300 group">
-                <div class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-green-400 mb-6 group-hover:scale-110 transition-transform"><i class="ph-fill ph-cpu text-2xl"></i></div>
-                <p class="text-white/90 text-sm leading-relaxed font-light"><span class="text-white font-medium">IA Robusta:</span> Integração via API restrita com as melhores IAs do mercado. Usadas exclusivamente como apoio técnico-consultivo, e não substitutas da decisão.</p>
-            </div>
-            <div class="glass-panel p-8 rounded-[1.2rem] bg-[#05060D]/60 hover:bg-[#080B14] border border-white/5 hover:border-green-500/30 transition-all duration-300 group">
-                <div class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-green-400 mb-6 group-hover:scale-110 transition-transform"><i class="ph-fill ph-scales text-2xl"></i></div>
-                <p class="text-white/90 text-sm leading-relaxed font-light"><span class="text-white font-medium">Direito Fiel:</span> Nossos pareceres se fundamentam na CF, CTB, resoluções válidas do CONTRAN, entendimentos do CETRAN/SC e normas atualizadas.</p>
-            </div>
-            <div class="glass-panel p-8 rounded-[1.2rem] bg-[#05060D]/60 hover:bg-[#080B14] border border-white/5 hover:border-green-500/30 transition-all duration-300 group md:col-span-2 lg:col-span-1">
-                <div class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-green-400 mb-6 group-hover:scale-110 transition-transform"><i class="ph-fill ph-shield-check text-2xl"></i></div>
-                <p class="text-white/90 text-sm leading-relaxed font-light"><span class="text-white font-medium">Proteção de Dados:</span> Sigilo inegociável. As informações dos pareceres trafegam em ambiente criptografado e estrito apenas para análise isolada de cada processo.</p>
-            </div>
-            <div class="glass-panel p-8 rounded-[1.2rem] bg-[#05060D]/60 hover:bg-[#080B14] border border-white/5 hover:border-green-500/30 transition-all duration-300 group md:col-span-2 lg:col-span-2">
-                <div class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-green-400 mb-6 group-hover:scale-110 transition-transform"><i class="ph-fill ph-git-branch text-2xl"></i></div>
-                <p class="text-white/90 text-[15px] leading-relaxed font-light mt-1"><span class="text-white font-medium">Você é a Fronteira Final:</span> Ao final, o sistema entrega as melhores teses e caminhos jurídicos validados. <span class="text-green-400 font-medium">Cabendo estritamente ao Membro Julgador a autonomia e responsabilidade da decisão final.</span></p>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- ══ FAQ ══════════════════════════════════════ -->
-<section id="faq" class="relative min-h-screen py-24 z-10 bg-[#02040A] overflow-hidden border-t border-white/5">
-    <div class="ambient-glow bg-green-500/5 w-[600px] h-[600px] top-0 left-1/2 -translate-x-1/2 pointer-events-none"></div>
-    <div class="max-w-4xl mx-auto px-6 relative z-10 pt-10">
-        <div class="mb-16 scroll-reveal text-center md:text-left">
-            <h2 class="font-display text-3xl md:text-4xl lg:text-5xl font-bold tracking-tighter text-white leading-tight">
-                Tire suas principais dúvidas <br>
-                <span class="text-gradient-accent">antes de começar.</span>
-            </h2>
-        </div>
-
-        <div class="flex flex-col gap-4">
-
-            <div class="faq-wrapper group relative w-full rounded-[17px] overflow-hidden p-[1px] scroll-reveal shadow-[0_5px_15px_rgba(0,0,0,0.3)] bg-[#02040A]" style="transition-delay:100ms;">
-                <div class="faq-glow absolute inset-0 bg-[conic-gradient(from_0deg,transparent_75%,rgba(34,197,94,0.6)_100%)] animate-[spin_3s_linear_infinite] opacity-30 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
-                <details class="relative glass-panel rounded-[16px] bg-[#05060D] group-hover:bg-[#080B14] transition-colors duration-300 z-10 w-full flex flex-col">
-                    <summary class="list-none outline-none cursor-pointer w-full block"><div class="flex items-center justify-between p-6 md:p-8 w-full"><h3 class="pr-6 text-white font-medium md:text-lg m-0">A IA decide por mim?</h3><span class="faq-icon transition-transform duration-300 text-white flex-shrink-0"><i class="ph-bold ph-caret-down text-lg"></i></span></div></summary>
-                    <div class="faq-content px-6 md:px-8 pb-6 md:pb-8 text-white/90 font-light text-[15px] md:text-base leading-relaxed border-t border-white/5 pt-5 md:pt-6 opacity-0">Não. O P‑JARI organiza o caso, monta a linha do tempo, apresenta as teses e sugere um rascunho de parecer, mas apenas o Membro Julgador escolhe o resultado de cada tese e decide o julgamento final.</div>
-                </details>
-            </div>
-
-            <div class="faq-wrapper group relative w-full rounded-[17px] overflow-hidden p-[1px] scroll-reveal shadow-[0_5px_15px_rgba(0,0,0,0.3)] bg-[#02040A]" style="transition-delay:150ms;">
-                <div class="faq-glow absolute inset-0 bg-[conic-gradient(from_0deg,transparent_75%,rgba(34,197,94,0.6)_100%)] animate-[spin_3s_linear_infinite] opacity-30 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
-                <details class="relative glass-panel rounded-[16px] bg-[#05060D] group-hover:bg-[#080B14] transition-colors duration-300 z-10 w-full flex flex-col">
-                    <summary class="list-none outline-none cursor-pointer w-full block"><div class="flex items-center justify-between p-6 md:p-8 w-full"><h3 class="pr-6 text-white font-medium md:text-lg m-0">E se o parecer vier com algum erro?</h3><span class="faq-icon transition-transform duration-300 text-white flex-shrink-0"><i class="ph-bold ph-caret-down text-lg"></i></span></div></summary>
-                    <div class="faq-content px-6 md:px-8 pb-6 md:pb-8 text-white/90 font-light text-[15px] md:text-base leading-relaxed border-t border-white/5 pt-5 md:pt-6 opacity-0">Você continua com controle total em todas as etapas: pode alterar as respostas, ajustar as teses e editar qualquer trecho do parecer antes de exportar para PDF. O sistema é um apoio técnico para agilizar a análise, não um substituto da sua responsabilidade jurídica.</div>
-                </details>
-            </div>
-
-            <div class="faq-wrapper group relative w-full rounded-[17px] overflow-hidden p-[1px] scroll-reveal shadow-[0_5px_15px_rgba(0,0,0,0.3)] bg-[#02040A]" style="transition-delay:200ms;">
-                <div class="faq-glow absolute inset-0 bg-[conic-gradient(from_0deg,transparent_75%,rgba(34,197,94,0.6)_100%)] animate-[spin_3s_linear_infinite] opacity-30 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
-                <details class="relative glass-panel rounded-[16px] bg-[#05060D] group-hover:bg-[#080B14] transition-colors duration-300 z-10 w-full flex flex-col">
-                    <summary class="list-none outline-none cursor-pointer w-full block"><div class="flex items-center justify-between p-6 md:p-8 w-full"><h3 class="pr-6 text-white font-medium md:text-lg m-0">Posso usar meus próprios modelos de fundamentação?</h3><span class="faq-icon transition-transform duration-300 text-white flex-shrink-0"><i class="ph-bold ph-caret-down text-lg"></i></span></div></summary>
-                    <div class="faq-content px-6 md:px-8 pb-6 md:pb-8 text-white/90 font-light text-[15px] md:text-base leading-relaxed border-t border-white/5 pt-5 md:pt-6 opacity-0">Sim. O P-JARI possui um Banco de Citações Pessoal onde você salva seus argumentos, ou pode usar dos demais Membros Julgadores, utilizando como base prioritária para redigir seus pareceres.</div>
-                </details>
-            </div>
-
-            <div class="faq-wrapper group relative w-full rounded-[17px] overflow-hidden p-[1px] scroll-reveal shadow-[0_5px_15px_rgba(0,0,0,0.3)] bg-[#02040A]" style="transition-delay:250ms;">
-                <div class="faq-glow absolute inset-0 bg-[conic-gradient(from_0deg,transparent_75%,rgba(34,197,94,0.6)_100%)] animate-[spin_3s_linear_infinite] opacity-30 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
-                <details class="relative glass-panel rounded-[16px] bg-[#05060D] group-hover:bg-[#080B14] transition-colors duration-300 z-10 w-full flex flex-col">
-                    <summary class="list-none outline-none cursor-pointer w-full block"><div class="flex items-center justify-between p-6 md:p-8 w-full"><h3 class="pr-6 text-white font-medium md:text-lg m-0">Meus dados e processos são seguros?</h3><span class="faq-icon transition-transform duration-300 text-white flex-shrink-0"><i class="ph-bold ph-caret-down text-lg"></i></span></div></summary>
-                    <div class="faq-content px-6 md:px-8 pb-6 md:pb-8 text-white/90 font-light text-[15px] md:text-base leading-relaxed border-t border-white/5 pt-5 md:pt-6 opacity-0">Os dados de cada processo são usados apenas para gerar o respectivo parecer dentro da plataforma, não são compartilhados com terceiros e não são utilizados para treinar modelos externos.</div>
-                </details>
-            </div>
-
-            <div class="faq-wrapper group relative w-full rounded-[17px] overflow-hidden p-[1px] scroll-reveal shadow-[0_5px_15px_rgba(0,0,0,0.3)] bg-[#02040A]" style="transition-delay:300ms;">
-                <div class="faq-glow absolute inset-0 bg-[conic-gradient(from_0deg,transparent_75%,rgba(34,197,94,0.6)_100%)] animate-[spin_3s_linear_infinite] opacity-30 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
-                <details class="relative glass-panel rounded-[16px] bg-[#05060D] group-hover:bg-[#080B14] transition-colors duration-300 z-10 w-full flex flex-col">
-                    <summary class="list-none outline-none cursor-pointer w-full block"><div class="flex items-center justify-between p-6 md:p-8 w-full"><h3 class="pr-6 text-white font-medium md:text-lg m-0">Preciso entender muito de tecnologia para usar?</h3><span class="faq-icon transition-transform duration-300 text-white flex-shrink-0"><i class="ph-bold ph-caret-down text-lg"></i></span></div></summary>
-                    <div class="faq-content px-6 md:px-8 pb-6 md:pb-8 text-white/90 font-light text-[15px] md:text-base leading-relaxed border-t border-white/5 pt-5 md:pt-6 opacity-0">Não. Você apenas anexa o dossiê do processo, responde às perguntas, analisa e escolhe as teses sugeridas. E, se precisar, conta com suporte por WhatsApp para dúvidas operacionais.</div>
-                </details>
-            </div>
-
-            <div class="faq-wrapper group relative w-full rounded-[17px] overflow-hidden p-[1px] scroll-reveal shadow-[0_5px_15px_rgba(0,0,0,0.3)] bg-[#02040A]" style="transition-delay:350ms;">
-                <div class="faq-glow absolute inset-0 bg-[conic-gradient(from_0deg,transparent_75%,rgba(34,197,94,0.6)_100%)] animate-[spin_3s_linear_infinite] opacity-30 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
-                <details class="relative glass-panel rounded-[16px] bg-[#05060D] group-hover:bg-[#080B14] transition-colors duration-300 z-10 w-full flex flex-col">
-                    <summary class="list-none outline-none cursor-pointer w-full block"><div class="flex items-center justify-between p-6 md:p-8 w-full"><h3 class="pr-6 text-white font-medium md:text-lg m-0">Quanto tempo leva para aprender a usar?</h3><span class="faq-icon transition-transform duration-300 text-white flex-shrink-0"><i class="ph-bold ph-caret-down text-lg"></i></span></div></summary>
-                    <div class="faq-content px-6 md:px-8 pb-6 md:pb-8 text-white/90 font-light text-[15px] md:text-base leading-relaxed border-t border-white/5 pt-5 md:pt-6 opacity-0">Em poucos minutos você entende o fluxo: anexar os documentos, responder às perguntas, revisar as teses e gerar o parecer. A partir daí, cada novo processo tende a ficar ainda mais rápido.</div>
-                </details>
-            </div>
-
-            <div class="faq-wrapper group relative w-full rounded-[17px] overflow-hidden p-[1px] scroll-reveal shadow-[0_5px_15px_rgba(0,0,0,0.3)] bg-[#02040A]" style="transition-delay:400ms;">
-                <div class="faq-glow absolute inset-0 bg-[conic-gradient(from_0deg,transparent_75%,rgba(34,197,94,0.6)_100%)] animate-[spin_3s_linear_infinite] opacity-30 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
-                <details class="relative glass-panel rounded-[16px] bg-[#05060D] group-hover:bg-[#080B14] transition-colors duration-300 z-10 w-full flex flex-col">
-                    <summary class="list-none outline-none cursor-pointer w-full block"><div class="flex items-center justify-between p-6 md:p-8 w-full"><h3 class="pr-6 text-white font-medium md:text-lg m-0">Posso cancelar a qualquer momento?</h3><span class="faq-icon transition-transform duration-300 text-white flex-shrink-0"><i class="ph-bold ph-caret-down text-lg"></i></span></div></summary>
-                    <div class="faq-content px-6 md:px-8 pb-6 md:pb-8 text-white/90 font-light text-[15px] md:text-base leading-relaxed border-t border-white/5 pt-5 md:pt-6 opacity-0">Sim. Você pode interromper o uso da plataforma a qualquer momento, pois trata-se da compra de créditos, e não de um plano de fidelidade.</div>
-                </details>
-            </div>
-
-            <div class="faq-wrapper group relative w-full rounded-[17px] overflow-hidden p-[1px] scroll-reveal shadow-[0_5px_15px_rgba(0,0,0,0.3)] bg-[#02040A]" style="transition-delay:450ms;">
-                <div class="faq-glow absolute inset-0 bg-[conic-gradient(from_0deg,transparent_75%,rgba(34,197,94,0.6)_100%)] animate-[spin_3s_linear_infinite] opacity-30 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
-                <details class="relative glass-panel rounded-[16px] bg-[#05060D] group-hover:bg-[#080B14] transition-colors duration-300 z-10 w-full flex flex-col">
-                    <summary class="list-none outline-none cursor-pointer w-full block"><div class="flex items-center justify-between p-6 md:p-8 w-full"><h3 class="pr-6 text-white font-medium md:text-lg m-0">O sistema serve para sessões ordinárias e extraordinárias?</h3><span class="faq-icon transition-transform duration-300 text-white flex-shrink-0"><i class="ph-bold ph-caret-down text-lg"></i></span></div></summary>
-                    <div class="faq-content px-6 md:px-8 pb-6 md:pb-8 text-white/90 font-light text-[15px] md:text-base leading-relaxed border-t border-white/5 pt-5 md:pt-6 opacity-0">Sim. Os planos foram pensados para rotinas variadas de julgamento, incluindo períodos com grande volume de processos e sessões extraordinárias.</div>
-                </details>
-            </div>
-
-        </div>
-    </div>
-</section>
-
-<!-- ══ FOOTER ══════════════════════════════════════ -->
-<footer class="relative pt-24 pb-12 z-10 border-t border-white/5 bg-[#010205] overflow-hidden">
-    <div class="ambient-glow bg-green-500/5 w-[800px] h-[800px] top-[-300px] left-[-300px] pointer-events-none"></div>
-    <div class="max-w-7xl mx-auto px-6 flex flex-col lg:flex-row gap-16 lg:gap-8 justify-between relative z-10 w-full">
-        <div class="lg:w-5/12 flex flex-col items-start pr-0 lg:pr-8">
-            <div class="inline-flex items-center gap-2 rounded-full font-semibold text-[10px] uppercase tracking-widest px-3 py-1 bg-[#05060D] text-green-400 border border-white/10 mb-8 backdrop-blur-xl shadow-lg">
-                <span class="w-1.5 h-1.5 rounded-full bg-green-400 animate-[pulse_2s_infinite] shadow-[0_0_5px_#22c55e]"></span>
-                PLATAFORMA P-JARI
-            </div>
-            <h2 class="font-display text-4xl md:text-5xl lg:text-5xl font-bold tracking-tighter text-white mb-6 leading-[1.1]">
-                Apoio técnico para <br>
-                <span class="text-white">cada decisão.</span>
-            </h2>
-            <p class="text-white/70 font-light leading-relaxed mb-12 text-[15px] font-sans md:max-w-md">
-                O P-JARI organiza os autos, prioriza teses válidas e estrutura o fluxo de trabalho, entregando aos Membros Julgadores um sistema seguro e eficiente para transformar análises complexas em pareceres resolutivos.
-            </p>
-        </div>
-        <div class="lg:w-6/12 grid grid-cols-2 gap-8 lg:gap-12 mt-4 lg:mt-0 font-sans">
-            <div class="flex flex-col">
-                <h4 class="text-[10px] font-semibold tracking-widest uppercase text-white/40 mb-6">Plataforma</h4>
-                <ul class="space-y-4 flex flex-col items-start">
-                    <li><a href="#beneficios" class="text-white/80 hover:text-white transition-colors text-[14px] font-light">Recursos</a></li>
-                    <li><a href="#metodologia" class="text-white/80 hover:text-white transition-colors text-[14px] font-light">Metodologia</a></li>
-                    <li><a href="#autoridade" class="text-white/80 hover:text-white transition-colors text-[14px] font-light">Segurança</a></li>
-                    <li><a href="#planos" class="text-white/80 hover:text-white transition-colors text-[14px] font-light">Planos</a></li>
-                </ul>
-            </div>
-            <div class="flex flex-col">
-                <h4 class="text-[10px] font-semibold tracking-widest uppercase text-white/40 mb-6">Acesso</h4>
-                <ul class="space-y-4 flex flex-col items-start">
-                    <li><button onclick="pjariLogin()" class="text-green-400/90 hover:text-green-300 transition-colors text-[14px] font-medium flex items-center gap-1 group cursor-pointer bg-transparent border-0 p-0">Área do Cliente <i class="ph-bold ph-arrow-up-right text-xs group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"></i></button></li>
-                    <li><a href="https://wa.me/554991031516" target="_blank" class="text-white/80 hover:text-white transition-colors text-[14px] font-light">Contato</a></li>
-                </ul>
-            </div>
-        </div>
-    </div>
-    <div class="max-w-7xl mx-auto px-6 mt-20 pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] font-light text-white/40 tracking-wide font-sans">
-        <div class="flex items-center gap-2">
-            <div class="w-6 h-6 flex items-center justify-center bg-[#05060D] rounded border border-white/10 shadow-[0_0_10px_rgba(34,197,94,0.1)]">
-                <i class="ph-fill ph-scales text-sm text-green-400"></i>
-            </div>
-            <span>&copy; 2026 P-JARI. Todos os direitos reservados.</span>
-        </div>
-        <p>Desenvolvido para uso exclusivo de Membros da JARI/SC.</p>
-    </div>
-</footer>
-
-<!-- FLOATING WHATSAPP BUTTON -->
-<a href="https://wa.me/554991031516?text=Ol%C3%A1%2C%20gostaria%20de%20mais%20informa%C3%A7%C3%B5es%20sobre%20o%20P-JARI."
-   target="_blank"
-   class="fixed bottom-6 right-6 z-50 flex items-center justify-center w-14 h-14 bg-[#25D366] text-white rounded-full shadow-[0_4px_20px_rgba(37,211,102,0.4)] hover:bg-[#20bd5a] hover:scale-110 hover:shadow-[0_4px_25px_rgba(37,211,102,0.6)] transition-all duration-300 group"
-   aria-label="Fale conosco no WhatsApp">
-    <span class="absolute inset-0 rounded-full bg-[#25D366] animate-ping opacity-20 group-hover:opacity-0 transition-opacity"></span>
-    <i class="ph-bold ph-whatsapp-logo text-3xl relative z-10"></i>
-    <span class="absolute right-full mr-4 bg-[#05060D] text-white/90 text-sm py-2 px-4 rounded-xl border border-white/10 shadow-xl opacity-0 translate-x-4 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300 pointer-events-none whitespace-nowrap hidden md:block">
-        Fale conosco
-    </span>
-</a>
-
-<!-- tsParticles -->
-<script src="https://cdn.jsdelivr.net/npm/tsparticles@2.12.0/tsparticles.bundle.min.js"></script>
+<footer class="lp-foot"><div class="lp-wrap lp-foot__in"><span>&copy; 2026 P-JARI. Todos os direitos reservados.</span><span>Desenvolvido para uso exclusivo de Membros da JARI/SC.</span></div></footer>
 <script>
-    tsParticles.load("tsparticles", {
-        fpsLimit: 60,
-        particles: {
-            number: { value: 70, density: { enable: true, value_area: 800 } },
-            color: { value: ["#ffffff", "#22c55e"] },
-            opacity: { value: 0.25, random: true, anim: { enable: true, speed: 0.5, opacity_min: 0.05, sync: false } },
-            size: { value: 2, random: true, anim: { enable: true, speed: 1, size_min: 0.3, sync: false } },
-            move: { enable: true, speed: 0.2, direction: "none", random: true, straight: false, out_mode: "out", bounce: false },
-            links: { enable: true, distance: 120, color: "#ffffff", opacity: 0.03, width: 1 }
-        },
-        interactivity: {
-            detect_on: "canvas",
-            events: { onhover: { enable: true, mode: "bubble" }, resize: true },
-            modes: { bubble: { distance: 150, size: 3, duration: 2, opacity: 0.6, speed: 3 } }
-        },
-        retina_detect: true
+(function(){
+  var steps=[].slice.call(document.querySelectorAll('.lp-step')),
+      frames=[].slice.call(document.querySelectorAll('.lp-stage__f')),
+      cells=[].slice.call(document.querySelectorAll('.lp-stage .pj-st-cell')),
+      CK='<svg class="pj-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+  function on(i){
+    steps.forEach(function(e,j){e.classList.toggle('is-on',j===i)});
+    frames.forEach(function(e,j){e.classList.toggle('is-on',j===i)});
+    cells.forEach(function(c,j){
+      c.classList.toggle('cur',j===i);
+      c.querySelector('.pj-st-seg').classList.toggle('done',j<=i);
+      var n=c.querySelector('.pj-st-node'),t=c.querySelector('.pj-st-ttl');
+      n.className='pj-st-node'+(j<i?' done':j===i?' cur':'');
+      n.innerHTML=j<i?CK:String(j+1);
+      t.className='pj-st-ttl'+(j<i?' done':j===i?' cur':'');
     });
-
-    document.addEventListener("DOMContentLoaded", () => {
-        gsap.set(".gsap-reveal", { visibility: "visible" });
-        const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-        tl.fromTo("#headerNav", { y: -80, opacity: 0 }, { y: 0, opacity: 1, duration: 1.2 })
-          .fromTo(".hero-el", { y: 50, opacity: 0, filter: "blur(8px)" }, { y: 0, opacity: 1, filter: "blur(0px)", duration: 1.2, stagger: 0.15 }, "-=0.6");
-
-        const observer = new IntersectionObserver((entries, obs) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) { entry.target.classList.add('active'); obs.unobserve(entry.target); }
-            });
-        }, { root: null, rootMargin: '0px', threshold: 0.15 });
-        document.querySelectorAll('.scroll-reveal').forEach(el => observer.observe(el));
-    });
+  }
+  if(!('IntersectionObserver' in window))return;
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)on(+e.target.getAttribute('data-i'))})},{rootMargin:'-45% 0px -45% 0px'});
+  steps.forEach(function(e){io.observe(e)});
+})();
+</script>
+<script>
+(function(){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches||!('IntersectionObserver' in window))return;
+  var T=[].slice.call(document.querySelectorAll('.lp-sec .lp-k,.lp-sec .lp-h2,.lp-sec .lp-lead,.lp-cell,.lp-pl,.lp-num,.lp-quote,.lp-pull figure,.lp-def,.lp-q,.lp-mc,.lp-forc,.lp-pain li,.lp-prova__cta,.lp-final__txt,.lp-final__shot'));
+  var cnt=[].slice.call(document.querySelectorAll('.cnt'));
+  cnt.forEach(function(c){c.textContent='0'});
+  T.forEach(function(e){
+    var sib=[].slice.call(e.parentNode.children).filter(function(x){return x.className===e.className}),i=Math.max(0,sib.indexOf(e));
+    e.style.setProperty('--d',(Math.min(i,4)*0.08)+'s');
+    e.classList.add('rv');
+  });
+  document.documentElement.classList.add('rv-on');
+  function count(el){
+    var to=+el.getAttribute('data-to'),t0=null;
+    function f(t){if(t0===null)t0=t;var k=Math.min(1,(t-t0)/1100),v=Math.round(to*(1-Math.pow(1-k,3)));el.textContent=String(v);if(k<1)requestAnimationFrame(f);else el.textContent=String(to)}
+    requestAnimationFrame(f);
+  }
+  var io=new IntersectionObserver(function(es){es.forEach(function(x){
+    if(!x.isIntersecting)return;
+    var e=x.target;io.unobserve(e);e.classList.add('in');
+    [].slice.call(e.querySelectorAll('.cnt')).forEach(count);
+    setTimeout(function(){e.classList.remove('rv','in');e.style.removeProperty('--d')},900);
+  })},{rootMargin:'0px 0px -8% 0px'});
+  T.forEach(function(e){io.observe(e)});
+  setTimeout(function(){cnt.forEach(function(c){if(c.textContent==='0')c.textContent=c.getAttribute('data-to')})},6000);
+})();
 </script>
 
-<!-- Auth: Clerk -->
+<!-- WhatsApp flutuante -->
+<a href="https://wa.me/554991031516?text=Ol%C3%A1%2C%20gostaria%20de%20mais%20informa%C3%A7%C3%B5es%20sobre%20o%20P-JARI." target="_blank" rel="noopener" aria-label="Fale conosco no WhatsApp"
+   style="position:fixed;bottom:24px;right:24px;z-index:60;display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:999px;background:#25D366;box-shadow:0 4px 20px rgba(37,211,102,.4);transition:transform .2s ease,box-shadow .2s ease"
+   onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform='scale(1)'">
+  <svg viewBox="0 0 32 32" width="30" height="30" fill="#fff" aria-hidden="true"><path d="M16 3C9.4 3 4 8.4 4 15c0 2.1.6 4.1 1.6 5.9L4 29l8.3-1.6c1.7.9 3.6 1.4 5.7 1.4 6.6 0 12-5.4 12-12S22.6 3 16 3zm0 21.8c-1.8 0-3.6-.5-5.1-1.4l-.4-.2-4.9.9.9-4.8-.3-.4C5.3 19 4.8 17 4.8 15 4.8 8.8 9.8 3.8 16 3.8S27.2 8.8 27.2 15 22.2 24.8 16 24.8zm6.2-8.1c-.3-.2-2-1-2.3-1.1-.3-.1-.5-.2-.8.2-.2.3-.9 1.1-1.1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.7-1.6-1-.9-1.7-2-1.9-2.3-.2-.3 0-.5.1-.7.1-.1.3-.4.5-.6.1-.2.2-.3.3-.5.1-.2 0-.4 0-.6 0-.2-.8-1.9-1-2.6-.3-.7-.5-.6-.8-.6h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.3 1.4 3.5c.2.2 2.4 3.7 5.9 5.2.8.4 1.5.6 2 .7.8.3 1.6.2 2.2.1.7-.1 2-.8 2.3-1.6.3-.8.3-1.5.2-1.6-.1-.2-.3-.2-.6-.4z"/></svg>
+</a>
+
+<!-- Auth: Clerk (mesmo mecanismo da producao) -->
 <script type="module">
     import { ptBR } from 'https://cdn.jsdelivr.net/npm/@clerk/localizations/dist/pt-BR.mjs';
 
@@ -794,19 +911,13 @@
 
     window.pjariLogin = function() {
         if (window.Clerk && window.Clerk.openSignIn) {
-            window.Clerk.openSignIn({
-                forceRedirectUrl: AUTH_SYNC_URL,
-                signUpForceRedirectUrl: AUTH_SYNC_URL
-            });
+            window.Clerk.openSignIn({ forceRedirectUrl: AUTH_SYNC_URL, signUpForceRedirectUrl: AUTH_SYNC_URL });
         }
     };
 
     window.pjariSignUp = function() {
         if (window.Clerk && window.Clerk.openSignUp) {
-            window.Clerk.openSignUp({
-                forceRedirectUrl: AUTH_SYNC_URL,
-                signInForceRedirectUrl: AUTH_SYNC_URL
-            });
+            window.Clerk.openSignUp({ forceRedirectUrl: AUTH_SYNC_URL, signInForceRedirectUrl: AUTH_SYNC_URL });
         }
     };
 
@@ -834,7 +945,7 @@
 
             if (window.Clerk.user) {
                 document.querySelectorAll('button[onclick*="pjariLogin"], button[onclick*="pjariSignUp"]').forEach(btn => {
-                    btn.innerHTML = 'Acessar P-JARI <i class="ph-bold ph-arrow-right ml-2"></i>';
+                    btn.textContent = 'Acessar P-JARI';
                     btn.onclick = (e) => { e.preventDefault(); goToApp(); };
                 });
             }
@@ -842,6 +953,5 @@
     });
     {% endif %}
 </script>
-
 </body>
 </html>
