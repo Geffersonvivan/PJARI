@@ -357,11 +357,11 @@
       <div class="max-w-2xl mx-auto">
 
         <!-- Banner -->
-        <div class="bg-blue-50 border border-blue-200 rounded-xl px-5 py-3 mb-6 flex items-start gap-3">
-          <i class="ph ph-pencil-simple text-blue-600 text-xl mt-0.5"></i>
+        <div class="pj-alert pj-alert--info mb-6">
+          <i class="ph ph-pencil-simple" style="color:var(--info);font-size:20px"></i>
           <div>
-            <p class="text-sm font-semibold text-blue-800">Preencha os dados do processo</p>
-            <p class="text-xs text-blue-600">Informe as datas e dados necessarios e confirme para avancar.</p>
+            <span class="pj-alert__title">Preencha os dados do processo</span>
+            Informe as datas e dados necessarios e confirme para avancar.
           </div>
         </div>
 
@@ -576,11 +576,11 @@
 
         <!-- Aviso de erro (cálculo falhou) -->
         <div id="adm-erro" class="hidden mb-6">
-          <div class="bg-red-50 border border-red-200 rounded-xl px-5 py-4 flex items-start gap-3">
-            <i class="ph ph-warning-circle text-red-600 text-xl mt-0.5"></i>
+          <div class="pj-alert pj-alert--danger">
+            <i class="ph ph-warning-circle" style="color:var(--danger);font-size:20px"></i>
             <div>
-              <p class="text-sm font-semibold text-red-800">Erro no calculo de admissibilidade</p>
-              <p id="adm-erro-msg" class="text-xs text-red-600 mt-1"></p>
+              <span class="pj-alert__title">Erro no calculo de admissibilidade</span>
+              <p id="adm-erro-msg" style="margin-top:2px"></p>
             </div>
           </div>
           <div class="flex gap-3 mt-3">
@@ -597,11 +597,11 @@
 
         <!-- Aviso: cálculo em andamento -->
         <div id="adm-calculando" class="mb-4">
-          <div class="bg-amber-50 border border-amber-200 rounded-xl px-5 py-4 flex items-start gap-3">
-            <div class="spinner mt-0.5" style="width:20px;height:20px;border-width:3px;border-color:#d97706 transparent #d97706 transparent"></div>
+          <div class="pj-alert pj-alert--warning">
+            <div class="spinner" style="width:20px;height:20px;border-width:3px;border-color:var(--warning) transparent var(--warning) transparent"></div>
             <div>
-              <p class="text-sm font-semibold text-amber-800">Calculando admissibilidade...</p>
-              <p class="text-xs text-amber-600 mt-1">Aguarde a conclusao do calculo antes de confirmar.</p>
+              <span class="pj-alert__title">Calculando admissibilidade...</span>
+              Aguarde a conclusao do calculo antes de confirmar.
             </div>
           </div>
         </div>
@@ -631,11 +631,11 @@
 
         <!-- Mensagem sem teses extraídas (hidden by default) -->
         <div id="teses-prejudicado" class="hidden mb-6">
-          <div class="bg-amber-50 border border-amber-200 rounded-xl px-5 py-4 flex items-start gap-3">
-            <i class="ph ph-warning text-amber-600 text-xl mt-0.5"></i>
+          <div class="pj-alert pj-alert--warning">
+            <i class="ph ph-warning" style="color:var(--warning);font-size:20px"></i>
             <div class="flex-1">
-              <p class="text-sm font-semibold text-amber-800">Nenhuma tese identificada automaticamente</p>
-              <p class="text-xs text-amber-600 mb-3">O sistema nao identificou teses defensivas no PDF. Verifique se as paginas da defesa estao corretas e tente novamente, ou prossiga sem teses.</p>
+              <span class="pj-alert__title">Nenhuma tese identificada automaticamente</span>
+              <p style="margin:2px 0 12px">O sistema nao identificou teses defensivas no PDF. Verifique se as paginas da defesa estao corretas e tente novamente, ou prossiga sem teses.</p>
               <button type="button" id="btn-reextrair-teses"
                       class="pj-btn pj-btn--sm pj-btn--secondary">
                 <i class="ph ph-arrows-clockwise"></i>
