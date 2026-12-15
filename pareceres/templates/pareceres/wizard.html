@@ -274,7 +274,7 @@
           <div id="modal-footer" class="px-6 py-4 border-t border-gray-100 flex items-center justify-between">
             <p id="doc-status-text" class="text-xs text-gray-400">Nenhum arquivo selecionado</p>
             <button type="button" id="btn-iniciar-analise" disabled
-                    class="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors flex items-center gap-2">
+                    class="pj-btn pj-btn--primary">
               Iniciar Analise
               <i class="ph ph-arrow-right" style="pointer-events:none;"></i>
             </button>
@@ -518,7 +518,7 @@
           <!-- Botão confirmar -->
           <div class="pt-4">
             <button type="submit" id="btn-confirmar-dados"
-                    class="w-full bg-blue-700 hover:bg-blue-800 text-white py-3 rounded-xl font-semibold text-sm transition-colors flex items-center justify-center gap-2">
+                    class="pj-btn pj-btn--primary pj-btn--lg" style="width:100%">
               <i class="ph ph-check"></i>
               Confirmar e Avancar
             </button>
@@ -583,11 +583,11 @@
           </div>
           <div class="flex gap-3 mt-3">
             <button id="btn-voltar-dados"
-                    class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 py-2.5 rounded-xl font-semibold text-sm transition-colors">
+                    class="pj-btn pj-btn--secondary" style="flex:1">
               Voltar ao passo 2
             </button>
             <button id="btn-recalcular-adm"
-                    class="flex-1 bg-amber-600 hover:bg-amber-700 text-white py-2.5 rounded-xl font-semibold text-sm transition-colors">
+                    class="pj-btn pj-btn--primary" style="flex:1">
               Recalcular
             </button>
           </div>
@@ -605,7 +605,7 @@
         </div>
 
         <button id="btn-confirmar-adm"
-                class="w-full bg-blue-700 hover:bg-blue-800 text-white py-2.5 rounded-xl font-semibold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                class="pj-btn pj-btn--primary pj-btn--lg" style="width:100%"
                 disabled>
           Confirmar e Avancar
         </button>
@@ -635,7 +635,7 @@
               <p class="text-sm font-semibold text-amber-800">Nenhuma tese identificada automaticamente</p>
               <p class="text-xs text-amber-600 mb-3">O sistema nao identificou teses defensivas no PDF. Verifique se as paginas da defesa estao corretas e tente novamente, ou prossiga sem teses.</p>
               <button type="button" id="btn-reextrair-teses"
-                      class="inline-flex items-center gap-1.5 bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg text-xs font-semibold transition-colors">
+                      class="pj-btn pj-btn--sm pj-btn--secondary">
                 <i class="ph ph-arrows-clockwise"></i>
                 Tentar Novamente
               </button>
@@ -647,7 +647,7 @@
         <div id="teses-cards" class="space-y-4 mb-6"></div>
 
         <button id="btn-confirmar-teses"
-                class="w-full bg-blue-700 hover:bg-blue-800 text-white py-2.5 rounded-xl font-semibold text-sm transition-colors">
+                class="pj-btn pj-btn--primary pj-btn--lg" style="width:100%">
           Confirmar e Gerar Parecer
         </button>
       </div>
@@ -682,7 +682,7 @@
 
         <!-- Toggle editor + provider info -->
         <div class="flex items-center justify-between mb-4">
-          <button type="button" id="btn-toggle-editor" class="text-sm text-blue-600 hover:text-blue-800 font-medium flex items-center gap-1">
+          <button type="button" id="btn-toggle-editor" class="pj-btn pj-btn--ghost pj-btn--sm">
             <i class="ph ph-pencil-simple"></i> Editar parecer
           </button>
           <span id="parecer-provider" class="text-xs text-gray-400"></span>
@@ -698,7 +698,7 @@
         </details>
 
         <button id="btn-finalizar-parecer"
-                class="w-full bg-blue-700 hover:bg-blue-800 text-white py-2.5 rounded-xl font-semibold text-sm transition-colors flex items-center justify-center gap-2">
+                class="pj-btn pj-btn--primary pj-btn--lg" style="width:100%">
           <i class="ph ph-shield-check"></i>
           Executar Auditoria e Finalizar
         </button>
@@ -740,7 +740,7 @@
 
         <!-- ── Checklist de auditoria (colapsado por padrão) ── -->
         <div id="audit-checklist-wrap" class="hidden mb-6">
-          <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-8">
+          <div class="pj-card" style="padding:var(--space-8)">
             <h2 class="text-lg font-bold text-gray-900 mb-1">&#x1F399; Auditoria Final de Conformidade</h2>
             <h3 class="text-sm font-bold text-gray-500 mb-5">&#x1F50D; AUDITORIA CORRECIONAL — CHECKLIST DE CONFORMIDADE</h3>
             <p class="text-sm text-gray-600 mb-6" id="audit-processo-info"></p>
@@ -756,7 +756,7 @@
             <h3 class="text-sm font-semibold text-gray-700 flex items-center gap-2">
               <i class="ph ph-file-text text-blue-600"></i> Parecer Completo
             </h3>
-            <button type="button" id="btn-toggle-editor-final" class="text-sm text-blue-600 hover:text-blue-800 font-medium flex items-center gap-1">
+            <button type="button" id="btn-toggle-editor-final" class="pj-btn pj-btn--ghost pj-btn--sm">
               <i class="ph ph-pencil-simple"></i> Editar
             </button>
           </div>
@@ -766,10 +766,10 @@
           <div id="parecer-editor-final-wrap" class="hidden">
             <textarea id="parecer-editor-final" class="w-full border border-gray-300 rounded-xl p-4 text-sm min-h-[300px] focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="Edite o parecer aqui..."></textarea>
             <div class="flex items-center gap-2 mt-2">
-              <button type="button" id="btn-salvar-editor-final" class="px-4 py-1.5 text-sm font-medium bg-blue-700 text-white rounded-lg hover:bg-blue-800 transition flex items-center gap-1">
+              <button type="button" id="btn-salvar-editor-final" class="pj-btn pj-btn--sm pj-btn--primary">
                 <i class="ph ph-floppy-disk"></i> Salvar
               </button>
-              <button type="button" id="btn-cancelar-editor-final" class="px-4 py-1.5 text-sm font-medium text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition">
+              <button type="button" id="btn-cancelar-editor-final" class="pj-btn pj-btn--sm pj-btn--secondary">
                 Cancelar
               </button>
             </div>
@@ -779,7 +779,7 @@
         <!-- Actions -->
         <div class="flex items-center justify-center gap-3">
           <a href="{% url 'pareceres:exportar_parecer_pdf' pk=processo.pk %}"
-             class="inline-flex items-center gap-2 bg-gray-800 hover:bg-gray-900 text-white px-6 py-2.5 rounded-xl font-semibold text-sm transition-colors"
+             class="pj-btn pj-btn--secondary"
              style="text-decoration:none;">
             <i class="ph ph-file-pdf text-lg"></i>
             Baixar PDF
@@ -788,7 +788,7 @@
           <!-- Salvar em Pasta -->
           <div class="relative" id="salvar-pasta-wrap">
             <button type="button" id="btn-salvar-pasta"
-                    class="inline-flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white px-6 py-2.5 rounded-xl font-semibold text-sm transition-colors">
+                    class="pj-btn pj-btn--primary">
               <i class="ph ph-folder-plus text-lg"></i>
               Salvar
             </button>
