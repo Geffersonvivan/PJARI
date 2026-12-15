@@ -547,11 +547,9 @@
   document.querySelectorAll(".manual-field").forEach(function(input) {
     function checkAmbar() {
       if (input.value) {
-        input.classList.remove("border-amber-300", "bg-amber-50");
-        input.classList.add("border-gray-200", "bg-white");
+        input.classList.remove("pj-input--manual");
       } else {
-        input.classList.remove("border-gray-200", "bg-white");
-        input.classList.add("border-amber-300", "bg-amber-50");
+        input.classList.add("pj-input--manual");
       }
     }
     input.addEventListener("input", checkAmbar);
@@ -568,7 +566,7 @@
       // Validar campo obrigatório: data_infracao
       var dataInfracaoField = document.getElementById("field-data-infracao");
       if (!dataInfracaoField.value) {
-        dataInfracaoField.classList.add("border-red-400", "ring-2", "ring-red-200");
+        dataInfracaoField.classList.add("pj-input--error");
         dataInfracaoField.focus();
         var msg = dataInfracaoField.closest("div").parentElement.querySelector(".field-error-msg");
         if (!msg) {
@@ -579,7 +577,7 @@
         }
         return;
       }
-      dataInfracaoField.classList.remove("border-red-400", "ring-2", "ring-red-200");
+      dataInfracaoField.classList.remove("pj-input--error");
       var errMsg = dataInfracaoField.closest("div").parentElement.querySelector(".field-error-msg");
       if (errMsg) errMsg.remove();
 

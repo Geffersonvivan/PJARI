@@ -370,39 +370,39 @@
 
           <!-- Recorrente (preenchido pela extração) -->
           <div>
-            <label class="flex items-center gap-1 text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">
+            <label class="pj-label flex items-center gap-1 mb-1">
               Recorrente
               <span id="conf-recorrente" class="conf-badge hidden"></span>
             </label>
             <input type="text" name="recorrente" id="field-recorrente"
                    placeholder="Nome do recorrente"
-                   class="w-full border border-gray-200 rounded-lg px-4 py-3 text-sm text-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                   class="pj-input">
           </div>
 
           <!-- Campos manuais: Data Sessão, Prazo Protocolo, Data Protocolo, Páginas Defesa -->
           <div class="grid grid-cols-2 gap-4">
             <div>
-              <label class="flex items-center gap-1 text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">
+              <label class="pj-label flex items-center gap-1 mb-1">
                 Data da Sessao
                 <span class="text-orange-400 text-[10px] font-normal">— obrigatorio</span>
               </label>
               <div class="relative">
                 <input type="date" name="data_sessao" required
                        onclick="this.showPicker()"
-                       class="manual-field w-full border border-amber-300 bg-amber-50 rounded-lg px-4 py-3 pr-20 text-sm text-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none cursor-pointer date-paste">
+                       class="manual-field pj-input pj-input--manual date-paste" style="padding-right:3rem;cursor:pointer">
                 <button type="button" class="btn-colar-data" title="Colar data copiada">
                   <i class="ph ph-clipboard-text"></i>
                 </button>
               </div>
             </div>
             <div>
-              <label class="flex items-center gap-1 text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">
+              <label class="pj-label flex items-center gap-1 mb-1">
                 Prazo Protocolo
               </label>
               <div class="relative">
                 <input type="date" name="prazo_final" id="field-prazo-final"
                        onclick="this.showPicker()"
-                       class="manual-field w-full border border-amber-300 bg-amber-50 rounded-lg px-4 py-3 pr-20 text-sm text-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none cursor-pointer date-paste">
+                       class="manual-field pj-input pj-input--manual date-paste" style="padding-right:3rem;cursor:pointer">
                 <button type="button" class="btn-colar-data" title="Colar data copiada">
                   <i class="ph ph-clipboard-text"></i>
                 </button>
@@ -411,35 +411,35 @@
           </div>
           <div class="grid grid-cols-2 gap-4">
             <div>
-              <label class="flex items-center gap-1 text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">
+              <label class="pj-label flex items-center gap-1 mb-1">
                 Data Protocolo
               </label>
               <div class="relative">
                 <input type="date" name="data_protocolo" id="field-data-protocolo"
                        onclick="this.showPicker()"
-                       class="manual-field w-full border border-amber-300 bg-amber-50 rounded-lg px-4 py-3 pr-20 text-sm text-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none cursor-pointer date-paste">
+                       class="manual-field pj-input pj-input--manual date-paste" style="padding-right:3rem;cursor:pointer">
                 <button type="button" class="btn-colar-data" title="Colar data copiada">
                   <i class="ph ph-clipboard-text"></i>
                 </button>
               </div>
             </div>
             <div>
-              <label class="flex items-center gap-1 text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">
+              <label class="pj-label flex items-center gap-1 mb-1">
                 Paginas Defesa
               </label>
               <input type="text" name="paginas_defesa" id="field-paginas-defesa"
                      placeholder="Ex: 54-56"
-                     class="manual-field w-full border border-amber-300 bg-amber-50 rounded-lg px-4 py-3 text-sm text-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                     class="manual-field pj-input pj-input--manual">
             </div>
           </div>
 
           <!-- Dados extraídos do PDF -->
           <div class="border-t border-gray-100 pt-4 mt-2">
             <!-- Datas da infração -->
-            <p class="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">Datas da infracao</p>
+            <p class="pj-label mb-3">Datas da infracao</p>
             <div class="grid grid-cols-2 gap-4 mb-4">
               <div>
-                <label class="flex items-center gap-1 text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">
+                <label class="pj-label flex items-center gap-1 mb-1">
                   Data da Infracao
                   <span class="text-orange-400 text-[10px] font-normal">— obrigatorio</span>
                   <span id="conf-data-infracao" class="conf-badge hidden"></span>
@@ -447,49 +447,49 @@
                 <div class="relative">
                   <input type="date" name="data_infracao" id="field-data-infracao"
                          onclick="this.showPicker()"
-                         class="w-full border border-gray-200 rounded-lg px-4 py-3 pr-20 text-sm text-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none cursor-pointer date-paste">
+                         class="pj-input date-paste" style="padding-right:3rem;cursor:pointer">
                   <button type="button" class="btn-colar-data" title="Colar data copiada">
                     <i class="ph ph-clipboard-text"></i>
                   </button>
                 </div>
               </div>
               <div>
-                <label class="flex items-center gap-1 text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">
+                <label class="pj-label flex items-center gap-1 mb-1">
                   Data da Notif. Autuacao
                   <span id="conf-data-na" class="conf-badge hidden"></span>
                 </label>
                 <div class="relative">
                   <input type="date" name="data_na" id="field-data-na"
                          onclick="this.showPicker()"
-                         class="w-full border border-gray-200 rounded-lg px-4 py-3 pr-20 text-sm text-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none cursor-pointer date-paste">
+                         class="pj-input date-paste" style="padding-right:3rem;cursor:pointer">
                   <button type="button" class="btn-colar-data" title="Colar data copiada">
                     <i class="ph ph-clipboard-text"></i>
                   </button>
                 </div>
               </div>
               <div>
-                <label class="flex items-center gap-1 text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">
+                <label class="pj-label flex items-center gap-1 mb-1">
                   Data da Notif. Penalidade
                   <span id="conf-data-np" class="conf-badge hidden"></span>
                 </label>
                 <div class="relative">
                   <input type="date" name="data_np" id="field-data-np"
                          onclick="this.showPicker()"
-                         class="w-full border border-gray-200 rounded-lg px-4 py-3 pr-20 text-sm text-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none cursor-pointer date-paste">
+                         class="pj-input date-paste" style="padding-right:3rem;cursor:pointer">
                   <button type="button" class="btn-colar-data" title="Colar data copiada">
                     <i class="ph ph-clipboard-text"></i>
                   </button>
                 </div>
               </div>
               <div>
-                <label class="flex items-center gap-1 text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">
+                <label class="pj-label flex items-center gap-1 mb-1">
                   Data Instauracao
                   <span id="conf-data-instauracao" class="conf-badge hidden"></span>
                 </label>
                 <div class="relative">
                   <input type="date" name="data_instauracao" id="field-data-instauracao"
                          onclick="this.showPicker()"
-                         class="w-full border border-gray-200 rounded-lg px-4 py-3 pr-20 text-sm text-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none cursor-pointer date-paste">
+                         class="pj-input date-paste" style="padding-right:3rem;cursor:pointer">
                   <button type="button" class="btn-colar-data" title="Colar data copiada">
                     <i class="ph ph-clipboard-text"></i>
                   </button>
@@ -498,20 +498,22 @@
             </div>
 
             <!-- Tipo de penalidade -->
-            <p class="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">Penalidade</p>
+            <p class="pj-label mb-3">Penalidade</p>
             <div>
-              <label class="flex items-center gap-1 text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">
+              <label class="pj-label flex items-center gap-1 mb-1">
                 Tipo de Penalidade
                 <span id="conf-tipo-penalidade" class="conf-badge hidden"></span>
               </label>
-              <select name="tipo_penalidade" id="field-tipo-penalidade"
-                      class="w-full border border-gray-200 rounded-lg px-4 py-3 text-sm text-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none cursor-pointer bg-white">
+              <div class="pj-select">
+                <select name="tipo_penalidade" id="field-tipo-penalidade" class="pj-input">
                 <option value="">Selecione...</option>
                 <option value="multa">Multa</option>
                 <option value="advertencia">Advertencia</option>
                 <option value="suspensao">Suspensao</option>
                 <option value="cassacao">Cassacao</option>
-              </select>
+                </select>
+                <svg class="pj-select__caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+              </div>
             </div>
           </div>
 
@@ -677,7 +679,7 @@
 
         <!-- Editor inline (hidden by default, toggled by button) -->
         <div id="parecer-editor-wrap" class="hidden mb-4">
-          <textarea id="parecer-editor" class="w-full border border-gray-300 rounded-xl p-4 text-sm min-h-[300px] focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="Edite o parecer aqui..."></textarea>
+          <textarea id="parecer-editor" class="pj-input" style="min-height:300px;resize:vertical" placeholder="Edite o parecer aqui..."></textarea>
         </div>
 
         <!-- Toggle editor + provider info -->
@@ -764,7 +766,7 @@
             <div id="parecer-final" class="prose-jari text-sm bg-gray-50 border border-gray-200 rounded-xl p-6" style="max-height:60vh;overflow-y:auto;"></div>
           </div>
           <div id="parecer-editor-final-wrap" class="hidden">
-            <textarea id="parecer-editor-final" class="w-full border border-gray-300 rounded-xl p-4 text-sm min-h-[300px] focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="Edite o parecer aqui..."></textarea>
+            <textarea id="parecer-editor-final" class="pj-input" style="min-height:300px;resize:vertical" placeholder="Edite o parecer aqui..."></textarea>
             <div class="flex items-center gap-2 mt-2">
               <button type="button" id="btn-salvar-editor-final" class="pj-btn pj-btn--sm pj-btn--primary">
                 <i class="ph ph-floppy-disk"></i> Salvar
