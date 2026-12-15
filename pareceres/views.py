@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.files.storage import default_storage
 from django.http import Http404, JsonResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from .estado import FaseProcesso
@@ -54,9 +55,14 @@ def home(request):
         .order_by("posicao")
     )
     pastas = list(pastas)
+    mes_atual = timezone.localdate().month
     for pasta in pastas:
-        pasta.grupos_sessao = _agrupar_por_sessao(pasta.processos.all())
-        pasta.total_processos = len(pasta.processos.all())
+        procs = list(pasta.processos.all())
+        pasta.grupos_sessao = _agrupar_por_sessao(procs)
+        pasta.total_processos = len(procs)
+        pasta.n_deferidos = sum(1 for p in procs if p.resultado_final == "DEFERIDO")
+        pasta.n_indeferidos = sum(1 for p in procs if p.resultado_final == "INDEFERIDO")
+        pasta.is_current = pasta.posicao == mes_atual - 1
     return render(request, "pareceres/home.html", {"pastas": pastas})
 
 
