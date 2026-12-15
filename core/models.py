@@ -88,8 +88,10 @@ class TierConfig(models.Model):
 
 class Subscription(models.Model):
     PLANO_CHOICES = [
-        ("basic", "Básico"),
-        ("pro", "Profissional"),
+        ("basic", "Básico (mensal)"),
+        ("basic_sem", "Básico (semestral)"),
+        ("pro", "Profissional (mensal)"),
+        ("pro_sem", "Profissional (semestral)"),
     ]
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="subscriptions")
     plano = models.CharField(max_length=20, choices=PLANO_CHOICES)
@@ -98,6 +100,7 @@ class Subscription(models.Model):
     data_inicio = models.DateTimeField()
     data_expiracao = models.DateTimeField()
     stripe_session_id = models.CharField(max_length=255, blank=True, null=True)
+    stripe_subscription_id = models.CharField(max_length=255, blank=True, null=True, db_index=True)
     is_active = models.BooleanField(default=True, db_index=True)
 
     @property

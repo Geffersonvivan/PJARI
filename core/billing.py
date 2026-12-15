@@ -23,7 +23,8 @@ _log = logging.getLogger(__name__)
 # ── Planos ───────────────────────────────────────────────────────────────────
 
 # Preços e volumes espelham a landing page (LP). Cada processo = 1 crédito.
-# Cada plano existe em ciclo mensal e semestral (6x o volume mensal).
+# Cada plano é assinatura recorrente: mensal (month/1) ou semestral (month/6).
+# O semestral concede 6x o volume mensal a cada cobrança.
 PLANS = {
     "basic": {
         "title": "Básico",
@@ -34,6 +35,8 @@ PLANS = {
         "credits_bonus": 0,
         "is_subscription": True,
         "cycle_days": 30,
+        "interval": "month",
+        "interval_count": 1,
     },
     "basic_sem": {
         "title": "Básico (semestral)",
@@ -44,6 +47,8 @@ PLANS = {
         "credits_bonus": 0,
         "is_subscription": True,
         "cycle_days": 180,
+        "interval": "month",
+        "interval_count": 6,
     },
     "pro": {
         "title": "Profissional",
@@ -54,6 +59,8 @@ PLANS = {
         "credits_bonus": 0,
         "is_subscription": True,
         "cycle_days": 30,
+        "interval": "month",
+        "interval_count": 1,
     },
     "pro_sem": {
         "title": "Profissional (semestral)",
@@ -64,6 +71,8 @@ PLANS = {
         "credits_bonus": 0,
         "is_subscription": True,
         "cycle_days": 180,
+        "interval": "month",
+        "interval_count": 6,
     },
 }
 
@@ -88,6 +97,9 @@ def checkout_view(request):
             customer_email=payer_email,
             client_reference_id=str(request.user.id),
             metadata={"plan_key": plan_key},
+            subscription_data={
+                "metadata": {"plan_key": plan_key, "user_id": str(request.user.id)},
+            },
             line_items=[
                 {
                     "price_data": {
@@ -97,11 +109,15 @@ def checkout_view(request):
                             "description": plan["description"],
                         },
                         "unit_amount": int(plan["price"] * 100),
+                        "recurring": {
+                            "interval": plan["interval"],
+                            "interval_count": plan["interval_count"],
+                        },
                     },
                     "quantity": 1,
                 }
             ],
-            mode="payment",
+            mode="subscription",
             success_url=request.build_absolute_uri("/planos/?success=1"),
             cancel_url=request.build_absolute_uri("/planos/?cancel=1"),
         )
@@ -134,12 +150,18 @@ def stripe_webhook(request):
         return HttpResponse(status=400)
 
     event_type = event.type if hasattr(event, "type") else event.get("type")
+    obj = event.data.object if hasattr(event.data, "object") else event["data"]["object"]
 
     if event_type in ("checkout.session.completed", "checkout.session.async_payment_succeeded"):
-        session = event.data.object if hasattr(event.data, "object") else event["data"]["object"]
-
-        if session.get("payment_status") == "paid":
-            _process_payment(session)
+        # Primeira cobrança da assinatura
+        if obj.get("payment_status") == "paid":
+            _process_payment(obj)
+    elif event_type == "invoice.payment_succeeded":
+        # Renovação recorrente — ignora a 1ª fatura (tratada no checkout)
+        if obj.get("billing_reason") == "subscription_cycle":
+            _process_renewal(obj)
+    elif event_type == "customer.subscription.deleted":
+        _process_cancellation(obj)
 
     return HttpResponse(status=200)
 
@@ -185,6 +207,7 @@ def _process_payment(session):
                     data_inicio=agora,
                     data_expiracao=expiracao,
                     stripe_session_id=payment_id,
+                    stripe_subscription_id=session.get("subscription"),
                     is_active=True,
                 )
 
@@ -209,6 +232,75 @@ def _process_payment(session):
         _log.error("Usuário %s não encontrado no webhook", user_id)
     except Exception:
         _log.exception("Erro ao processar pagamento webhook")
+
+
+def _process_renewal(invoice):
+    """Renovação recorrente da assinatura: re-concede créditos e estende validade."""
+    sub_id = invoice.get("subscription")
+    if not sub_id:
+        _log.warning("invoice.payment_succeeded sem subscription: %s", invoice.get("id"))
+        return
+
+    sub = (
+        Subscription.objects.filter(stripe_subscription_id=sub_id, is_active=True)
+        .select_related("user")
+        .first()
+    )
+    if not sub:
+        _log.warning("Renovação sem assinatura local para sub %s", sub_id)
+        return
+
+    plan = PLANS.get(sub.plano)
+    if not plan:
+        _log.error("Plano '%s' não encontrado na renovação de %s", sub.plano, sub_id)
+        return
+
+    try:
+        with transaction.atomic():
+            user = User.objects.select_for_update().get(id=sub.user_id)
+            agora = timezone.now()
+            expiracao = agora + datetime.timedelta(days=plan.get("cycle_days", 30))
+
+            sub.data_expiracao = expiracao
+            sub.save(update_fields=["data_expiracao"])
+
+            user.profile.credits = plan["credits"]
+            user.profile.is_pro = True
+            user.profile.subscription_status = "active"
+            user.profile.subscription_expires_at = expiracao
+            user.profile.save(update_fields=[
+                "credits", "is_pro", "subscription_status", "subscription_expires_at",
+            ])
+            _log.info("Renovação processada: user=%s plano=%s", user.username, sub.plano)
+    except User.DoesNotExist:
+        _log.error("Usuário da assinatura %s não encontrado na renovação", sub_id)
+    except Exception:
+        _log.exception("Erro ao processar renovação")
+
+
+def _process_cancellation(sub_obj):
+    """Cancelamento da assinatura: desativa e remove o status PRO (mantém créditos restantes)."""
+    sub_id = sub_obj.get("id")
+    if not sub_id:
+        return
+
+    try:
+        with transaction.atomic():
+            subs = (
+                Subscription.objects.filter(stripe_subscription_id=sub_id, is_active=True)
+                .select_related("user")
+            )
+            for sub in subs:
+                sub.is_active = False
+                sub.save(update_fields=["is_active"])
+
+                profile = sub.user.profile
+                profile.is_pro = False
+                profile.subscription_status = "canceled"
+                profile.save(update_fields=["is_pro", "subscription_status"])
+            _log.info("Cancelamento processado: sub=%s", sub_id)
+    except Exception:
+        _log.exception("Erro ao processar cancelamento")
 
 
 # ── Planos page ──────────────────────────────────────────────────────────────
