@@ -2,14 +2,54 @@
 {% block title %}P-JARI — Estatísticas{% endblock %}
 
 {% block content %}
-<div class="max-w-6xl mx-auto px-4 py-8">
+<style>
+  .db-wrap { max-width: 72rem; margin: 0 auto; padding: var(--space-8) var(--space-4); }
+  .db-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-6); }
+  .db-title { font-size: 1.5rem; font-weight: 700; color: var(--ink); }
+  .db-filter { display: flex; align-items: center; gap: var(--space-2); }
+  .db-month { border: 1px solid var(--border-strong); border-radius: var(--radius-lg); padding: 6px 12px; font-size: 14px; background: var(--bg-card); color: var(--ink); }
+  .db-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-4); margin-bottom: var(--space-6); }
+  @media (min-width: 768px) { .db-cards { grid-template-columns: repeat(4, 1fr); } }
+  .db-stat__label { font-size: .875rem; color: var(--ink-subtle); }
+  .db-stat__value { font-size: 1.875rem; font-weight: 700; color: var(--ink); margin-top: 4px; }
+  .db-stat__value--green { color: var(--pj-primary); }
+  .db-grid2 { display: grid; grid-template-columns: 1fr; gap: var(--space-6); margin-bottom: var(--space-6); }
+  @media (min-width: 768px) { .db-grid2 { grid-template-columns: repeat(2, 1fr); } }
+  .db-h3 { font-weight: 600; color: var(--ink); margin-bottom: var(--space-4); }
+  .db-donut-row { display: flex; align-items: center; justify-content: center; gap: var(--space-8); }
+  .db-mini { font-size: 1.5rem; font-weight: 700; }
+  .db-mini--green { color: var(--success); }
+  .db-mini--red { color: var(--danger); }
+  .db-mini-label { font-size: .75rem; color: var(--ink-subtle); }
+  .db-donut { width: 8rem; height: 8rem; position: relative; }
+  .db-donut svg { width: 100%; height: 100%; }
+  .db-donut__center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  .db-donut__center span { font-size: 1.125rem; font-weight: 700; color: var(--ink); }
+  .db-credits { text-align: center; padding: var(--space-4) 0; }
+  .db-credits__n { font-size: 2.25rem; font-weight: 700; color: var(--pj-primary); }
+  .db-credits__s { font-size: .875rem; color: var(--ink-subtle); margin-top: 4px; }
+  .db-link { display: inline-block; margin-top: var(--space-4); color: var(--pj-primary); font-weight: 500; font-size: .875rem; text-decoration: none; }
+  .db-link:hover { color: var(--pj-primary-hover); text-decoration: underline; }
+  .db-card-mb { margin-bottom: var(--space-6); }
+  .db-bars { height: 12rem; display: flex; align-items: flex-end; gap: 4px; }
+  .db-bar { flex: 1; background: var(--pj-primary); border-radius: 4px 4px 0 0; transition: background .15s; }
+  .db-bar:hover { background: var(--pj-primary-hover); }
+  .db-bars-axis { display: flex; justify-content: space-between; font-size: .75rem; color: #9ca3af; margin-top: 4px; }
+  .db-radar > * + * { margin-top: var(--space-3); }
+  .db-radar__row { display: flex; justify-content: space-between; font-size: .875rem; margin-bottom: 4px; }
+  .db-radar__nome { color: var(--ink); }
+  .db-radar__total { color: var(--ink-subtle); }
+  .db-track { width: 100%; background: #f3f4f6; border-radius: var(--radius-full); height: 8px; }
+  .db-fill { background: var(--pj-primary); height: 8px; border-radius: var(--radius-full); }
+</style>
+<div class="db-wrap">
 
   <!-- Header + Filtro de mês -->
-  <div class="flex items-center justify-between mb-6">
-    <h1 class="text-2xl font-bold text-gray-900">Minhas Estatísticas</h1>
-    <form method="get" class="flex items-center gap-2">
+  <div class="db-head">
+    <h1 class="db-title">Minhas Estatísticas</h1>
+    <form method="get" class="db-filter">
       <input type="month" name="mes_ano" value="{{ mes_ano_input }}"
-             class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm"
+             class="db-month"
              onchange="let [a,m]=this.value.split('-'); this.form.querySelector('[name=ano]').value=a; this.form.querySelector('[name=mes]').value=parseInt(m); this.form.submit();">
       <input type="hidden" name="ano" value="{{ ano_selecionado }}">
       <input type="hidden" name="mes" value="{{ mes_selecionado }}">
@@ -17,81 +57,81 @@
   </div>
 
   <!-- Cards principais -->
-  <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-    <div class="bg-white rounded-xl border border-gray-200 p-5">
-      <div class="text-sm text-gray-500">Total Julgados</div>
-      <div class="text-3xl font-bold text-gray-900 mt-1">{{ total_julgados }}</div>
+  <div class="db-cards">
+    <div class="pj-card">
+      <div class="db-stat__label">Total Julgados</div>
+      <div class="db-stat__value">{{ total_julgados }}</div>
     </div>
-    <div class="bg-white rounded-xl border border-gray-200 p-5">
-      <div class="text-sm text-gray-500">Tempo Poupado</div>
-      <div class="text-3xl font-bold text-brand-600 mt-1">{{ tempo_poupado_horas }}h</div>
+    <div class="pj-card">
+      <div class="db-stat__label">Tempo Poupado</div>
+      <div class="db-stat__value db-stat__value--green">{{ tempo_poupado_horas }}h</div>
     </div>
-    <div class="bg-white rounded-xl border border-gray-200 p-5">
-      <div class="text-sm text-gray-500">Taxa Deferimento</div>
-      <div class="text-3xl font-bold text-green-600 mt-1">{{ taxa_deferimento }}%</div>
+    <div class="pj-card">
+      <div class="db-stat__label">Taxa Deferimento</div>
+      <div class="db-stat__value db-stat__value--green">{{ taxa_deferimento }}%</div>
     </div>
-    <div class="bg-white rounded-xl border border-gray-200 p-5">
-      <div class="text-sm text-gray-500">Blindagem Media</div>
-      <div class="text-3xl font-bold text-gray-900 mt-1">{{ score_medio }}%</div>
+    <div class="pj-card">
+      <div class="db-stat__label">Blindagem Media</div>
+      <div class="db-stat__value">{{ score_medio }}%</div>
     </div>
   </div>
 
-  <div class="grid md:grid-cols-2 gap-6 mb-6">
+  <div class="db-grid2">
 
     <!-- Donut: Deferidos/Indeferidos -->
-    <div class="bg-white rounded-xl border border-gray-200 p-5">
-      <h3 class="font-semibold text-gray-800 mb-4">Resultado dos Pareceres</h3>
-      <div class="flex items-center justify-center gap-8">
-        <div class="text-center">
-          <div class="text-2xl font-bold text-green-600">{{ deferidos }}</div>
-          <div class="text-xs text-gray-500">Deferidos</div>
+    <div class="pj-card">
+      <h3 class="db-h3">Resultado dos Pareceres</h3>
+      <div class="db-donut-row">
+        <div style="text-align:center">
+          <div class="db-mini db-mini--green">{{ deferidos }}</div>
+          <div class="db-mini-label">Deferidos</div>
         </div>
-        <div class="w-32 h-32 relative">
-          <svg viewBox="0 0 36 36" class="w-full h-full">
+        <div class="db-donut">
+          <svg viewBox="0 0 36 36">
             <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                   fill="none" stroke="#e5e7eb" stroke-width="3"/>
             <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                   fill="none" stroke="#22c55e" stroke-width="3"
                   stroke-dasharray="{{ taxa_deferimento }}, 100"/>
           </svg>
-          <div class="absolute inset-0 flex items-center justify-center">
-            <span class="text-lg font-bold text-gray-700">{{ taxa_deferimento }}%</span>
+          <div class="db-donut__center">
+            <span>{{ taxa_deferimento }}%</span>
           </div>
         </div>
-        <div class="text-center">
-          <div class="text-2xl font-bold text-red-500">{{ indeferidos }}</div>
-          <div class="text-xs text-gray-500">Indeferidos</div>
+        <div style="text-align:center">
+          <div class="db-mini db-mini--red">{{ indeferidos }}</div>
+          <div class="db-mini-label">Indeferidos</div>
         </div>
       </div>
     </div>
 
     <!-- Créditos -->
-    <div class="bg-white rounded-xl border border-gray-200 p-5">
-      <h3 class="font-semibold text-gray-800 mb-4">Seus Creditos</h3>
-      <div class="text-center py-4">
-        <div class="text-4xl font-bold text-brand-600">{{ creditos }}</div>
-        <div class="text-sm text-gray-500 mt-1">creditos disponiveis</div>
+    <div class="pj-card">
+      <h3 class="db-h3">Seus Creditos</h3>
+      <div class="db-credits">
+        <div class="db-credits__n">{{ creditos }}</div>
+        <div class="db-credits__s">creditos disponiveis</div>
         {% if is_pro %}
-        <span class="inline-block mt-2 bg-brand-100 text-brand-700 text-xs px-3 py-1 rounded-full font-semibold">PRO</span>
+        <span class="pj-badge pj-badge--success" style="margin-top:var(--space-2)">PRO</span>
         {% endif %}
-        <div class="mt-4">
-          <a href="{% url 'planos' %}" class="text-sm text-brand-600 hover:text-brand-700 font-medium">Adquirir mais creditos</a>
+        <div>
+          <a href="{% url 'planos' %}" class="db-link">Adquirir mais creditos</a>
         </div>
       </div>
     </div>
   </div>
 
   <!-- Timeline -->
-  <div class="bg-white rounded-xl border border-gray-200 p-5 mb-6">
-    <h3 class="font-semibold text-gray-800 mb-4">Pareceres por Dia</h3>
-    <div class="h-48 flex items-end gap-1">
+  <div class="pj-card db-card-mb">
+    <h3 class="db-h3">Pareceres por Dia</h3>
+    <div class="db-bars">
       {% for total in grafico_totais_list %}
-      <div class="flex-1 bg-brand-500 rounded-t transition-all hover:bg-brand-600"
+      <div class="db-bar"
            style="height: {{ total|default:0 }}%; min-height: {% if total %}4px{% else %}1px{% endif %};"
            title="{{ total }} pareceres"></div>
       {% endfor %}
     </div>
-    <div class="flex justify-between text-xs text-gray-400 mt-1">
+    <div class="db-bars-axis">
       <span>01</span>
       <span>15</span>
       <span>{{ ultimo_dia_mes|default:"31" }}</span>
@@ -100,17 +140,17 @@
 
   <!-- Radar infrações -->
   {% if radar_infracoes %}
-  <div class="bg-white rounded-xl border border-gray-200 p-5">
-    <h3 class="font-semibold text-gray-800 mb-4">Top 5 Infracoes</h3>
-    <div class="space-y-3">
+  <div class="pj-card">
+    <h3 class="db-h3">Top 5 Infracoes</h3>
+    <div class="db-radar">
       {% for item in radar_infracoes %}
       <div>
-        <div class="flex justify-between text-sm mb-1">
-          <span class="text-gray-700">{{ item.nome }}</span>
-          <span class="text-gray-500">{{ item.total }}</span>
+        <div class="db-radar__row">
+          <span class="db-radar__nome">{{ item.nome }}</span>
+          <span class="db-radar__total">{{ item.total }}</span>
         </div>
-        <div class="w-full bg-gray-100 rounded-full h-2">
-          <div class="bg-brand-500 h-2 rounded-full" style="width: {{ item.pct }}%"></div>
+        <div class="db-track">
+          <div class="db-fill" style="width: {{ item.pct }}%"></div>
         </div>
       </div>
       {% endfor %}
