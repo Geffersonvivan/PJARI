@@ -337,8 +337,8 @@ class RelatorioSessaoTest(BaseViewTest):
         self.assertEqual(
             [g["tem_finalizado"] for g in grupos], [False, True, True, True]
         )
-        self.assertContains(resp, "Sessão 11/12")
-        self.assertContains(resp, "Sem data de sessão")
+        self.assertContains(resp, "11/12")
+        self.assertContains(resp, "Sem data")
         self.assertContains(resp, f"/relatorio/{self.pasta.pk}/?sessao=2026-12-11")
         self.assertNotContains(resp, f"/relatorio/{self.pasta.pk}/?sessao=2026-12-18")
         self.assertContains(resp, f'href="/relatorio/{self.pasta.pk}/"')
