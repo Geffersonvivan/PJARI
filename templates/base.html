@@ -8,20 +8,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <!-- Tailwind CDN (dev) -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            brand: { 50:'#f0fdf4', 100:'#dcfce7', 200:'#bbf7d0', 300:'#86efac', 500:'#22c55e', 600:'#16a34a', 700:'#15803d', 800:'#166534' },
-          }
-        }
-      }
-    }
-  </script>
-
   <!-- Phosphor Icons -->
   <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
 
@@ -37,6 +23,7 @@
   <!-- P-JARI Design System: tokens + componentes pj-* (mesmo sistema da landing) -->
   <link rel="stylesheet" href="{% static 'css/pj-tokens.css' %}">
   <link rel="stylesheet" href="{% static 'css/pj-components.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pj-utilities.css' %}">
 
   <style>
     body { font-family: 'Inter', system-ui, sans-serif; }
