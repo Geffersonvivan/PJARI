@@ -62,10 +62,10 @@
           <label for="sql" class="sr-only">Consulta SQL</label>
           <textarea id="sql" name="sql" rows="7" spellcheck="false"
                     placeholder="SELECT ... FROM ..."
-                    class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500">{{ sql }}</textarea>
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono text-gray-900 focus:outline-none focus:ring-2 focus:ring-green-600">{{ sql }}</textarea>
           <div class="flex flex-wrap items-center gap-3 mt-3">
             <button type="submit" name="formato" value="tela"
-                    class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition-colors">
+                    class="pj-btn pj-btn--primary">
               <i class="ph ph-play text-lg"></i> Executar
             </button>
             <button type="submit" name="formato" value="csv"
@@ -137,7 +137,7 @@
               <tr class="border-b border-gray-50 hover:bg-gray-50">
                 <td class="px-5 py-1.5" style="overflow-wrap:anywhere;">
                   <button type="button" data-sql='SELECT * FROM "{{ t.nome }}" LIMIT 100' onclick="preencherSql(this.dataset.sql)"
-                          class="font-mono text-blue-700 hover:underline text-left">{{ t.nome }}</button>
+                          class="font-mono text-green-700 hover:underline text-left">{{ t.nome }}</button>
                 </td>
                 <td class="px-3 py-1.5 text-right text-gray-700 whitespace-nowrap" style="font-variant-numeric:tabular-nums;">{{ t.linhas }}</td>
                 <td class="pr-5 py-1.5 text-right text-gray-400 whitespace-nowrap">{{ t.bytes|filesizeformat }}</td>

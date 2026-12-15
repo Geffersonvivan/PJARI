@@ -27,7 +27,7 @@
       </div>
       <div class="flex items-center gap-2">
         <a href="{% url 'pareceres:relatorio_mensal_pdf' pasta_id=pasta.id %}{% if sessao %}?sessao={{ sessao }}{% endif %}"
-           class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-blue-600 rounded-lg hover:bg-blue-700 transition"
+           class="pj-btn pj-btn--primary"
            style="text-decoration:none;">
           <i class="ph ph-file-pdf" style="font-size:16px;"></i>
           Baixar PDF
@@ -47,11 +47,11 @@
   {% if sessoes %}
   <div class="flex flex-wrap items-center gap-2 mb-6" id="nav-sessoes">
     <a href="{% url 'pareceres:relatorio_mensal' pasta_id=pasta.id %}"
-       class="px-3 py-1 text-xs font-medium rounded-full border transition {% if not sessao %}bg-blue-600 text-white border-blue-600{% else %}bg-white text-gray-600 border-gray-200 hover:bg-blue-50{% endif %}"
+       class="px-3 py-1 text-xs font-medium rounded-full border transition {% if not sessao %}bg-green-600 text-white border-green-600{% else %}bg-white text-gray-600 border-gray-200 hover:bg-green-50{% endif %}"
        style="text-decoration:none;">Mês inteiro</a>
     {% for s in sessoes %}
     <a href="{% url 'pareceres:relatorio_mensal' pasta_id=pasta.id %}?sessao={{ s.valor }}"
-       class="px-3 py-1 text-xs font-medium rounded-full border transition {% if sessao == s.valor %}bg-blue-600 text-white border-blue-600{% else %}bg-white text-gray-600 border-gray-200 hover:bg-blue-50{% endif %}"
+       class="px-3 py-1 text-xs font-medium rounded-full border transition {% if sessao == s.valor %}bg-green-600 text-white border-green-600{% else %}bg-white text-gray-600 border-gray-200 hover:bg-green-50{% endif %}"
        style="text-decoration:none;">{% if s.valor == "sem-data" %}{{ s.rotulo }}{% else %}Sessão {{ s.rotulo }}{% endif %}</a>
     {% endfor %}
   </div>
@@ -97,9 +97,9 @@
       <p class="sintese-view text-xs text-gray-600 leading-relaxed mt-2">{{ item.sintese }}</p>
       <!-- Síntese: modo edição (oculto) -->
       <div class="sintese-edit hidden mt-2">
-        <textarea class="sintese-input w-full border border-gray-300 rounded-lg p-2 text-xs text-gray-700 leading-relaxed focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" rows="4">{{ item.sintese }}</textarea>
+        <textarea class="sintese-input w-full border border-gray-300 rounded-lg p-2 text-xs text-gray-700 leading-relaxed focus:ring-2 focus:ring-green-600 focus:border-green-600 outline-none" rows="4">{{ item.sintese }}</textarea>
         <div class="flex items-center gap-2 mt-2">
-          <button type="button" class="btn-salvar-sintese px-3 py-1 text-xs font-medium bg-blue-700 text-white rounded-lg hover:bg-blue-800 transition">Salvar</button>
+          <button type="button" class="btn-salvar-sintese pj-btn pj-btn--primary pj-btn--sm">Salvar</button>
           <button type="button" class="btn-cancelar-sintese px-3 py-1 text-xs font-medium text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition">Cancelar</button>
         </div>
       </div>

@@ -25,7 +25,7 @@
     {% if not ja_aceitou %}
     <form method="post" action="{% url 'core:termos_aceitar' %}">
         {% csrf_token %}
-        <button type="submit" class="btn btn-primary bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-blue-700">
+        <button type="submit" class="btn btn-primary bg-green-700 text-white px-6 py-3 rounded-lg font-semibold hover:bg-green-800">
             Aceitar Termos de Uso
         </button>
     </form>

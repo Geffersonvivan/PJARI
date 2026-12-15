@@ -15,7 +15,7 @@
       theme: {
         extend: {
           colors: {
-            brand: { 50:'#eff6ff', 100:'#dbeafe', 200:'#bfdbfe', 300:'#93c5fd', 500:'#3b82f6', 600:'#2563eb', 700:'#1d4ed8', 800:'#1e40af' },
+            brand: { 50:'#f0fdf4', 100:'#dcfce7', 200:'#bbf7d0', 300:'#86efac', 500:'#22c55e', 600:'#16a34a', 700:'#15803d', 800:'#166534' },
           }
         }
       }
@@ -91,18 +91,18 @@
     .radio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .radio-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 8px; border: 2px solid #e5e7eb; border-radius: 10px; cursor: pointer; transition: all .15s; text-align: center; }
     .radio-card:hover { border-color: #93c5fd; background: #eff6ff; }
-    .radio-card.selected { border-color: #2563eb; background: #eff6ff; }
+    .radio-card.selected { border-color: var(--pj-primary); background: var(--primary-a-soft); }
     .radio-card-label { font-weight: 600; font-size: 13px; color: #374151; }
     .radio-card-sub { font-size: 11px; color: #9ca3af; }
     .radio-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #d1d5db; position: relative; }
-    .radio-card.selected .radio-dot { border-color: #2563eb; }
-    .radio-card.selected .radio-dot::after { content: ''; position: absolute; top: 3px; left: 3px; width: 6px; height: 6px; border-radius: 50%; background: #2563eb; }
+    .radio-card.selected .radio-dot { border-color: var(--pj-primary); }
+    .radio-card.selected .radio-dot::after { content: ''; position: absolute; top: 3px; left: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--pj-primary); }
 
     /* Admissibilidade – modelo relativo */
     .adm-fund { font-size: 12px; color: #4b5563; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; line-height: 1.6; display: flex; align-items: baseline; gap: 6px; }
     .adm-fund i { flex-shrink: 0; color: #6b7280; }
     .adm-fund-details { margin-bottom: 10px; }
-    .adm-fund-summary { font-size: 12px; color: #2563eb; cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 8px 12px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; list-style: none; user-select: none; }
+    .adm-fund-summary { font-size: 12px; color: var(--pj-primary); cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 8px 12px; background: var(--primary-a-soft); border: 1px solid #bbf7d0; border-radius: 8px; list-style: none; user-select: none; }
     .adm-fund-summary::-webkit-details-marker { display: none; }
     .adm-fund-summary i { flex-shrink: 0; }
     .adm-fund-details[open] .adm-fund-summary { border-radius: 8px 8px 0 0; border-bottom: none; }
@@ -161,25 +161,22 @@
     <div class="flex items-center gap-2 text-sm relative">
       {% if user.is_authenticated %}
       <!-- Fórum -->
-      <button onclick="abrirModalForum()" id="btn-forum-navbar" title="Fórum dos Julgadores"
-         class="relative flex items-center justify-center w-9 h-9 rounded-xl text-gray-500 hover:text-blue-600 hover:bg-blue-50 transition-colors">
+      <button onclick="abrirModalForum()" id="btn-forum-navbar" title="Fórum dos Julgadores" class="pj-nav__icon">
         <i class="ph ph-chats-circle text-xl"></i>
-        <span id="forum-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center px-1 forum-badge-bounce">0</span>
+        <span id="forum-badge" class="hidden pj-nav__badge forum-badge-bounce">0</span>
       </button>
       <!-- Banco de Teses -->
-      <button onclick="abrirModalTeses()" id="btn-teses-navbar" title="Banco de Teses"
-         class="flex items-center justify-center w-9 h-9 rounded-xl text-gray-500 hover:text-purple-600 hover:bg-purple-50 transition-colors">
+      <button onclick="abrirModalTeses()" id="btn-teses-navbar" title="Banco de Teses" class="pj-nav__icon">
         <i class="ph ph-books text-xl"></i>
       </button>
       <!-- Dropdown trigger -->
       <div class="relative">
-        <button id="user-menu-btn"
-            class="flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-gray-100 transition-colors focus:outline-none"
+        <button id="user-menu-btn" class="pj-nav__user"
             onclick="document.getElementById('user-dropdown').classList.toggle('hidden'); event.stopPropagation();">
-          <div id="user-avatar" class="w-7 h-7 rounded-full bg-blue-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0 overflow-hidden">
+          <div id="user-avatar" class="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0 overflow-hidden" style="background:var(--pj-primary)">
             {{ user.get_full_name|default:user.username|first|upper }}
           </div>
-          <span class="text-gray-700 font-medium hidden sm:inline">
+          <span class="hidden sm:inline">
             {{ user.get_full_name|default:user.username }}
           </span>
           <i class="ph ph-caret-down text-gray-400 text-xs"></i>
@@ -191,7 +188,7 @@
 
           <!-- User info -->
           <div class="px-4 py-3 border-b border-gray-100 flex items-center gap-3">
-            <div id="user-avatar-dropdown" class="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white text-sm font-bold flex-shrink-0 overflow-hidden">
+            <div id="user-avatar-dropdown" class="w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0 overflow-hidden" style="background:var(--pj-primary)">
               {{ user.get_full_name|default:user.username|first|upper }}
             </div>
             <div class="min-w-0">
@@ -203,13 +200,13 @@
           <!-- Plano & Créditos -->
           <div class="px-3 py-3 border-b border-gray-100 space-y-2">
             <a href="{% url 'planos' %}" style="text-decoration:none;"
-               class="flex items-center justify-between px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 transition-colors">
-              <span class="text-sm font-semibold text-indigo-700">Ver Plano</span>
-              <i class="ph ph-arrow-right text-indigo-500"></i>
+               class="flex items-center justify-between px-3 py-2 rounded-xl bg-green-50 hover:bg-green-100 transition-colors">
+              <span class="text-sm font-semibold text-green-700">Ver Plano</span>
+              <i class="ph ph-arrow-right text-green-600"></i>
             </a>
             <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-gray-50">
               <span class="text-sm text-gray-500 font-medium">Créditos</span>
-              <span class="text-sm font-bold text-blue-600">{% if user.profile.creditos_infinitos %}&infin;{% else %}{{ user.profile.credits|default:"0" }}{% endif %}</span>
+              <span class="text-sm font-bold text-green-700">{% if user.profile.creditos_infinitos %}&infin;{% else %}{{ user.profile.credits|default:"0" }}{% endif %}</span>
             </div>
           </div>
 
@@ -222,20 +219,20 @@
             </a>
             <a href="{% url 'pareceres:estatisticas' %}" style="text-decoration:none;"
                class="flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 transition-colors">
-              <i class="ph ph-chart-bar text-blue-500 text-lg"></i>
+              <i class="ph ph-chart-bar text-green-600 text-lg"></i>
               <span class="text-sm text-gray-700">Estatísticas</span>
             </a>
             {% if user.is_superuser or user.profile.can_view_global_stats %}
             <a href="{% url 'pareceres:estatisticas_gerais' %}" style="text-decoration:none;"
                class="flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 transition-colors">
-              <i class="ph ph-trend-up text-blue-500 text-lg"></i>
+              <i class="ph ph-trend-up text-green-600 text-lg"></i>
               <span class="text-sm text-gray-700">Estatística Geral</span>
             </a>
             {% endif %}
             {% if user.is_superuser %}
             <a href="{% url 'core:banco' %}" style="text-decoration:none;"
                class="flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 transition-colors">
-              <i class="ph ph-database text-blue-500 text-lg"></i>
+              <i class="ph ph-database text-green-600 text-lg"></i>
               <span class="text-sm text-gray-700">Banco de dados</span>
             </a>
             {% endif %}
@@ -245,7 +242,7 @@
           <div class="py-1 border-b border-gray-100">
             <button onclick="document.getElementById('user-dropdown').classList.add('hidden'); abrirModalTeses();"
                class="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 transition-colors text-left">
-              <i class="ph ph-books text-purple-500 text-lg"></i>
+              <i class="ph ph-books text-green-600 text-lg"></i>
               <span class="text-sm text-gray-700">Gerenciar Citações/Teses</span>
             </button>
           </div>

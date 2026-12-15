@@ -18,15 +18,13 @@
     <div class="flex items-center gap-2 text-sm">
       {% if user.is_authenticated %}
       {# Fórum: sempre acessível (reportar erros durante julgamento) #}
-      <button onclick="abrirModalForum()" title="Fórum dos Julgadores" id="btn-forum-navbar"
-         class="relative flex items-center justify-center w-9 h-9 rounded-xl text-gray-500 hover:text-blue-600 hover:bg-blue-50 transition-colors">
+      <button onclick="abrirModalForum()" title="Fórum dos Julgadores" id="btn-forum-navbar" class="pj-nav__icon">
         <i class="ph ph-chats-circle text-xl"></i>
-        <span id="forum-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center px-1 forum-badge-bounce">0</span>
+        <span id="forum-badge" class="hidden pj-nav__badge forum-badge-bounce">0</span>
       </button>
       {# Banco de Teses: só após finalizar #}
       {% if processo.fase == 'finalizado' %}
-      <button onclick="abrirModalTeses()" title="Banco de Teses"
-         class="flex items-center justify-center w-9 h-9 rounded-xl text-gray-500 hover:text-purple-600 hover:bg-purple-50 transition-colors">
+      <button onclick="abrirModalTeses()" title="Banco de Teses" class="pj-nav__icon">
         <i class="ph ph-books text-xl"></i>
       </button>
       {% else %}
@@ -35,7 +33,7 @@
       </span>
       {% endif %}
       <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl">
-        <div class="w-7 h-7 rounded-full bg-blue-600 flex items-center justify-center text-white text-xs font-bold">
+        <div class="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-bold" style="background:var(--pj-primary)">
           {{ user.get_full_name|default:user.username|first|upper }}
         </div>
         <span class="text-gray-700 font-medium hidden sm:inline text-sm">
@@ -315,7 +313,7 @@
             }
 
             zone.addEventListener('click',function(){inp.click();});
-            zone.addEventListener('dragover',function(e){e.preventDefault();zone.style.borderColor='#2563eb';zone.style.background='#eff6ff';});
+            zone.addEventListener('dragover',function(e){e.preventDefault();zone.style.borderColor='#16a34a';zone.style.background='#f0fdf4';});
             zone.addEventListener('dragleave',function(){zone.style.borderColor='';zone.style.background='';});
             zone.addEventListener('drop',function(e){e.preventDefault();zone.style.borderColor='';zone.style.background='';if(e.dataTransfer.files.length)pick(e.dataTransfer.files[0]);});
             inp.addEventListener('change',function(){if(inp.files.length)pick(inp.files[0]);});
@@ -340,11 +338,11 @@
         <div class="flex flex-col items-center justify-center py-20">
           <div class="w-full max-w-md mb-4">
             <div class="h-2 bg-gray-200 rounded-full overflow-hidden">
-              <div id="doc-progress-bar" class="h-full bg-blue-600 rounded-full transition-all duration-500" style="width:1%"></div>
+              <div id="doc-progress-bar" class="h-full bg-green-700 rounded-full transition-all duration-500" style="width:1%"></div>
             </div>
             <p id="doc-progress-pct" class="text-right text-xs text-gray-400 mt-1">1%</p>
           </div>
-          <p id="doc-progress-msg" class="text-blue-600 font-semibold text-sm uppercase tracking-wide">VERIFICANDO PRAZOS...</p>
+          <p id="doc-progress-msg" class="text-green-700 font-semibold text-sm uppercase tracking-wide">VERIFICANDO PRAZOS...</p>
         </div>
       </div>
 
@@ -550,7 +548,7 @@
 
         <!-- Tabela de datas (expandível) -->
         <details class="mb-6">
-          <summary class="flex items-center gap-2 text-sm text-blue-600 cursor-pointer font-medium">
+          <summary class="flex items-center gap-2 text-sm text-green-700 cursor-pointer font-medium">
             <i class="ph ph-table text-base"></i>
             Tabela de datas sensiveis
           </summary>
@@ -559,7 +557,7 @@
 
         <!-- Texto da admissibilidade (expandível) -->
         <details class="mb-6">
-          <summary class="flex items-center gap-2 text-sm text-blue-600 cursor-pointer font-medium">
+          <summary class="flex items-center gap-2 text-sm text-green-700 cursor-pointer font-medium">
             <i class="ph ph-file-text text-base"></i>
             Resultado da analise automatica
           </summary>
@@ -692,7 +690,7 @@
 
         <!-- Dossiê / Fontes (colapsável) -->
         <details class="mb-6" id="parecer-dossie-wrap" style="display:none;">
-          <summary class="flex items-center gap-2 text-sm text-blue-600 cursor-pointer font-medium">
+          <summary class="flex items-center gap-2 text-sm text-green-700 cursor-pointer font-medium">
             <i class="ph ph-book-open text-base"></i>
             Dossie / Fontes
           </summary>
@@ -756,7 +754,7 @@
         <div class="mb-6">
           <div class="flex items-center justify-between mb-3">
             <h3 class="text-sm font-semibold text-gray-700 flex items-center gap-2">
-              <i class="ph ph-file-text text-blue-600"></i> Parecer Completo
+              <i class="ph ph-file-text text-green-700"></i> Parecer Completo
             </h3>
             <button type="button" id="btn-toggle-editor-final" class="pj-btn pj-btn--ghost pj-btn--sm">
               <i class="ph ph-pencil-simple"></i> Editar
@@ -799,7 +797,7 @@
               {% for num, nome in meses %}
               <button type="button"
                       data-pasta-nome="{{ num|stringformat:'02d' }} - {{ nome }}"
-                      class="mes-option w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition flex items-center gap-2">
+                      class="mes-option w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-green-50 hover:text-green-700 transition flex items-center gap-2">
                 <i class="ph ph-folder text-amber-400" style="font-size:14px;"></i>
                 {{ nome }}
               </button>
@@ -808,7 +806,7 @@
           </div>
 
           <a href="{% url 'pareceres:home' %}"
-             class="inline-flex items-center gap-2 bg-blue-700 hover:bg-blue-800 text-white px-6 py-2.5 rounded-xl font-semibold text-sm transition-colors"
+             class="pj-btn pj-btn--primary"
              style="text-decoration:none;">
             Voltar aos Processos
           </a>
