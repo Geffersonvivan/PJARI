@@ -2,14 +2,57 @@
 {% block title %}P-JARI — Painel Global{% endblock %}
 
 {% block content %}
-<div class="max-w-6xl mx-auto px-4 py-8">
+<style>
+  .db-wrap { max-width: 72rem; margin: 0 auto; padding: var(--space-8) var(--space-4); }
+  .db-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-6); }
+  .db-title { font-size: 1.5rem; font-weight: 700; color: var(--ink); }
+  .db-filter { display: flex; align-items: center; gap: var(--space-2); }
+  .db-month { border: 1px solid var(--border-strong); border-radius: var(--radius-lg); padding: 6px 12px; font-size: 14px; background: var(--bg-card); color: var(--ink); }
+  .dg-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-4); margin-bottom: var(--space-6); }
+  @media (min-width: 768px) { .dg-cards { grid-template-columns: repeat(5, 1fr); } }
+  .db-stat__label { font-size: .875rem; color: var(--ink-subtle); }
+  .db-stat__value { font-size: 1.875rem; font-weight: 700; color: var(--ink); margin-top: 4px; }
+  .db-stat__value--green { color: var(--pj-primary); }
+  .db-grid2 { display: grid; grid-template-columns: 1fr; gap: var(--space-6); margin-bottom: var(--space-6); }
+  @media (min-width: 768px) { .db-grid2 { grid-template-columns: repeat(2, 1fr); } }
+  .db-h3 { font-weight: 600; color: var(--ink); margin-bottom: var(--space-4); }
+  .db-donut-row { display: flex; align-items: center; justify-content: center; gap: var(--space-8); }
+  .db-mini { font-size: 1.5rem; font-weight: 700; }
+  .db-mini--green { color: var(--success); }
+  .db-mini--red { color: var(--danger); }
+  .db-mini-label { font-size: .75rem; color: var(--ink-subtle); }
+  .db-donut { width: 8rem; height: 8rem; position: relative; }
+  .db-donut svg { width: 100%; height: 100%; }
+  .db-donut__center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  .db-donut__center span { font-size: 1.125rem; font-weight: 700; color: var(--ink); }
+  .db-card-mb { margin-bottom: var(--space-6); }
+  .db-audit > * + * { margin-top: var(--space-3); }
+  .db-audit__row { display: flex; justify-content: space-between; }
+  .db-audit__label { font-size: .875rem; color: var(--ink-subtle); }
+  .db-audit__val { font-weight: 600; color: var(--ink); }
+  .db-bars { height: 12rem; display: flex; align-items: flex-end; gap: 4px; }
+  .db-bar { flex: 1; background: var(--pj-primary); border-radius: 4px 4px 0 0; transition: background .15s; }
+  .db-bar:hover { background: var(--pj-primary-hover); }
+  .dg-tablewrap { overflow-x: auto; }
+  .dg-table { width: 100%; font-size: .875rem; border-collapse: collapse; }
+  .dg-table thead tr { text-align: left; color: var(--ink-subtle); border-bottom: 1px solid var(--border); }
+  .dg-table th { padding-bottom: var(--space-2); font-weight: 500; }
+  .dg-table td { padding: var(--space-2) 0; color: var(--ink-subtle); border-bottom: 1px solid var(--border); }
+  .dg-table td.prov { font-weight: 500; color: var(--ink); text-transform: capitalize; }
+  .dg-erros > * + * { margin-top: var(--space-2); }
+  .dg-erro { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-2); background: var(--danger-soft); border-radius: var(--radius-lg); font-size: .875rem; }
+  .dg-erro__ts { font-size: .75rem; color: #f87171; white-space: nowrap; }
+  .dg-erro__fase { color: var(--danger); }
+  .dg-erro__dados { color: var(--danger); font-size: .75rem; }
+</style>
+<div class="db-wrap">
 
   <!-- Header + Filtro -->
-  <div class="flex items-center justify-between mb-6">
-    <h1 class="text-2xl font-bold text-gray-900">Painel Global</h1>
-    <form method="get" class="flex items-center gap-2">
+  <div class="db-head">
+    <h1 class="db-title">Painel Global</h1>
+    <form method="get" class="db-filter">
       <input type="month" name="mes_ano" value="{{ mes_ano_input }}"
-             class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm"
+             class="db-month"
              onchange="let [a,m]=this.value.split('-'); this.form.querySelector('[name=ano]').value=a; this.form.querySelector('[name=mes]').value=parseInt(m); this.form.submit();">
       <input type="hidden" name="ano" value="{{ ano_selecionado }}">
       <input type="hidden" name="mes" value="{{ mes_selecionado }}">
@@ -17,97 +60,97 @@
   </div>
 
   <!-- Cards -->
-  <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
-    <div class="bg-white rounded-xl border border-gray-200 p-5">
-      <div class="text-sm text-gray-500">Total Julgados</div>
-      <div class="text-3xl font-bold text-gray-900 mt-1">{{ total_julgados }}</div>
+  <div class="dg-cards">
+    <div class="pj-card">
+      <div class="db-stat__label">Total Julgados</div>
+      <div class="db-stat__value">{{ total_julgados }}</div>
     </div>
-    <div class="bg-white rounded-xl border border-gray-200 p-5">
-      <div class="text-sm text-gray-500">Tempo Poupado</div>
-      <div class="text-3xl font-bold text-brand-600 mt-1">{{ tempo_poupado_horas }}h</div>
+    <div class="pj-card">
+      <div class="db-stat__label">Tempo Poupado</div>
+      <div class="db-stat__value db-stat__value--green">{{ tempo_poupado_horas }}h</div>
     </div>
-    <div class="bg-white rounded-xl border border-gray-200 p-5">
-      <div class="text-sm text-gray-500">Usuarios</div>
-      <div class="text-3xl font-bold text-gray-900 mt-1">{{ total_usuarios }}</div>
+    <div class="pj-card">
+      <div class="db-stat__label">Usuarios</div>
+      <div class="db-stat__value">{{ total_usuarios }}</div>
     </div>
-    <div class="bg-white rounded-xl border border-gray-200 p-5">
-      <div class="text-sm text-gray-500">Taxa Deferimento</div>
-      <div class="text-3xl font-bold text-green-600 mt-1">{{ taxa_deferimento }}%</div>
+    <div class="pj-card">
+      <div class="db-stat__label">Taxa Deferimento</div>
+      <div class="db-stat__value db-stat__value--green">{{ taxa_deferimento }}%</div>
     </div>
-    <div class="bg-white rounded-xl border border-gray-200 p-5">
-      <div class="text-sm text-gray-500">Blindagem Media</div>
-      <div class="text-3xl font-bold text-gray-900 mt-1">{{ score_medio }}%</div>
+    <div class="pj-card">
+      <div class="db-stat__label">Blindagem Media</div>
+      <div class="db-stat__value">{{ score_medio }}%</div>
     </div>
   </div>
 
-  <div class="grid md:grid-cols-2 gap-6 mb-6">
+  <div class="db-grid2">
 
     <!-- Donut -->
-    <div class="bg-white rounded-xl border border-gray-200 p-5">
-      <h3 class="font-semibold text-gray-800 mb-4">Resultado dos Pareceres</h3>
-      <div class="flex items-center justify-center gap-8">
-        <div class="text-center">
-          <div class="text-2xl font-bold text-green-600">{{ deferidos }}</div>
-          <div class="text-xs text-gray-500">Deferidos</div>
+    <div class="pj-card">
+      <h3 class="db-h3">Resultado dos Pareceres</h3>
+      <div class="db-donut-row">
+        <div style="text-align:center">
+          <div class="db-mini db-mini--green">{{ deferidos }}</div>
+          <div class="db-mini-label">Deferidos</div>
         </div>
-        <div class="w-32 h-32 relative">
-          <svg viewBox="0 0 36 36" class="w-full h-full">
+        <div class="db-donut">
+          <svg viewBox="0 0 36 36">
             <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                   fill="none" stroke="#e5e7eb" stroke-width="3"/>
             <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                   fill="none" stroke="#22c55e" stroke-width="3"
                   stroke-dasharray="{{ taxa_deferimento }}, 100"/>
           </svg>
-          <div class="absolute inset-0 flex items-center justify-center">
-            <span class="text-lg font-bold text-gray-700">{{ taxa_deferimento }}%</span>
+          <div class="db-donut__center">
+            <span>{{ taxa_deferimento }}%</span>
           </div>
         </div>
-        <div class="text-center">
-          <div class="text-2xl font-bold text-red-500">{{ indeferidos }}</div>
-          <div class="text-xs text-gray-500">Indeferidos</div>
+        <div style="text-align:center">
+          <div class="db-mini db-mini--red">{{ indeferidos }}</div>
+          <div class="db-mini-label">Indeferidos</div>
         </div>
       </div>
     </div>
 
     <!-- Auditoria -->
-    <div class="bg-white rounded-xl border border-gray-200 p-5">
-      <h3 class="font-semibold text-gray-800 mb-4">Auditoria</h3>
-      <div class="space-y-3">
-        <div class="flex justify-between">
-          <span class="text-sm text-gray-600">Taxa de Interceptacao</span>
-          <span class="font-semibold text-gray-900">{{ taxa_interceptacao }}%</span>
+    <div class="pj-card">
+      <h3 class="db-h3">Auditoria</h3>
+      <div class="db-audit">
+        <div class="db-audit__row">
+          <span class="db-audit__label">Taxa de Interceptacao</span>
+          <span class="db-audit__val">{{ taxa_interceptacao }}%</span>
         </div>
-        <div class="flex justify-between">
-          <span class="text-sm text-gray-600">Score Medio Blindagem</span>
-          <span class="font-semibold text-gray-900">{{ score_medio }}%</span>
+        <div class="db-audit__row">
+          <span class="db-audit__label">Score Medio Blindagem</span>
+          <span class="db-audit__val">{{ score_medio }}%</span>
         </div>
       </div>
     </div>
   </div>
 
   <!-- Uso de IA por Provider -->
-  <div class="bg-white rounded-xl border border-gray-200 p-5 mb-6">
-    <h3 class="font-semibold text-gray-800 mb-4">Uso de IA por Provider</h3>
-    <div class="overflow-x-auto">
-      <table class="w-full text-sm">
+  <div class="pj-card db-card-mb">
+    <h3 class="db-h3">Uso de IA por Provider</h3>
+    <div class="dg-tablewrap">
+      <table class="dg-table">
         <thead>
-          <tr class="text-left text-gray-500 border-b">
-            <th class="pb-2 font-medium">Provider</th>
-            <th class="pb-2 font-medium">Chamadas</th>
-            <th class="pb-2 font-medium">Input Tokens</th>
-            <th class="pb-2 font-medium">Output Tokens</th>
-            <th class="pb-2 font-medium">Latencia Media</th>
+          <tr>
+            <th>Provider</th>
+            <th>Chamadas</th>
+            <th>Input Tokens</th>
+            <th>Output Tokens</th>
+            <th>Latencia Media</th>
           </tr>
         </thead>
         <tbody>
           {% for provider, data in tokens_por_provider.items %}
           {% if data.count > 0 %}
-          <tr class="border-b border-gray-100">
-            <td class="py-2 font-medium text-gray-800 capitalize">{{ provider }}</td>
-            <td class="py-2 text-gray-600">{{ data.count }}</td>
-            <td class="py-2 text-gray-600">{{ data.input|floatformat:0 }}</td>
-            <td class="py-2 text-gray-600">{{ data.output|floatformat:0 }}</td>
-            <td class="py-2 text-gray-600">{{ data.avg_latency_ms }}ms</td>
+          <tr>
+            <td class="prov">{{ provider }}</td>
+            <td>{{ data.count }}</td>
+            <td>{{ data.input|floatformat:0 }}</td>
+            <td>{{ data.output|floatformat:0 }}</td>
+            <td>{{ data.avg_latency_ms }}ms</td>
           </tr>
           {% endif %}
           {% endfor %}
@@ -117,11 +160,11 @@
   </div>
 
   <!-- Timeline -->
-  <div class="bg-white rounded-xl border border-gray-200 p-5 mb-6">
-    <h3 class="font-semibold text-gray-800 mb-4">Pareceres por Dia</h3>
-    <div class="h-48 flex items-end gap-1">
+  <div class="pj-card db-card-mb">
+    <h3 class="db-h3">Pareceres por Dia</h3>
+    <div class="db-bars">
       {% for total in grafico_totais_list %}
-      <div class="flex-1 bg-brand-500 rounded-t transition-all hover:bg-brand-600"
+      <div class="db-bar"
            style="height: {{ total|default:0 }}%; min-height: {% if total %}4px{% else %}1px{% endif %};"
            title="{{ total }} pareceres"></div>
       {% endfor %}
@@ -130,14 +173,14 @@
 
   <!-- Erros recentes -->
   {% if ultimos_erros %}
-  <div class="bg-white rounded-xl border border-gray-200 p-5">
-    <h3 class="font-semibold text-gray-800 mb-4">Erros Recentes</h3>
-    <div class="space-y-2 text-sm">
+  <div class="pj-card">
+    <h3 class="db-h3">Erros Recentes</h3>
+    <div class="dg-erros">
       {% for erro in ultimos_erros %}
-      <div class="flex items-start gap-3 p-2 bg-red-50 rounded-lg">
-        <span class="text-xs text-red-400 whitespace-nowrap">{{ erro.timestamp|date:"d/m H:i" }}</span>
-        <span class="text-red-700">{{ erro.fase }}</span>
-        <span class="text-red-600 text-xs">{{ erro.dados }}</span>
+      <div class="dg-erro">
+        <span class="dg-erro__ts">{{ erro.timestamp|date:"d/m H:i" }}</span>
+        <span class="dg-erro__fase">{{ erro.fase }}</span>
+        <span class="dg-erro__dados">{{ erro.dados }}</span>
       </div>
       {% endfor %}
     </div>
