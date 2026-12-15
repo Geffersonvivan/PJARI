@@ -295,6 +295,95 @@
   </span>
 </a>
 
+{% if user.is_authenticated %}
+<!-- ══ AJUDA DA TELA (camada explicativa global) ══ -->
+<button type="button" onclick="(typeof abrirAjudaTela==='function'?abrirAjudaTela:abrirAjudaGlobal)()" title="O que é esta tela?"
+        aria-label="Ajuda da tela"
+        class="fixed right-6 z-50 flex items-center justify-center w-12 h-12 bg-white text-green-700 border border-green-200 rounded-full shadow-[0_4px_18px_rgba(22,163,74,0.18)] hover:bg-green-50 hover:scale-110 transition-all duration-300"
+        style="bottom:6rem;">
+  <i class="ph-bold ph-question text-2xl"></i>
+</button>
+
+<div id="modal-ajuda-global" style="display:none;position:fixed;inset:0;z-index:60;align-items:center;justify-content:center;padding:1rem;">
+  <div style="position:absolute;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(2px);" onclick="fecharAjudaGlobal()"></div>
+  <div class="bg-white rounded-2xl shadow-xl border border-gray-100" style="position:relative;max-width:540px;width:100%;max-height:85vh;overflow-y:auto;" onclick="event.stopPropagation();">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100 sticky top-0 bg-white" style="border-radius:16px 16px 0 0;">
+      <div class="flex items-center gap-2">
+        <i class="ph ph-info text-green-600 text-xl"></i>
+        <h3 class="font-bold text-gray-800">O que é esta tela?</h3>
+      </div>
+      <button type="button" onclick="fecharAjudaGlobal()" class="p-1 text-gray-400 hover:text-gray-600"><i class="ph ph-x text-lg"></i></button>
+    </div>
+    <div class="px-6 py-5 text-sm text-gray-700 leading-relaxed">
+
+      <div data-help-key="home" style="display:none;">
+        <h4 class="font-bold text-gray-900 mb-1">Início (seus processos)</h4>
+        <p class="mb-3">Esta é a tela inicial. Seus recursos ficam organizados em <strong>12 pastas mensais</strong>. Clique em uma pasta para ver seus processos (com o resultado: deferido/indeferido) ou gerar o relatório do mês.</p>
+        <p class="text-gray-500 text-xs"><strong>Ações:</strong> "Iniciar" cria um novo recurso (consome 1 crédito) e abre o <strong>wizard de 6 passos</strong>. Dentro de cada processo, há um "?" explicando o passo atual.</p>
+      </div>
+
+      <div data-help-key="estatisticas" style="display:none;">
+        <h4 class="font-bold text-gray-900 mb-1">Estatísticas (pessoais)</h4>
+        <p class="mb-3">Seu painel individual: total de processos julgados, tempo poupado estimado, deferidos/indeferidos e taxas, blindagem média e as infrações mais comuns.</p>
+        <p class="text-gray-500 text-xs">Mostra apenas os <strong>seus</strong> processos.</p>
+      </div>
+
+      <div data-help-key="estatisticas_gerais" style="display:none;">
+        <h4 class="font-bold text-gray-900 mb-1">Estatística geral (global)</h4>
+        <p class="mb-3">Painel de <strong>todos</strong> os processos: custos de IA por provedor (tokens/latência), blindagem média, taxa de interceptação e últimos erros.</p>
+        <p class="text-gray-500 text-xs"><strong>Acesso restrito:</strong> só administradores ou quem tem a permissão "Ver Painel Global".</p>
+      </div>
+
+      <div data-help-key="relatorio_mensal" style="display:none;">
+        <h4 class="font-bold text-gray-900 mb-1">Relatório mensal</h4>
+        <p class="mb-3">Consolida os processos <strong>finalizados</strong> de uma pasta do mês: um item por processo, com a síntese do julgamento e os totais de deferidos / indeferidos / não conhecidos.</p>
+        <p class="text-gray-500 text-xs"><strong>Ações:</strong> a síntese de cada item pode ser editada; há uma versão em PDF para download.</p>
+      </div>
+
+      <div data-help-key="planos" style="display:none;">
+        <h4 class="font-bold text-gray-900 mb-1">Planos e créditos</h4>
+        <p class="mb-3">Cada processo finalizado consome <strong>1 crédito</strong>. O plano <strong>Basic</strong> é avulso (5 créditos) e o <strong>Pro</strong> é assinatura mensal (30 créditos).</p>
+        <p class="text-gray-500 text-xs">O pagamento é processado pela Stripe.</p>
+      </div>
+
+      <div data-help-key="termos_visualizar" style="display:none;">
+        <h4 class="font-bold text-gray-900 mb-1">Termos e privacidade</h4>
+        <p class="mb-3">Termos de uso e política de privacidade do sistema.</p>
+        <p class="text-gray-500 text-xs">O <strong>aceite da versão vigente é obrigatório</strong> para usar o P-JARI.</p>
+      </div>
+
+      <div data-help-key="_default" style="display:none;">
+        <h4 class="font-bold text-gray-900 mb-1">Ajuda do P-JARI</h4>
+        <p class="mb-3">Use o menu do seu avatar (canto superior direito) para <strong>Estatísticas</strong>, <strong>Planos</strong> e <strong>Termos</strong>.</p>
+        <p class="text-gray-500 text-xs">Dentro de um processo, cada passo do wizard tem seu próprio "?" explicando a tela.</p>
+      </div>
+
+    </div>
+    <div class="px-6 py-3 border-t border-gray-100 text-xs text-gray-400">
+      Referência completa das telas e regras: <code>docs/telas.md</code>
+    </div>
+  </div>
+</div>
+
+<script>
+  window.PJARI_HELP_KEY = "{{ request.resolver_match.url_name|default:'' }}";
+  function abrirAjudaGlobal(){
+    var modal = document.getElementById('modal-ajuda-global');
+    if (!modal) return;
+    var key = window.PJARI_HELP_KEY || '';
+    var alvo = modal.querySelector('[data-help-key="' + key + '"]') || modal.querySelector('[data-help-key="_default"]');
+    modal.querySelectorAll('[data-help-key]').forEach(function(d){ d.style.display = 'none'; });
+    if (alvo) alvo.style.display = 'block';
+    modal.style.display = 'flex';
+  }
+  function fecharAjudaGlobal(){
+    var modal = document.getElementById('modal-ajuda-global');
+    if (modal) modal.style.display = 'none';
+  }
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') fecharAjudaGlobal(); });
+</script>
+{% endif %}
+
 <!-- Close dropdown on outside click -->
 <script>
 document.addEventListener('click', function(e) {

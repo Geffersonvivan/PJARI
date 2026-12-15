@@ -80,7 +80,13 @@
   <!-- ── PROGRESS CARD ──────────────────────── -->
   <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 mb-6">
     <div class="flex items-center justify-between mb-3">
-      <p class="text-sm font-semibold text-gray-700">Passo {{ passo_atual }} de 6</p>
+      <div class="flex items-center gap-2">
+        <p class="text-sm font-semibold text-gray-700">Passo {{ passo_atual }} de 6</p>
+        <button type="button" onclick="abrirAjudaTela()" title="O que é esta tela?" id="btn-ajuda-tela"
+                class="flex items-center justify-center w-5 h-5 rounded-full text-green-700 bg-green-50 hover:bg-green-100 transition-colors" style="font-size:12px;line-height:1;">
+          <i class="ph ph-question"></i>
+        </button>
+      </div>
       <p class="text-xs text-gray-400" id="fase-label">{{ processo.recorrente|default:"Novo processo" }}</p>
     </div>
     <div class="flex items-center gap-1 mb-1" id="stepper-bars">
@@ -92,6 +98,62 @@
       </div>
       {% endfor %}
       {% endwith %}
+    </div>
+  </div>
+
+  <!-- ── MODAL DE AJUDA DA TELA (Fase 2 — camada explicativa) ──── -->
+  <div id="modal-ajuda-tela" style="display:none;position:fixed;inset:0;z-index:60;align-items:center;justify-content:center;padding:1rem;">
+    <div style="position:absolute;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(2px);" onclick="fecharAjudaTela()"></div>
+    <div class="bg-white rounded-2xl shadow-xl border border-gray-100" style="position:relative;max-width:540px;width:100%;max-height:85vh;overflow-y:auto;" onclick="event.stopPropagation();">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100 sticky top-0 bg-white" style="border-radius:16px 16px 0 0;">
+        <div class="flex items-center gap-2">
+          <i class="ph ph-info text-green-600 text-xl"></i>
+          <h3 class="font-bold text-gray-800">O que é esta tela?</h3>
+        </div>
+        <button type="button" onclick="fecharAjudaTela()" class="p-1 text-gray-400 hover:text-gray-600"><i class="ph ph-x text-lg"></i></button>
+      </div>
+      <div class="px-6 py-5 text-sm text-gray-700 leading-relaxed">
+
+        <div data-ajuda-passo="1" style="display:none;">
+          <h4 class="font-bold text-gray-900 mb-1">Passo 1 — Documentos</h4>
+          <p class="mb-3">Anexe o <strong>PDF consolidado</strong> do processo. Ao enviar, o sistema inicia a extração automática dos dados (IA).</p>
+          <p class="text-gray-500 text-xs"><strong>Regras:</strong> só arquivos <code>.pdf</code>. O envio dispara a extração e avança para o passo 2.</p>
+        </div>
+
+        <div data-ajuda-passo="2" style="display:none;">
+          <h4 class="font-bold text-gray-900 mb-1">Passo 2 — Dados extraídos</h4>
+          <p class="mb-3">Confira o que a IA leu (recorrente, datas de infração/NA/NP/instauração, tipo de penalidade) usando as <strong>badges de confiança</strong> e o PDF ao lado. Corrija o que estiver errado e informe a <strong>data da sessão</strong>.</p>
+          <p class="text-gray-500 text-xs"><strong>Regras:</strong> divergências entre suas correções e o que a IA leu precisam ser resolvidas antes de avançar; a validação pode pedir ajustes. Os cálculos jurídicos só rodam depois daqui.</p>
+        </div>
+
+        <div data-ajuda-passo="3" style="display:none;">
+          <h4 class="font-bold text-gray-900 mb-1">Passo 3 — Admissibilidade</h4>
+          <p class="mb-3">Revise os cálculos de <strong>tempestividade, prescrição e decadência</strong> — feitos em Python, nunca pela IA — e decida cada critério. <strong>Sua decisão como julgador prevalece</strong> sobre o cálculo automático.</p>
+          <p class="text-gray-500 text-xs"><strong>Rotas:</strong> A (intempestivo), B (prescrição) e C (decadência) vão direto ao parecer; D (mérito) segue para as teses. Decadência em faixa temporal protegida é bloqueante e não pode ser contornada.</p>
+        </div>
+
+        <div data-ajuda-passo="4" style="display:none;">
+          <h4 class="font-bold text-gray-900 mb-1">Passo 4 — Tese</h4>
+          <p class="mb-3">Aparece apenas na rota D (mérito). <strong>Acolha ou rejeite cada tese</strong> identificada no recurso.</p>
+          <p class="text-gray-500 text-xs"><strong>Regras:</strong> "Nenhuma tese identificada" tende ao indeferimento. Confirmar dispara a geração do parecer.</p>
+        </div>
+
+        <div data-ajuda-passo="5" style="display:none;">
+          <h4 class="font-bold text-gray-900 mb-1">Passo 5 — Parecer</h4>
+          <p class="mb-3">Leia o parecer gerado pela IA, com o <strong>resultado</strong> (deferido/indeferido) e as fontes. Você pode <strong>editar o texto</strong> no editor inline antes de seguir.</p>
+          <p class="text-gray-500 text-xs"><strong>Regras:</strong> a seção de prescrição/decadência é determinística (gerada em Python) e não deve ser recalculada pela IA.</p>
+        </div>
+
+        <div data-ajuda-passo="6" style="display:none;">
+          <h4 class="font-bold text-gray-900 mb-1">Passo 6 — Auditoria / Finalizar</h4>
+          <p class="mb-3">Confira o <strong>selo de blindagem</strong> e o checklist de auditoria, baixe o <strong>PDF</strong> e salve o processo numa pasta mensal.</p>
+          <p class="text-gray-500 text-xs"><strong>Regras:</strong> finalizar <strong>consome 1 crédito</strong> (salvo créditos infinitos). Itens bloqueantes da auditoria impedem a finalização.</p>
+        </div>
+
+      </div>
+      <div class="px-6 py-3 border-t border-gray-100 text-xs text-gray-400">
+        Referência completa das telas e regras: <code>docs/telas.md</code>
+      </div>
     </div>
   </div>
 
@@ -950,5 +1012,25 @@
 
   // Sidebar já é controlada no template (display:none para passos != 2)
 })();
+</script>
+<script>
+// ── Ajuda da tela (Fase 2 — camada explicativa) ──
+function abrirAjudaTela(){
+  var root = document.getElementById('wizard-root');
+  var passo = root ? root.getAttribute('data-passo') : '1';
+  var modal = document.getElementById('modal-ajuda-tela');
+  if (!modal) return;
+  modal.querySelectorAll('[data-ajuda-passo]').forEach(function(d){
+    d.style.display = (d.getAttribute('data-ajuda-passo') === String(passo)) ? 'block' : 'none';
+  });
+  modal.style.display = 'flex';
+}
+function fecharAjudaTela(){
+  var modal = document.getElementById('modal-ajuda-tela');
+  if (modal) modal.style.display = 'none';
+}
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Escape') fecharAjudaTela();
+});
 </script>
 {% endblock %}
