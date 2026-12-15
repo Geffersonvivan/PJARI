@@ -2,56 +2,100 @@
 {% block title %}P-JARI — Banco de dados{% endblock %}
 
 {% block content %}
-<div class="max-w-6xl mx-auto px-4 py-8">
+<style>
+  .bk-wrap { max-width: 72rem; margin: 0 auto; padding: var(--space-8) var(--space-4); }
+  .bk-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
+  .bk-title { font-size: 1.5rem; font-weight: 700; color: var(--ink); }
+  .bk-sub { font-size: .875rem; color: var(--ink-subtle); margin-bottom: var(--space-6); }
+  .bk-card { margin-bottom: var(--space-6); }
+  .bk-export-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); }
+  .bk-h2 { font-weight: 700; color: var(--ink); }
+  .bk-muted { font-size: .875rem; color: var(--ink-subtle); margin-top: 4px; }
+  .bk-fine { font-size: .75rem; color: #9ca3af; margin-top: 4px; }
+  .bk-code { font-size: .75rem; background: #f3f4f6; padding: 2px 6px; border-radius: 6px; }
+  .bk-btn-dark { background: #111827; color: #fff; }
+  .bk-btn-dark:hover { background: #374151; }
+  .bk-grid { display: grid; grid-template-columns: 1fr; gap: var(--space-6); }
+  @media (min-width: 1024px) { .bk-grid { grid-template-columns: 2fr 1fr; } }
+  .bk-col-main { min-width: 0; }
+  .bk-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
+  .bk-chip { font-size: .75rem; padding: 6px 10px; border-radius: var(--radius-lg); border: 1px solid var(--border); color: var(--ink); background: var(--bg-card); cursor: pointer; }
+  .bk-chip:hover { background: var(--bg-muted); }
+  .bk-sql { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .bk-sql:focus { outline: none; border-color: var(--pj-primary); box-shadow: 0 0 0 2px var(--pj-primary-soft); }
+  .bk-form-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-3); }
+  .bk-erro { margin-top: var(--space-4); background: var(--danger-soft); border: 1px solid #fecaca; border-radius: var(--radius-xl); padding: var(--space-4); }
+  .bk-erro__t { font-size: .875rem; font-weight: 600; color: #991b1b; margin-bottom: 4px; }
+  .bk-erro__pre { font-size: .75rem; color: var(--danger); white-space: pre-wrap; }
+  .bk-panel { margin-top: var(--space-4); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+  .bk-panel--flush { margin-top: 0; }
+  .bk-panel__head { padding: var(--space-3) var(--space-5); border-bottom: 1px solid var(--border); font-size: .875rem; color: var(--ink-subtle); }
+  .bk-panel__head strong { color: var(--ink); }
+  .bk-warn { color: var(--warning); }
+  .bk-scroll { max-height: 70vh; overflow: auto; }
+  .bk-table { width: 100%; min-width: 100%; font-size: .75rem; border-collapse: collapse; }
+  .bk-table thead { background: var(--bg-muted); position: sticky; top: 0; }
+  .bk-table th { text-align: left; font-weight: 600; color: var(--ink); padding: var(--space-2) var(--space-3); white-space: nowrap; border-bottom: 1px solid var(--border); }
+  .bk-table td { padding: 6px var(--space-3); border-bottom: 1px solid var(--border); vertical-align: top; }
+  .bk-table tbody tr:hover { background: var(--bg-muted); }
+  .bk-table .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); }
+  .bk-null { color: #9ca3af; }
+  .bk-tname { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--success); background: none; border: 0; cursor: pointer; text-align: left; padding: 0; }
+  .bk-tname:hover { text-decoration: underline; }
+  .bk-num { text-align: right; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .bk-bytes { text-align: right; color: #9ca3af; white-space: nowrap; }
+  .bk-empty-row { padding: var(--space-4) var(--space-3); color: var(--ink-subtle); }
+  .bk-indisp { font-size: .875rem; color: var(--ink); }
+</style>
+<div class="bk-wrap">
 
-  <div class="flex items-center justify-between mb-2">
-    <h1 class="text-2xl font-bold text-gray-900">Banco de dados</h1>
-    <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">Só administradores</span>
+  <div class="bk-head">
+    <h1 class="bk-title">Banco de dados</h1>
+    <span class="pj-badge pj-badge--warning">Só administradores</span>
   </div>
-  <p class="text-sm text-gray-500 mb-6">
+  <p class="bk-sub">
     Consultas rodam em modo somente leitura e não alteram nada. Cada consulta e cada exportação ficam registradas no log, com o seu usuário.
   </p>
 
   {% if indisponivel %}
-  <div class="bg-white rounded-xl border border-gray-200 p-6 text-sm text-gray-700">{{ indisponivel }}</div>
+  <div class="pj-card bk-indisp">{{ indisponivel }}</div>
   {% else %}
 
   <!-- Exportação -->
-  <div class="bg-white rounded-xl border border-gray-200 p-5 mb-6">
-    <div class="flex flex-wrap items-center justify-between gap-4">
+  <div class="pj-card bk-card">
+    <div class="bk-export-row">
       <div>
-        <h2 class="font-bold text-gray-900">Exportar o banco inteiro</h2>
-        <p class="text-sm text-gray-500 mt-1">
+        <h2 class="bk-h2">Exportar o banco inteiro</h2>
+        <p class="bk-muted">
           Baixa um arquivo .zip com os dados de {{ tabelas|length }} tabelas
           ({{ total_linhas }} linhas, {{ total_bytes|filesizeformat }} em disco).
-          Para carregar em outra máquina: <code class="text-xs bg-gray-100 px-1.5 py-0.5 rounded">python manage.py importar_banco arquivo.zip</code>
+          Para carregar em outra máquina: <code class="bk-code">python manage.py importar_banco arquivo.zip</code>
         </p>
-        <p class="text-xs text-gray-400 mt-1">
+        <p class="bk-fine">
           O arquivo contém dados pessoais dos processos. As sessões de login não são exportadas. Os PDFs enviados não fazem parte do banco.
         </p>
       </div>
       <form method="post" action="{% url 'core:banco_exportar' %}"
             onsubmit="return confirm('Baixar a exportação completa do banco? O arquivo contém dados pessoais.');">
         {% csrf_token %}
-        <button type="submit"
-                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-gray-900 text-white text-sm font-semibold hover:bg-gray-700 transition-colors">
+        <button type="submit" class="pj-btn bk-btn-dark">
           <i class="ph ph-download-simple text-lg"></i> Baixar exportação
         </button>
       </form>
     </div>
   </div>
 
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <div class="bk-grid">
 
     <!-- Consulta -->
-    <div class="lg:col-span-2 min-w-0">
-      <div class="bg-white rounded-xl border border-gray-200 p-5">
-        <h2 class="font-bold text-gray-900 mb-3">Consulta</h2>
+    <div class="bk-col-main">
+      <div class="pj-card">
+        <h2 class="bk-h2" style="margin-bottom:var(--space-3)">Consulta</h2>
 
-        <div class="flex flex-wrap gap-2 mb-3">
+        <div class="bk-chips">
           {% for c in consultas_prontas %}
           <button type="button" data-sql="{{ c.sql }}" onclick="preencherSql(this.dataset.sql)"
-                  class="text-xs px-2.5 py-1.5 rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50">
+                  class="bk-chip">
             {{ c.titulo }}
           </button>
           {% endfor %}
@@ -62,17 +106,17 @@
           <label for="sql" class="sr-only">Consulta SQL</label>
           <textarea id="sql" name="sql" rows="7" spellcheck="false"
                     placeholder="SELECT ... FROM ..."
-                    class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono text-gray-900 focus:outline-none focus:ring-2 focus:ring-green-600">{{ sql }}</textarea>
-          <div class="flex flex-wrap items-center gap-3 mt-3">
+                    class="pj-input bk-sql">{{ sql }}</textarea>
+          <div class="bk-form-row">
             <button type="submit" name="formato" value="tela"
                     class="pj-btn pj-btn--primary">
               <i class="ph ph-play text-lg"></i> Executar
             </button>
             <button type="submit" name="formato" value="csv"
-                    class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-300 text-gray-700 text-sm font-semibold hover:bg-gray-50 transition-colors">
+                    class="pj-btn pj-btn--secondary">
               <i class="ph ph-file-csv text-lg"></i> Baixar CSV
             </button>
-            <span class="text-xs text-gray-400">
+            <span class="bk-fine">
               Uma instrução de leitura por vez. Na tela: até {{ limite_tela }} linhas. Em CSV: até {{ limite_csv }}. Tempo máximo: {{ timeout_s }} s.
             </span>
           </div>
@@ -80,40 +124,40 @@
       </div>
 
       {% if erro %}
-      <div class="mt-4 bg-red-50 border border-red-200 rounded-xl p-4">
-        <div class="text-sm font-semibold text-red-800 mb-1">A consulta não rodou</div>
-        <pre class="text-xs text-red-700 whitespace-pre-wrap">{{ erro }}</pre>
+      <div class="bk-erro">
+        <div class="bk-erro__t">A consulta não rodou</div>
+        <pre class="bk-erro__pre">{{ erro }}</pre>
       </div>
       {% endif %}
 
       {% if resultado %}
-      <div class="mt-4 bg-white rounded-xl border border-gray-200">
-        <div class="px-5 py-3 border-b border-gray-100 text-sm text-gray-600">
-          <strong class="text-gray-900">{{ resultado.linhas|length }}</strong> linha{{ resultado.linhas|length|pluralize }}
+      <div class="bk-panel">
+        <div class="bk-panel__head">
+          <strong>{{ resultado.linhas|length }}</strong> linha{{ resultado.linhas|length|pluralize }}
           em {{ duracao_ms }} ms
           {% if resultado.cortado %}
-          <span class="text-amber-700">— mostrando só as primeiras {{ limite_tela }}; use "Baixar CSV" para ver mais.</span>
+          <span class="bk-warn">— mostrando só as primeiras {{ limite_tela }}; use "Baixar CSV" para ver mais.</span>
           {% endif %}
         </div>
         {% if resultado.colunas %}
-        <div class="overflow-x-auto" style="max-height:70vh;overflow-y:auto;">
-          <table class="min-w-full text-xs">
-            <thead class="bg-gray-50 sticky top-0">
+        <div class="bk-scroll">
+          <table class="bk-table">
+            <thead>
               <tr>
                 {% for col in resultado.colunas %}
-                <th class="text-left font-semibold text-gray-700 px-3 py-2 whitespace-nowrap border-b border-gray-200">{{ col }}</th>
+                <th>{{ col }}</th>
                 {% endfor %}
               </tr>
             </thead>
             <tbody>
               {% for linha in resultado.linhas %}
-              <tr class="border-b border-gray-100 hover:bg-gray-50 align-top">
+              <tr>
                 {% for valor in linha %}
-                <td class="px-3 py-1.5 font-mono text-gray-800" style="max-width:28rem;overflow-wrap:anywhere;">{% if valor is None %}<span class="text-gray-400">NULL</span>{% else %}<span title="{{ valor|truncatechars:2000 }}">{{ valor|truncatechars:300 }}</span>{% endif %}</td>
+                <td class="mono" style="max-width:28rem;overflow-wrap:anywhere;">{% if valor is None %}<span class="bk-null">NULL</span>{% else %}<span title="{{ valor|truncatechars:2000 }}">{{ valor|truncatechars:300 }}</span>{% endif %}</td>
                 {% endfor %}
               </tr>
               {% empty %}
-              <tr><td class="px-3 py-4 text-gray-500" colspan="{{ resultado.colunas|length }}">Nenhuma linha.</td></tr>
+              <tr><td class="bk-empty-row" colspan="{{ resultado.colunas|length }}">Nenhuma linha.</td></tr>
               {% endfor %}
             </tbody>
           </table>
@@ -124,23 +168,23 @@
     </div>
 
     <!-- Tabelas -->
-    <div class="min-w-0">
-      <div class="bg-white rounded-xl border border-gray-200">
-        <div class="px-5 py-3 border-b border-gray-100">
-          <h2 class="font-bold text-gray-900">Tabelas</h2>
-          <p class="text-xs text-gray-400">Clique para montar a consulta.</p>
+    <div style="min-width:0">
+      <div class="bk-panel bk-panel--flush">
+        <div class="bk-panel__head">
+          <h2 class="bk-h2">Tabelas</h2>
+          <p class="bk-fine">Clique para montar a consulta.</p>
         </div>
-        <div style="max-height:70vh;overflow-y:auto;">
-          <table class="w-full text-xs">
+        <div class="bk-scroll">
+          <table class="bk-table">
             <tbody>
               {% for t in tabelas %}
-              <tr class="border-b border-gray-50 hover:bg-gray-50">
-                <td class="px-5 py-1.5" style="overflow-wrap:anywhere;">
+              <tr>
+                <td style="overflow-wrap:anywhere;">
                   <button type="button" data-sql='SELECT * FROM "{{ t.nome }}" LIMIT 100' onclick="preencherSql(this.dataset.sql)"
-                          class="font-mono text-green-700 hover:underline text-left">{{ t.nome }}</button>
+                          class="bk-tname">{{ t.nome }}</button>
                 </td>
-                <td class="px-3 py-1.5 text-right text-gray-700 whitespace-nowrap" style="font-variant-numeric:tabular-nums;">{{ t.linhas }}</td>
-                <td class="pr-5 py-1.5 text-right text-gray-400 whitespace-nowrap">{{ t.bytes|filesizeformat }}</td>
+                <td class="bk-num">{{ t.linhas }}</td>
+                <td class="bk-bytes">{{ t.bytes|filesizeformat }}</td>
               </tr>
               {% endfor %}
             </tbody>
