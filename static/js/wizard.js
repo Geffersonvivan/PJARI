@@ -166,22 +166,35 @@
   }
 
   function updateStepper(n) {
-    const segs = document.querySelectorAll("#stepper-bars .progress-seg");
-    const labels = document.querySelectorAll("#stepper-bars .progress-label");
-    segs.forEach((seg, i) => {
-      seg.classList.remove("done", "current");
-      if (i + 1 < n) seg.classList.add("done");
-      else if (i + 1 === n) seg.classList.add("current");
+    const CHECK = '<svg class="pj-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+    const cells = document.querySelectorAll("#stepper-bars .pj-st-cell");
+    cells.forEach((cell, i) => {
+      const step = i + 1;
+      const seg = cell.querySelector(".pj-st-seg");
+      const node = cell.querySelector(".pj-st-node");
+      const ttl = cell.querySelector(".pj-st-ttl");
+      const dsc = cell.querySelector(".pj-st-dsc");
+      cell.classList.toggle("cur", step === n);
+      if (seg) seg.classList.toggle("done", step <= n && n > 1);
+      if (node) {
+        node.classList.remove("done", "cur");
+        if (step < n) {
+          node.classList.add("done");
+          node.innerHTML = CHECK;
+        } else {
+          if (step === n) node.classList.add("cur");
+          node.textContent = String(step);
+        }
+      }
+      if (ttl) {
+        ttl.classList.remove("done", "cur");
+        if (step < n) ttl.classList.add("done");
+        else if (step === n) ttl.classList.add("cur");
+      }
+      if (dsc) dsc.classList.toggle("cur", step === n);
     });
-    labels.forEach((lbl, i) => {
-      lbl.classList.remove("active", "done");
-      if (i + 1 === n) lbl.classList.add("active");
-      else if (i + 1 < n) lbl.classList.add("done");
-    });
-    const info = document.getElementById("fase-label");
-    if (info) info.textContent = "Passo " + n + " de 6";
-    const stepInfo = document.querySelector(".text-sm.font-semibold.text-gray-700");
-    if (stepInfo) stepInfo.textContent = "Passo " + n + " de 6";
+    const passoEl = document.getElementById("st-passo");
+    if (passoEl) passoEl.textContent = "Passo " + n + " de 6";
   }
 
   function showLoading(id) {

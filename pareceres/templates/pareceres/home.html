@@ -73,37 +73,23 @@
 {% block content %}
 <div class="w-full py-5 flex-1 flex flex-col" style="padding-left:50px;padding-right:50px;">
 
-  <!-- ── PROGRESS CARD ──────────────────────── -->
-  <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 mb-6">
-    <div class="flex items-center justify-between mb-3">
-      <p class="text-sm font-semibold text-gray-700">Passo 1 de 6</p>
-      <p class="text-xs text-gray-400">Identificação</p>
+  <!-- ── PROGRESS CARD (Stepper pj-*) ──────────────────────── -->
+  <div class="pj-card" style="padding:var(--space-5);margin-bottom:var(--space-6)">
+    <div class="pj-st-head">
+      <b>Passo 1 de 6</b>
+      <s>Identificação</s>
     </div>
-    <div class="flex items-center gap-1 mb-1">
-      <div class="flex-1 flex flex-col items-center gap-1">
-        <div class="w-full h-1.5 rounded-full progress-seg current"></div>
-        <span class="progress-label active">Identificação</span>
+    <div class="st">
+      {% with passo_atual=1 items="Identificação|Recorrente e auto,Documentos|Anexos do processo,Admissibilidade|Requisitos de admissão,Tese|Análise do mérito,Parecer|Voto e fundamentação,Finalizar|Revisar e salvar" %}
+      {% for item in items|split:"," %}{% with parts=item|split:"|" %}
+      <div class="pj-st-cell {% if forloop.counter == passo_atual %}cur{% endif %}">
+        <span class="pj-st-seg {% if forloop.counter <= passo_atual and passo_atual > 1 %}done{% endif %}"></span>
+        <span class="pj-st-node {% if forloop.counter < passo_atual %}done{% elif forloop.counter == passo_atual %}cur{% endif %}">{% if forloop.counter < passo_atual %}<svg class="pj-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>{% else %}{{ forloop.counter }}{% endif %}</span>
+        <span class="pj-st-ttl {% if forloop.counter < passo_atual %}done{% elif forloop.counter == passo_atual %}cur{% endif %}">{{ parts.0 }}</span>
+        <span class="pj-st-dsc {% if forloop.counter == passo_atual %}cur{% endif %}">{{ parts.1 }}</span>
       </div>
-      <div class="flex-1 flex flex-col items-center gap-1">
-        <div class="w-full h-1.5 rounded-full progress-seg"></div>
-        <span class="progress-label">Documentos</span>
-      </div>
-      <div class="flex-1 flex flex-col items-center gap-1">
-        <div class="w-full h-1.5 rounded-full progress-seg"></div>
-        <span class="progress-label">Admissibilidade</span>
-      </div>
-      <div class="flex-1 flex flex-col items-center gap-1">
-        <div class="w-full h-1.5 rounded-full progress-seg"></div>
-        <span class="progress-label">Tese</span>
-      </div>
-      <div class="flex-1 flex flex-col items-center gap-1">
-        <div class="w-full h-1.5 rounded-full progress-seg"></div>
-        <span class="progress-label">Parecer</span>
-      </div>
-      <div class="flex-1 flex flex-col items-center gap-1">
-        <div class="w-full h-1.5 rounded-full progress-seg"></div>
-        <span class="progress-label">Finalizar</span>
-      </div>
+      {% endwith %}{% endfor %}
+      {% endwith %}
     </div>
   </div>
 
@@ -121,9 +107,7 @@
           Junta Administrativa de Recursos de Infrações (JARI) de Santa Catarina.
         </p>
         <div class="mt-6">
-          <a href="{% url 'pareceres:processo_novo' %}"
-             class="inline-flex items-center gap-2 px-8 py-2.5 bg-blue-700 text-white text-sm font-semibold rounded-xl hover:bg-blue-800 transition active:scale-[.98]"
-             style="text-decoration:none;">
+          <a href="{% url 'pareceres:processo_novo' %}" class="pj-btn pj-btn--primary pj-btn--lg">
             Iniciar →
           </a>
         </div>

@@ -77,26 +77,28 @@
      data-url-pastas-listar="{% url 'pareceres:api_pastas_listar' %}"
      data-url-processo-mover="{% url 'pareceres:api_processo_mover' pk=processo.pk %}">
 
-  <!-- ── PROGRESS CARD ──────────────────────── -->
-  <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 mb-6">
-    <div class="flex items-center justify-between mb-3">
-      <div class="flex items-center gap-2">
-        <p class="text-sm font-semibold text-gray-700">Passo {{ passo_atual }} de 6</p>
+  <!-- ── PROGRESS CARD (Stepper pj-*) ──────────────────────── -->
+  <div class="pj-card" style="padding:var(--space-5);margin-bottom:var(--space-6)">
+    <div class="pj-st-head">
+      <div style="display:flex;align-items:center;gap:var(--space-2)">
+        <b id="st-passo">Passo {{ passo_atual }} de 6</b>
         <button type="button" onclick="abrirAjudaTela()" title="O que é esta tela?" id="btn-ajuda-tela"
                 class="flex items-center justify-center w-5 h-5 rounded-full text-green-700 bg-green-50 hover:bg-green-100 transition-colors" style="font-size:12px;line-height:1;">
           <i class="ph ph-question"></i>
         </button>
       </div>
-      <p class="text-xs text-gray-400" id="fase-label">{{ processo.recorrente|default:"Novo processo" }}</p>
+      <s id="fase-label">{{ processo.recorrente|default:"Novo processo" }}</s>
     </div>
-    <div class="flex items-center gap-1 mb-1" id="stepper-bars">
-      {% with labels="Identificação,Documentos,Admissibilidade,Tese,Parecer,Finalizar" %}
-      {% for label in labels|split:"," %}
-      <div class="flex-1 flex flex-col items-center gap-1">
-        <div class="w-full h-1.5 rounded-full progress-seg {% if forloop.counter < passo_atual %}done{% elif forloop.counter == passo_atual %}current{% endif %}"></div>
-        <span class="progress-label {% if forloop.counter == passo_atual %}active{% elif forloop.counter < passo_atual %}done{% endif %}">{{ label }}</span>
+    <div class="st" id="stepper-bars">
+      {% with items="Identificação|Recorrente e auto,Documentos|Anexos do processo,Admissibilidade|Requisitos de admissão,Tese|Análise do mérito,Parecer|Voto e fundamentação,Finalizar|Revisar e salvar" %}
+      {% for item in items|split:"," %}{% with parts=item|split:"|" %}
+      <div class="pj-st-cell {% if forloop.counter == passo_atual %}cur{% endif %}">
+        <span class="pj-st-seg {% if forloop.counter <= passo_atual and passo_atual > 1 %}done{% endif %}"></span>
+        <span class="pj-st-node {% if forloop.counter < passo_atual %}done{% elif forloop.counter == passo_atual %}cur{% endif %}">{% if forloop.counter < passo_atual %}<svg class="pj-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>{% else %}{{ forloop.counter }}{% endif %}</span>
+        <span class="pj-st-ttl {% if forloop.counter < passo_atual %}done{% elif forloop.counter == passo_atual %}cur{% endif %}">{{ parts.0 }}</span>
+        <span class="pj-st-dsc {% if forloop.counter == passo_atual %}cur{% endif %}">{{ parts.1 }}</span>
       </div>
-      {% endfor %}
+      {% endwith %}{% endfor %}
       {% endwith %}
     </div>
   </div>

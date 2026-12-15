@@ -1,5 +1,5 @@
 {% load static %}<!DOCTYPE html>
-<html lang="pt-BR" class="h-full">
+<html lang="pt-BR" class="h-full" data-theme="plataforma" data-primaria="a">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -33,6 +33,10 @@
 
   <!-- marked.js para renderizar Markdown -->
   <script src="https://cdn.jsdelivr.net/npm/marked@13/marked.min.js"></script>
+
+  <!-- P-JARI Design System: tokens + componentes pj-* (mesmo sistema da landing) -->
+  <link rel="stylesheet" href="{% static 'css/pj-tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pj-components.css' %}">
 
   <style>
     body { font-family: 'Inter', system-ui, sans-serif; }
