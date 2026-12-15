@@ -3,7 +3,7 @@
 {% block title %}P-JARI — Assessor JARI{% endblock %}
 
 {% block sub_nav %}
-<div id="folders-bar" class="bg-gray-50 border-b border-gray-100 sticky top-[60px] z-40" style="overflow:visible;">
+<div id="folders-bar" class="home-folders-bar" style="overflow:visible;">
   <div class="pj-mfe-bar" style="padding:8px 50px;overflow:visible;">
     {% for pasta in pastas %}
       {% if pasta.total_processos == 0 %}
@@ -70,7 +70,32 @@
 {% endblock %}
 
 {% block content %}
-<div class="w-full py-5 flex-1 flex flex-col" style="padding-left:50px;padding-right:50px;">
+<style>
+  .home-folders-bar { background: var(--bg-muted); border-bottom: 1px solid var(--border); position: sticky; top: 60px; z-index: 40; }
+  .home-wrap { width: 100%; padding: var(--space-5) 50px; flex: 1; display: flex; flex-direction: column; }
+  .home-content { display: flex; flex-direction: column; flex: 1; }
+  .home-welcome { flex: 1; display: flex; align-items: center; justify-content: center; }
+  .home-welcome__inner { text-align: center; }
+  .home-welcome__p { color: #4b5563; font-size: 1.125rem; line-height: 1.7; }
+  .home-welcome__p strong { color: var(--ink); font-weight: 700; }
+  .home-welcome__cta { margin-top: var(--space-6); }
+  /* Modal de exclusão */
+  .hidden { display: none !important; }
+  .me-overlay { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; }
+  .me-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,0.4); backdrop-filter: blur(2px); }
+  .me-box { position: relative; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: 0 20px 50px rgba(0,0,0,.25); width: 100%; max-width: 24rem; margin: 0 16px; overflow: hidden; animation: adm-slide-in .2s ease-out; }
+  .me-body { padding: var(--space-6); text-align: center; }
+  .me-icon { width: 56px; height: 56px; border-radius: 9999px; background: var(--danger-soft); color: var(--danger); display: flex; align-items: center; justify-content: center; margin: 0 auto var(--space-4); }
+  .me-title { font-size: 1.125rem; font-weight: 700; color: var(--ink); margin-bottom: var(--space-2); }
+  .me-text { font-size: .875rem; color: var(--ink-subtle); line-height: 1.6; }
+  .me-text strong { color: var(--danger); font-weight: 700; }
+  .me-foot { display: flex; border-top: 1px solid var(--border); }
+  .me-btn { flex: 1; padding: var(--space-3) var(--space-4); font-size: .875rem; font-weight: 600; color: var(--ink-subtle); background: none; border: 0; cursor: pointer; transition: background .15s; }
+  .me-btn:hover { background: var(--bg-muted); }
+  .me-btn--danger { color: var(--danger); border-left: 1px solid var(--border); }
+  .me-btn--danger:hover { background: var(--danger-soft); }
+</style>
+<div class="home-wrap">
 
   <!-- ── PROGRESS CARD (Stepper pj-*) ──────────────────────── -->
   <div class="pj-card" style="padding:var(--space-5);margin-bottom:var(--space-6)">
@@ -93,19 +118,19 @@
   </div>
 
   <!-- ── CONTENT CARD ───────────────────────── -->
-  <div class="pj-card flex flex-col flex-1" style="padding:var(--space-8)">
-    <div class="flex-1 flex items-center justify-center">
-      <div class="text-center">
-        <p class="text-gray-600 text-lg leading-relaxed">
-          Seja bem-vindo(a) ao <strong class="text-gray-800">P-JARI/SC!</strong>
+  <div class="pj-card home-content" style="padding:var(--space-8)">
+    <div class="home-welcome">
+      <div class="home-welcome__inner">
+        <p class="home-welcome__p">
+          Seja bem-vindo(a) ao <strong>P-JARI/SC!</strong>
         </p>
-        <p class="text-gray-600 text-lg leading-relaxed">
+        <p class="home-welcome__p">
           Sistema de apoio técnico aos Membros Julgadores da
         </p>
-        <p class="text-gray-600 text-lg leading-relaxed">
+        <p class="home-welcome__p">
           Junta Administrativa de Recursos de Infrações (JARI) de Santa Catarina.
         </p>
-        <div class="mt-6">
+        <div class="home-welcome__cta">
           <a href="{% url 'pareceres:processo_novo' %}" class="pj-btn pj-btn--primary pj-btn--lg">
             Iniciar →
           </a>
@@ -117,25 +142,23 @@
 </div>
 
 <!-- Modal Confirmar Exclusão -->
-<div id="modal-excluir" class="hidden fixed inset-0 z-[9999] flex items-center justify-center">
-  <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="fecharModalExcluir()"></div>
-  <div class="relative bg-white rounded-2xl shadow-2xl border border-gray-100 w-full max-w-sm mx-4 overflow-hidden animate-[adm-slide-in_.2s_ease-out]">
-    <div class="p-6 text-center">
-      <div class="w-14 h-14 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
-        <i class="ph ph-trash text-red-500" style="font-size:28px;"></i>
+<div id="modal-excluir" class="hidden me-overlay">
+  <div class="me-backdrop" onclick="fecharModalExcluir()"></div>
+  <div class="me-box">
+    <div class="me-body">
+      <div class="me-icon">
+        <i class="ph ph-trash" style="font-size:28px;"></i>
       </div>
-      <h3 class="text-lg font-bold text-gray-800 mb-2">Excluir processo?</h3>
-      <p class="text-sm text-gray-500 leading-relaxed">
-        Esta ação é <strong class="text-red-600">permanente</strong>. O processo e todos os dados associados (documentos, admissibilidade, parecer) serão excluídos definitivamente.
+      <h3 class="me-title">Excluir processo?</h3>
+      <p class="me-text">
+        Esta ação é <strong>permanente</strong>. O processo e todos os dados associados (documentos, admissibilidade, parecer) serão excluídos definitivamente.
       </p>
     </div>
-    <div class="flex border-t border-gray-100">
-      <button type="button" onclick="fecharModalExcluir()"
-              class="flex-1 px-4 py-3 text-sm font-semibold text-gray-600 hover:bg-gray-50 transition">
+    <div class="me-foot">
+      <button type="button" onclick="fecharModalExcluir()" class="me-btn">
         Cancelar
       </button>
-      <button type="button" id="btn-confirmar-excluir"
-              class="flex-1 px-4 py-3 text-sm font-semibold text-red-600 hover:bg-red-50 transition border-l border-gray-100">
+      <button type="button" id="btn-confirmar-excluir" class="me-btn me-btn--danger">
         Excluir
       </button>
     </div>
