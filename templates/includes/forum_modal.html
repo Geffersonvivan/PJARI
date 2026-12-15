@@ -3,41 +3,101 @@
     .forum-text a { color: var(--pj-primary); text-decoration: underline; }
     .forum-text a:hover { color: var(--pj-primary-hover); }
     @keyframes slideUpFade { to { transform: translateY(0); opacity: 1; } }
+
+    #forum-modal.fm-overlay { position: fixed; inset: 0; z-index: 50; backdrop-filter: blur(2px); }
+    #forum-modal.hidden { display: none; }
+    .fm-box { width: 100%; display: flex; flex-direction: column; max-height: 90vh; overflow: hidden; }
+    .fm-noshrink { flex-shrink: 0; }
+    .fm-body { padding: var(--space-6); overflow-y: auto; flex: 1; background: var(--bg-card); position: relative; }
+    .fm-blob { position: absolute; top: 0; right: 0; width: 16rem; height: 16rem; background: #f0fdf4; border-radius: 9999px; filter: blur(48px); margin: -5rem; opacity: .5; pointer-events: none; }
+    .fm-layout { position: relative; z-index: 10; display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-6); }
+    @media (min-width: 768px) { .fm-layout { flex-direction: row; align-items: flex-start; } }
+    .fm-main { flex: 1; min-width: 0; }
+    .fm-intro { font-size: .875rem; color: var(--ink-subtle); margin-bottom: var(--space-6); }
+    .fm-newpost { background: var(--bg-muted); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: var(--space-4); margin-bottom: var(--space-6); }
+    .fm-textarea { resize: none; }
+    .fm-body .pj-input:focus { outline: none; border-color: var(--pj-primary); box-shadow: 0 0 0 2px var(--pj-primary-soft); }
+    .fm-newpost-foot { display: flex; justify-content: flex-end; margin-top: var(--space-3); }
+    .fm-feed > * + * { margin-top: var(--space-4); }
+    .fm-empty { text-align: center; padding: 48px 0; color: #9ca3af; background: var(--bg-muted); border: 1px dashed var(--border); border-radius: var(--radius-xl); }
+    .fm-empty i { font-size: 2.25rem; margin-bottom: var(--space-2); display: block; opacity: .5; }
+    .fm-empty__t { font-size: 14px; font-weight: 500; }
+    .fm-empty__s { font-size: 12px; margin-top: 4px; }
+    .fm-side { display: none; width: 16rem; flex-shrink: 0; }
+    @media (min-width: 768px) { .fm-side { display: block; } }
+    .fm-side > * + * { margin-top: var(--space-3); }
+    .fm-side-title { font-weight: 700; color: var(--ink); font-size: 14px; margin-bottom: var(--space-3); display: flex; align-items: center; gap: var(--space-2); }
+    .fm-rule { position: relative; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: var(--space-3); box-shadow: var(--shadow-card); transition: box-shadow .15s; overflow: hidden; }
+    .fm-rule:hover { box-shadow: 0 4px 10px rgba(0,0,0,.08); }
+    .fm-rule__bar { position: absolute; top: 0; bottom: 0; left: 0; width: 4px; border-radius: var(--radius-xl) 0 0 var(--radius-xl); transition: width .15s; }
+    .fm-rule:hover .fm-rule__bar { width: 6px; }
+    .fm-rule__bar--green { background: var(--success); }
+    .fm-rule__bar--red { background: #f87171; }
+    .fm-rule__bar--emerald { background: #34d399; }
+    .fm-rule__body { padding-left: var(--space-2); display: flex; gap: var(--space-3); align-items: flex-start; }
+    .fm-rule__t { font-size: 12px; font-weight: 700; color: var(--ink); margin-bottom: 2px; }
+    .fm-rule__d { font-size: 11px; color: var(--ink-subtle); line-height: 1.3; }
+
+    /* Posts e comentários (gerados via JS) */
+    .fm-post { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: var(--space-5); box-shadow: var(--shadow-card); transition: border-color .15s; }
+    .fm-post:hover { border-color: var(--border-strong); }
+    .fm-post__head { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
+    .fm-avatar { width: 40px; height: 40px; border-radius: 9999px; background: linear-gradient(to bottom right, #22c55e, #059669); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 14px; flex-shrink: 0; }
+    .fm-post__name { font-weight: 700; color: var(--ink); font-size: 14px; line-height: 1.2; }
+    .fm-post__date { font-size: 12px; color: #9ca3af; }
+    .fm-post__text { font-size: 14px; color: var(--ink); line-height: 1.6; margin-bottom: var(--space-3); white-space: pre-wrap; }
+    .fm-post__actions { display: flex; align-items: center; gap: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--border); }
+    .fm-act { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ink-subtle); background: none; border: 0; cursor: pointer; transition: color .15s; }
+    .fm-act:hover { color: var(--ink); }
+    .fm-act--like:hover { color: var(--success); }
+    .fm-comments { margin-top: var(--space-4); padding: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--border); background: var(--bg-muted); border-radius: var(--radius-lg); }
+    .fm-comments__list { display: flex; flex-direction: column; gap: var(--space-3); margin-bottom: var(--space-4); max-height: 15rem; overflow-y: auto; }
+    .fm-comment-form { display: flex; gap: var(--space-2); }
+    .fm-comment-input { flex: 1; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-full); padding: 8px 16px; font-size: 12px; outline: none; transition: border-color .15s; }
+    .fm-comment-input:focus { border-color: var(--pj-primary); box-shadow: 0 0 0 2px var(--pj-primary-soft); }
+    .fm-send { background: #1f2937; color: #fff; border: 0; border-radius: 9999px; height: 32px; width: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: background .15s; }
+    .fm-send:hover { background: #000; }
+    .fm-c { display: flex; gap: var(--space-3); }
+    .fm-c__avatar { width: 32px; height: 32px; border-radius: 9999px; background: #e5e7eb; display: flex; align-items: center; justify-content: center; color: var(--ink-subtle); font-weight: 700; font-size: 12px; flex-shrink: 0; }
+    .fm-c__bubble { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-xl); border-top-left-radius: 0; padding: var(--space-3); box-shadow: var(--shadow-card); flex: 1; }
+    .fm-c__head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+    .fm-c__name { font-weight: 700; font-size: 12px; color: var(--ink); }
+    .fm-c__date { font-size: 10px; color: #9ca3af; }
+    .fm-c__text { font-size: 12px; color: var(--ink); line-height: 1.6; }
 </style>
 
-<div id="forum-modal"
-    class="fixed inset-0 z-50 flex items-center justify-center hidden bg-gray-900/60 backdrop-blur-sm p-4 transition-opacity">
-    <div class="w-full max-w-5xl overflow-hidden transform transition-all flex flex-col max-h-[90vh] pj-modal" style="max-width:64rem">
+<div id="forum-modal" class="hidden pj-backdrop fm-overlay">
+    <div class="pj-modal fm-box" style="max-width:64rem">
 
         <!-- Header -->
-        <div class="pj-modal__head flex-shrink-0">
+        <div class="pj-modal__head fm-noshrink">
             <h3 class="pj-modal__title" style="font-size:20px">
                 <i class="ph ph-chats-circle" style="color:var(--pj-primary)"></i> Forum dos Julgadores
             </h3>
             <button onclick="fecharModalForum()" class="pj-modal__close">
-                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg style="width:24px;height:24px" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                 </svg>
             </button>
         </div>
 
         <!-- Body -->
-        <div class="p-6 overflow-y-auto flex-1 bg-white relative">
-            <div class="absolute top-0 right-0 w-64 h-64 bg-green-50 rounded-full blur-3xl -mx-20 -my-20 opacity-50 pointer-events-none"></div>
+        <div class="fm-body">
+            <div class="fm-blob"></div>
 
-            <div class="relative z-10 flex flex-col md:flex-row md:items-start justify-between gap-6">
+            <div class="fm-layout">
                 <!-- Coluna Principal -->
-                <div class="flex-1">
-                    <p class="text-sm text-gray-500 mb-6">Mural central para debates, recados importantes e tira-duvidas operacionais da comunidade JARI.</p>
+                <div class="fm-main">
+                    <p class="fm-intro">Mural central para debates, recados importantes e tira-duvidas operacionais da comunidade JARI.</p>
 
                     <!-- Nova publicacao -->
-                    <div class="bg-gray-50 rounded-2xl p-4 border border-gray-100 mb-6">
+                    <div class="fm-newpost">
                         <form id="formNovoPost" onsubmit="forumSubmitPost(event)">
                             <textarea id="forum_novo_conteudo" rows="3"
                                 placeholder="O que voce quer compartilhar com a comunidade?"
-                                class="w-full p-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-green-600 focus:border-green-600 transition shadow-sm text-sm resize-none bg-white"
+                                class="pj-input fm-textarea"
                                 required></textarea>
-                            <div class="flex justify-end mt-3">
+                            <div class="fm-newpost-foot">
                                 <button type="submit" id="btnSubmitPost"
                                     class="pj-btn pj-btn--primary">
                                     Publicar no Mural
@@ -47,47 +107,47 @@
                     </div>
 
                     <!-- Feed -->
-                    <div class="space-y-4" id="forum-feed-container">
-                        <div class="text-center py-12 text-gray-400 bg-gray-50 rounded-2xl border border-dashed border-gray-200" id="forum-empty">
-                            <i class="ph ph-chats-circle text-4xl mb-2 block opacity-50"></i>
-                            <p class="text-sm font-medium">O Mural esta vazio.</p>
-                            <p class="text-xs mt-1">Seja o primeiro a compartilhar algo com a comunidade JARI.</p>
+                    <div class="fm-feed" id="forum-feed-container">
+                        <div class="fm-empty" id="forum-empty">
+                            <i class="ph ph-chats-circle"></i>
+                            <p class="fm-empty__t">O Mural esta vazio.</p>
+                            <p class="fm-empty__s">Seja o primeiro a compartilhar algo com a comunidade JARI.</p>
                         </div>
                     </div>
                 </div>
 
                 <!-- Coluna Lateral -->
-                <div class="w-full md:w-64 shrink-0 hidden md:block space-y-3">
-                    <h4 class="font-bold text-gray-800 text-sm mb-3 flex items-center gap-2">
-                        <i class="ph ph-push-pin text-lg text-red-400"></i> Regras do Forum
+                <div class="fm-side">
+                    <h4 class="fm-side-title">
+                        <i class="ph ph-push-pin" style="font-size:18px;color:#f87171"></i> Regras do Forum
                     </h4>
-                    <div class="group relative bg-white border border-gray-100 rounded-2xl p-3 shadow-sm hover:shadow-md transition-all overflow-hidden">
-                        <div class="absolute inset-y-0 left-0 w-1 bg-green-600 rounded-l-2xl group-hover:w-1.5 transition-all"></div>
-                        <div class="pl-2 flex gap-3 items-start">
-                            <i class="ph ph-shield-check text-green-600 text-lg mt-0.5"></i>
+                    <div class="fm-rule">
+                        <div class="fm-rule__bar fm-rule__bar--green"></div>
+                        <div class="fm-rule__body">
+                            <i class="ph ph-shield-check" style="color:var(--success);font-size:18px;margin-top:2px"></i>
                             <div>
-                                <h5 class="text-xs font-bold text-gray-800 mb-0.5">Decoro</h5>
-                                <p class="text-[11px] text-gray-500 leading-tight">Mantenha um nivel tecnico e respeitoso nos debates.</p>
+                                <h5 class="fm-rule__t">Decoro</h5>
+                                <p class="fm-rule__d">Mantenha um nivel tecnico e respeitoso nos debates.</p>
                             </div>
                         </div>
                     </div>
-                    <div class="group relative bg-white border border-gray-100 rounded-2xl p-3 shadow-sm hover:shadow-md transition-all overflow-hidden">
-                        <div class="absolute inset-y-0 left-0 w-1 bg-red-400 rounded-l-2xl group-hover:w-1.5 transition-all"></div>
-                        <div class="pl-2 flex gap-3 items-start">
-                            <i class="ph ph-lock text-red-400 text-lg mt-0.5"></i>
+                    <div class="fm-rule">
+                        <div class="fm-rule__bar fm-rule__bar--red"></div>
+                        <div class="fm-rule__body">
+                            <i class="ph ph-lock" style="color:#f87171;font-size:18px;margin-top:2px"></i>
                             <div>
-                                <h5 class="text-xs font-bold text-gray-800 mb-0.5">Sigilo Absoluto</h5>
-                                <p class="text-[11px] text-gray-500 leading-tight">Nunca exponha nomes ou placas de processos reais.</p>
+                                <h5 class="fm-rule__t">Sigilo Absoluto</h5>
+                                <p class="fm-rule__d">Nunca exponha nomes ou placas de processos reais.</p>
                             </div>
                         </div>
                     </div>
-                    <div class="group relative bg-white border border-gray-100 rounded-2xl p-3 shadow-sm hover:shadow-md transition-all overflow-hidden">
-                        <div class="absolute inset-y-0 left-0 w-1 bg-emerald-400 rounded-l-2xl group-hover:w-1.5 transition-all"></div>
-                        <div class="pl-2 flex gap-3 items-start">
-                            <i class="ph ph-scales text-emerald-500 text-lg mt-0.5"></i>
+                    <div class="fm-rule">
+                        <div class="fm-rule__bar fm-rule__bar--emerald"></div>
+                        <div class="fm-rule__body">
+                            <i class="ph ph-scales" style="color:#34d399;font-size:18px;margin-top:2px"></i>
                             <div>
-                                <h5 class="text-xs font-bold text-gray-800 mb-0.5">Clareza Juridica</h5>
-                                <p class="text-[11px] text-gray-500 leading-tight">Ao ter duvidas, poste o trecho da lei para facilitar.</p>
+                                <h5 class="fm-rule__t">Clareza Juridica</h5>
+                                <p class="fm-rule__d">Ao ter duvidas, poste o trecho da lei para facilitar.</p>
                             </div>
                         </div>
                     </div>
@@ -161,33 +221,33 @@ async function forumCarregarPosts() {
         posts.forEach(function(post) {
             const initial = (post.display_name || '?')[0].toUpperCase();
             const html = `
-            <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm hover:border-gray-200 transition" id="post-${post.id}">
-                <div class="flex items-center gap-3 mb-3">
-                    <div class="w-10 h-10 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center text-white font-bold text-sm shadow-inner shrink-0">
+            <div class="fm-post" id="post-${post.id}">
+                <div class="fm-post__head">
+                    <div class="fm-avatar">
                         ${initial}
                     </div>
                     <div>
-                        <h4 class="font-bold text-gray-800 text-sm leading-tight">${post.display_name}</h4>
-                        <span class="text-xs text-gray-400">${_forumDateFmt(post.created_at)}</span>
+                        <h4 class="fm-post__name">${post.display_name}</h4>
+                        <span class="fm-post__date">${_forumDateFmt(post.created_at)}</span>
                     </div>
                 </div>
-                <div class="text-sm text-gray-700 leading-relaxed mb-3 whitespace-pre-wrap forum-text">${_forumUrlize(post.conteudo)}</div>
-                <div class="flex items-center gap-4 pt-3 border-t border-gray-50">
-                    <button onclick="forumCurtir(${post.id})" class="flex items-center gap-1.5 text-xs font-semibold text-gray-500 hover:text-green-700 transition focus:outline-none" id="btn-like-${post.id}">
+                <div class="fm-post__text forum-text">${_forumUrlize(post.conteudo)}</div>
+                <div class="fm-post__actions">
+                    <button onclick="forumCurtir(${post.id})" class="fm-act fm-act--like" id="btn-like-${post.id}">
                         <i class="ph ph-thumbs-up text-base"></i>
                         <span id="count-like-${post.id}">${post.qtd_curtidas || 0}</span>
                     </button>
-                    <button onclick="forumToggleComentarios(${post.id})" class="flex items-center gap-1.5 text-xs font-semibold text-gray-500 hover:text-gray-700 transition focus:outline-none">
+                    <button onclick="forumToggleComentarios(${post.id})" class="fm-act">
                         <i class="ph ph-chat-dots text-base"></i>
                         Comentar (<span id="count-comentarios-${post.id}">${post.qtd_comentarios || 0}</span>)
                     </button>
                 </div>
-                <div id="comentarios-section-${post.id}" class="hidden mt-4 pt-3 border-t border-gray-100 bg-gray-50/50 rounded-xl p-4">
-                    <div id="lista-comentarios-${post.id}" class="space-y-3 mb-4 max-h-60 overflow-y-auto"></div>
-                    <form onsubmit="forumComentar(event, ${post.id})" class="flex gap-2">
+                <div id="comentarios-section-${post.id}" class="hidden fm-comments">
+                    <div id="lista-comentarios-${post.id}" class="fm-comments__list"></div>
+                    <form onsubmit="forumComentar(event, ${post.id})" class="fm-comment-form">
                         <input type="text" id="novo_comentario_${post.id}" placeholder="Escreva um comentario..."
-                            class="flex-1 bg-white border border-gray-200 rounded-full px-4 py-2 text-xs focus:ring-2 focus:ring-green-600 focus:border-green-600 outline-none transition" required>
-                        <button type="submit" class="bg-gray-800 hover:bg-black text-white rounded-full p-2 h-8 w-8 flex items-center justify-center transition focus:outline-none shrink-0" title="Enviar">
+                            class="fm-comment-input" required>
+                        <button type="submit" class="fm-send" title="Enviar">
                             <i class="ph ph-paper-plane-tilt text-xs"></i>
                         </button>
                     </form>
@@ -260,14 +320,14 @@ async function forumCarregarComentarios(postId) {
         (data.comentarios || []).forEach(function(c) {
             const initial = (c.display_name || '?')[0].toUpperCase();
             lista.insertAdjacentHTML('beforeend', `
-                <div class="flex gap-3">
-                    <div class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-gray-600 font-bold text-xs shrink-0">${initial}</div>
-                    <div class="bg-white border border-gray-100 rounded-2xl rounded-tl-none p-3 shadow-sm flex-1">
-                        <div class="flex justify-between items-baseline mb-1">
-                            <span class="font-bold text-xs text-gray-800">${c.display_name}</span>
-                            <span class="text-[10px] text-gray-400">${_forumDateFmt(c.created_at)}</span>
+                <div class="fm-c">
+                    <div class="fm-c__avatar">${initial}</div>
+                    <div class="fm-c__bubble">
+                        <div class="fm-c__head">
+                            <span class="fm-c__name">${c.display_name}</span>
+                            <span class="fm-c__date">${_forumDateFmt(c.created_at)}</span>
                         </div>
-                        <p class="text-xs text-gray-700 leading-relaxed forum-text">${_forumUrlize(c.conteudo)}</p>
+                        <p class="fm-c__text forum-text">${_forumUrlize(c.conteudo)}</p>
                     </div>
                 </div>`);
         });
