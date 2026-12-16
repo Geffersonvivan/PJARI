@@ -393,7 +393,7 @@
           }
         })
         .catch((e) => {
-          alert(e && e.message ? e.message : "Erro de conexao.");
+          alert(e && e.message ? e.message : "Erro de conexão.");
           transitionReload();
         });
   }
@@ -572,7 +572,7 @@
         if (!msg) {
           msg = document.createElement("p");
           msg.className = "field-error-msg text-xs text-red-500 mt-1 font-medium";
-          msg.textContent = "Preencha a data da infracao consultando o PDF ao lado.";
+          msg.textContent = "Preencha a data da infração consultando o PDF ao lado.";
           dataInfracaoField.closest("div").parentElement.appendChild(msg);
         }
         return;
@@ -632,7 +632,7 @@
           })
           .catch(function(e) {
             hideLoading("dados-loading");
-            alert(e && e.message ? e.message : "Erro de conexao.");
+            alert(e && e.message ? e.message : "Erro de conexão.");
           });
       }
       enviarConfirmacao(false);
@@ -643,10 +643,10 @@
 
   var ADM_CFG = [
     { key: "tempestivo",    fundKey: "tempestivo",    apiFlag: "is_tempestivo",                       apiJulgador: "tempestivo",          bodyKey: "julgador_tempestivo",          nome: "Tempestividade",                  icon: "ph-timer",              color: "#2563eb" },
-    { key: "punitiva",      fundKey: "punitiva",      apiFlag: "has_prescricao_punitiva",             apiJulgador: "punitiva",            bodyKey: "julgador_punitiva",            nome: "Prescricao Punitiva",             icon: "ph-scales",             color: "#ea580c" },
-    { key: "intercorrente", fundKey: "intercorrente",  apiFlag: "has_prescricao_intercorrente",        apiJulgador: "intercorrente",       bodyKey: "julgador_intercorrente",       nome: "Prescricao Intercorrente Trienal", icon: "ph-arrows-clockwise",  color: "#ca8a04" },
-    { key: "bienal",        fundKey: "bienal",         apiFlag: "has_prescricao_intercorrente_bienal", apiJulgador: "intercorrente_bienal", bodyKey: "julgador_intercorrente_bienal", nome: "Prescricao Intercorrente Bienal", icon: "ph-calendar-blank",   color: "#7c3aed" },
-    { key: "decadencia",    fundKey: "decadencia",     apiFlag: "has_decadencia",                      apiJulgador: "decadencia",          bodyKey: "julgador_decadencia",          nome: "Decadencia",                      icon: "ph-prohibit",           color: "#dc2626" },
+    { key: "punitiva",      fundKey: "punitiva",      apiFlag: "has_prescricao_punitiva",             apiJulgador: "punitiva",            bodyKey: "julgador_punitiva",            nome: "Prescrição Punitiva",             icon: "ph-scales",             color: "#ea580c" },
+    { key: "intercorrente", fundKey: "intercorrente",  apiFlag: "has_prescricao_intercorrente",        apiJulgador: "intercorrente",       bodyKey: "julgador_intercorrente",       nome: "Prescrição Intercorrente Trienal", icon: "ph-arrows-clockwise",  color: "#ca8a04" },
+    { key: "bienal",        fundKey: "bienal",         apiFlag: "has_prescricao_intercorrente_bienal", apiJulgador: "intercorrente_bienal", bodyKey: "julgador_intercorrente_bienal", nome: "Prescrição Intercorrente Bienal", icon: "ph-calendar-blank",   color: "#7c3aed" },
+    { key: "decadencia",    fundKey: "decadencia",     apiFlag: "has_decadencia",                      apiJulgador: "decadencia",          bodyKey: "julgador_decadencia",          nome: "Decadência",                      icon: "ph-prohibit",           color: "#dc2626" },
   ];
 
   var admDecisions = {};
@@ -669,7 +669,7 @@
             var erroDiv = document.getElementById("adm-erro");
             if (erroDiv) {
               document.getElementById("adm-erro-msg").textContent =
-                "O calculo de admissibilidade nao foi concluido. Verifique os dados extraidos ou tente recalcular.";
+                "O cálculo de admissibilidade não foi concluído. Verifique os dados extraídos ou tente recalcular.";
               erroDiv.classList.remove("hidden");
             }
             if (btnConfirmar) btnConfirmar.classList.add("hidden");
@@ -714,7 +714,7 @@
       return "N/A";
     }
     if (autoVal === true) return "SIM";
-    if (autoVal === false) return "NAO";
+    if (autoVal === false) return "NÃO";
     return "N/A";
   }
 
@@ -724,7 +724,7 @@
       if (autoVal === false) return { cls: "adm-pill-sim", text: "FORA DO PRAZO" };
     } else {
       if (autoVal === true) return { cls: "adm-pill-sim", text: "SIM" };
-      if (autoVal === false) return { cls: "adm-pill-nao", text: "NAO" };
+      if (autoVal === false) return { cls: "adm-pill-nao", text: "NÃO" };
     }
     return { cls: "adm-pill-nsa", text: "N/A" };
   }
@@ -778,31 +778,31 @@
       // Fundamentação (cálculo do sistema) — expandível
       if (fund) {
         html += '    <details class="adm-fund-details">';
-        html += '      <summary class="adm-fund-summary"><i class="ph ph-calculator"></i> <strong>Fundamentacao do calculo</strong> <i class="ph ph-caret-down" style="font-size:12px;margin-left:4px;"></i></summary>';
+        html += '      <summary class="adm-fund-summary"><i class="ph ph-calculator"></i> <strong>Fundamentação do cálculo</strong> <i class="ph ph-caret-down" style="font-size:12px;margin-left:4px;"></i></summary>';
         html += '      <div class="adm-fund-content prose-jari text-sm">' + marked.parse(fund) + '</div>';
         html += '    </details>';
       }
 
       // Auto result badge
-      html += '    <div class="adm-auto-result"><i class="ph ph-robot"></i> Resultado tecnico automatico: <strong>' + autoText + '</strong></div>';
+      html += '    <div class="adm-auto-result"><i class="ph ph-robot"></i> Resultado técnico automático: <strong>' + autoText + '</strong></div>';
 
       // Radio cards: A = CONFIRMAR, B = AFASTAR
       html += '    <div class="radio-grid">';
       html += '      <div class="radio-card' + (selectedA ? ' selected' : '') + '" onclick="selectAdmCard(this,\'' + cfg.bodyKey + '\',\'' + confirmVal + '\',\'' + cfg.key + '\')">';
       html += '        <div class="radio-dot"></div>';
       html += '        <span class="radio-card-label"><i class="ph ph-check-circle"></i> Confirmar</span>';
-      html += '        <span class="radio-card-sub">Manter resultado tecnico</span>';
+      html += '        <span class="radio-card-sub">Manter resultado técnico</span>';
       html += '      </div>';
       html += '      <div class="radio-card' + (selectedB ? ' selected' : '') + '" onclick="selectAdmCard(this,\'' + cfg.bodyKey + '\',\'' + afastarVal + '\',\'' + cfg.key + '\')">';
       html += '        <div class="radio-dot"></div>';
       html += '        <span class="radio-card-label"><i class="ph ph-arrows-counter-clockwise"></i> Afastar</span>';
-      html += '        <span class="radio-card-sub">Inverter decisao do julgador</span>';
+      html += '        <span class="radio-card-sub">Inverter decisão do julgador</span>';
       html += '      </div>';
       html += '    </div>';
 
       // Aviso de inversão
       html += '    <div class="adm-aviso-inversao" id="aviso-' + cfg.key + '" style="display:none;">';
-      html += '      <i class="ph ph-warning-circle"></i> Decisao invertida pelo julgador. O resultado escolhido sera usado no parecer.';
+      html += '      <i class="ph ph-warning-circle"></i> Decisão invertida pelo julgador. O resultado escolhido será usado no parecer.';
       html += '    </div>';
 
       html += '  </div>';
@@ -862,7 +862,7 @@
           if (data.error) { alert(data.error); return; }
           transitionReload();
         })
-        .catch(function(e) { alert(e && e.message ? e.message : "Erro de conexao."); });
+        .catch(function(e) { alert(e && e.message ? e.message : "Erro de conexão."); });
     });
   }
 
@@ -885,7 +885,7 @@
         })
         .catch(function(e) {
           hideLoading("adm-loading");
-          alert(e && e.message ? e.message : "Erro de conexao.");
+          alert(e && e.message ? e.message : "Erro de conexão.");
         });
     });
   }
@@ -943,7 +943,7 @@
         .catch(function(e) {
           hideLoading("adm-loading");
           btnAdm.disabled = false;
-          alert(e && e.message ? e.message : "Erro de conexao.");
+          alert(e && e.message ? e.message : "Erro de conexão.");
         });
       }
       enviarAdm(false);
@@ -1074,7 +1074,7 @@
           .catch(function(e) {
             hideLoading("tese-loading");
             btnTeses.disabled = false;
-            alert(e && e.message ? e.message : "Erro de conexao.");
+            alert(e && e.message ? e.message : "Erro de conexão.");
           });
       }
       enviarTeses(false);
@@ -1107,7 +1107,7 @@
         })
         .catch(function(e) {
           hideLoading("tese-loading");
-          alert(e && e.message ? e.message : "Erro de conexao.");
+          alert(e && e.message ? e.message : "Erro de conexão.");
         });
     });
   }
@@ -1372,7 +1372,7 @@
           })
           .catch(function(e) {
             hideLoading("audit-loading");
-            alert(e && e.message ? e.message : "Erro de conexao.");
+            alert(e && e.message ? e.message : "Erro de conexão.");
           });
       }
 
@@ -1383,12 +1383,12 @@
               dispararAuditoria();
             } else {
               hideLoading("audit-loading");
-              alert(saveData.error || "Erro ao salvar edicoes do parecer.");
+              alert(saveData.error || "Erro ao salvar edições do parecer.");
             }
           })
           .catch(function(e) {
             hideLoading("audit-loading");
-            alert("Erro ao salvar edicoes.");
+            alert("Erro ao salvar edições.");
           });
       } else {
         dispararAuditoria();
@@ -1433,7 +1433,7 @@
             alert(data.error || "Erro ao salvar.");
           }
         })
-        .catch(function(e) { alert(e && e.message ? e.message : "Erro de conexao."); });
+        .catch(function(e) { alert(e && e.message ? e.message : "Erro de conexão."); });
     });
   }
 
