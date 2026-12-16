@@ -1,0 +1,88 @@
+"""Dashboard de gestão de negócio (/gestao/usuarios/)."""
+
+from datetime import timedelta
+from decimal import Decimal
+
+from django.contrib.auth.models import User
+from django.test import Client, TestCase
+from django.utils import timezone
+
+from core.models import Indicacao, Subscription
+from core.services import gestao_usuarios as g
+from pareceres.models import AuditLog, Processo
+
+URL = "/gestao/usuarios/"
+
+
+class GestaoUsuariosTest(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user("admin", password="x", is_superuser=True)
+        self.comum = User.objects.create_user("comum", password="x")
+        self.tester = User.objects.create_user("tester1", password="x", email="t1@ex.com",
+                                               first_name="Ana", last_name="Teste")
+        self.vazio = User.objects.create_user("tester2", password="x")
+        Processo.objects.create(user=self.tester)
+        self.pagante = User.objects.create_user("pagante", password="x", email="p@ex.com")
+        self.pagante.profile.is_pro = True
+        self.pagante.profile.save()
+        agora = timezone.now()
+        Subscription.objects.create(
+            user=self.pagante, plano="pro_sem", creditos_base=480,
+            data_inicio=agora, data_expiracao=agora + timedelta(days=100),
+        )
+        self.canc = User.objects.create_user("cancelado", password="x")
+        self.canc.profile.subscription_status = "canceled"
+        self.canc.profile.save()
+        Indicacao.objects.create(indicador=self.tester, codigo="abc")
+        Indicacao.objects.create(
+            indicador=self.tester, indicado=self.vazio, codigo="abc",
+            status=Indicacao.STATUS_CONVERTIDO, converted_at=agora,
+        )
+        AuditLog.objects.create(categoria="ia_request", fase="parecer",
+                                model_name="m1", latency_ms=2000)
+        AuditLog.objects.create(categoria="ia_request", fase="parecer",
+                                model_name="m1", latency_ms=4000)
+
+    def test_anonimo_redireciona_e_comum_recebe_403(self):
+        self.assertEqual(Client().get(URL).status_code, 302)
+        c = Client(); c.login(username="comum", password="x")
+        self.assertEqual(c.get(URL).status_code, 403)
+
+    def test_can_view_global_stats_acessa(self):
+        self.comum.profile.can_view_global_stats = True
+        self.comum.profile.save()
+        c = Client(); c.login(username="comum", password="x")
+        self.assertEqual(c.get(URL).status_code, 200)
+
+    def test_renderiza_blocos(self):
+        c = Client(); c.login(username="admin", password="x")
+        r = c.get(URL)
+        self.assertEqual(r.status_code, 200)
+        html = r.content.decode()
+        for trecho in ["Testers (trial)", "Ana Teste", "Pagantes", "Funil de onboarding",
+                       "Indicações", "Tempo médio de geração", "Profissional (semestral)",
+                       "R$ 487,00", "3,0s"]:
+            self.assertIn(trecho, html)
+        self.assertNotIn("admin", [t["nome"] for t in r.context["testers"]])  # superusuário fora
+
+    def test_filtros_de_testers(self):
+        c = Client(); c.login(username="admin", password="x")
+        r = c.get(URL, {"q": "Ana"})
+        self.assertEqual([t["nome"] for t in r.context["testers"]], ["Ana Teste"])
+        r = c.get(URL, {"situacao": "sem_processo"})
+        nomes = [t["nome"] for t in r.context["testers"]]
+        self.assertIn("tester2", nomes)
+        self.assertNotIn("Ana Teste", nomes)
+
+    def test_servicos(self):
+        p = g.pagantes()
+        self.assertEqual(p["ativos"], 1)
+        self.assertEqual(p["mrr"], Decimal("2922") / 6)
+        self.assertEqual(len(p["cancelados"]), 1)
+        ind = g.indicacoes()
+        self.assertEqual(ind["convertidas"], 1)
+        self.assertEqual(ind["ranking"][0]["nome"], "Ana Teste")
+        self.assertEqual(g.latencia()["media_s"], 3.0)
+        f = g.funil()
+        self.assertEqual(f["etapas"][0]["n"], 0)
+        self.assertEqual(f["etapas"][-1]["titulo"], "Completou as 5 missões")

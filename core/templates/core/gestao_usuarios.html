@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block title %}P-JARI — Gestão de usuários{% endblock %}
+
+{% block content %}
+<style>
+  .gu-wrap { max-width: 72rem; margin: 0 auto; padding: var(--space-8) var(--space-4); }
+  .gu-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
+  .gu-title { font-size: 1.5rem; font-weight: 700; color: var(--ink); }
+  .gu-sub { font-size: .875rem; color: var(--ink-subtle); margin-bottom: var(--space-6); }
+  .gu-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-4); margin-bottom: var(--space-6); }
+  @media (min-width: 768px) { .gu-cards { grid-template-columns: repeat(5, 1fr); } }
+  .gu-label { font-size: .875rem; color: var(--ink-subtle); }
+  .gu-value { font-size: 1.875rem; font-weight: 700; color: var(--ink); margin-top: 4px; }
+  .gu-value--green { color: var(--pj-primary); }
+  .gu-section { margin-bottom: var(--space-6); }
+  .gu-h2 { font-weight: 700; color: var(--ink); font-size: 1.125rem; margin-bottom: var(--space-1); }
+  .gu-note { font-size: .75rem; color: var(--ink-subtle); margin-bottom: var(--space-3); }
+  .gu-filter { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-3); align-items: center; }
+  .gu-filter .pj-input { width: auto; min-width: 14rem; }
+  .gu-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .gu-muted { color: var(--ink-subtle); }
+  .gu-two { display: grid; grid-template-columns: 1fr; gap: var(--space-6); }
+  @media (min-width: 1024px) { .gu-two { grid-template-columns: 1fr 1fr; } }
+  .gu-bar { height: 8px; background: var(--bg-muted); border-radius: var(--radius-full); overflow: hidden; min-width: 6rem; }
+  .gu-bar > span { display: block; height: 100%; background: var(--pj-primary); }
+  .gu-scroll { max-height: 28rem; overflow: auto; }
+</style>
+<div class="gu-wrap">
+
+  <div class="gu-head">
+    <h1 class="gu-title">Gestão de usuários</h1>
+    <span class="pj-badge pj-badge--warning">Só administradores</span>
+  </div>
+  <p class="gu-sub">Visão de negócio: trial, assinantes, onboarding, indicações e tempo de geração. Superusuários não entram nas contagens.</p>
+
+  <div class="gu-cards">
+    <div class="pj-card"><div class="gu-label">Testers (trial)</div><div class="gu-value">{{ testers|length }}</div></div>
+    <div class="pj-card"><div class="gu-label">Assinantes ativos</div><div class="gu-value gu-value--green">{{ pagantes.ativos }}</div></div>
+    <div class="pj-card"><div class="gu-label">MRR aproximado</div><div class="gu-value gu-value--green">R$ {{ pagantes.mrr|floatformat:2 }}</div></div>
+    <div class="pj-card"><div class="gu-label">Indicações convertidas</div><div class="gu-value">{{ indicacoes.convertidas }}</div></div>
+    <div class="pj-card"><div class="gu-label">Tempo médio de geração</div><div class="gu-value">{% if latencia.media_s is not None %}{{ latencia.media_s }}s{% else %}—{% endif %}</div></div>
+  </div>
+
+  <!-- 1. Testers -->
+  <section class="gu-section">
+    <h2 class="gu-h2">Testers (trial)</h2>
+    <p class="gu-note">Usuários sem assinatura ativa. Créditos = saldo atual (não há registro confiável de créditos usados).</p>
+    <form method="get" class="gu-filter">
+      <input class="pj-input" type="search" name="q" value="{{ q }}" placeholder="Buscar por nome ou e-mail">
+      <div class="pj-select">
+        <select class="pj-input" name="situacao" style="width:auto">
+          <option value="" {% if not situacao %}selected{% endif %}>Todos</option>
+          <option value="com_processo" {% if situacao == "com_processo" %}selected{% endif %}>Com processo</option>
+          <option value="sem_processo" {% if situacao == "sem_processo" %}selected{% endif %}>Sem processo</option>
+        </select>
+      </div>
+      <button class="pj-btn pj-btn--primary pj-btn--sm" type="submit">Filtrar</button>
+      {% if q or situacao %}<a class="pj-btn pj-btn--ghost pj-btn--sm" href="{% url 'core:gestao_usuarios' %}">Limpar</a>{% endif %}
+    </form>
+    <div class="pj-table-wrap gu-scroll">
+      <table class="pj-table">
+        <thead><tr><th>Nome</th><th>E-mail</th><th class="gu-num">Créditos</th><th>Entrou em</th><th>Último acesso</th><th class="gu-num">Processos</th></tr></thead>
+        <tbody>
+        {% for t in testers %}
+          <tr>
+            <td>{{ t.nome }}</td><td class="gu-muted">{{ t.email|default:"—" }}</td>
+            <td class="gu-num">{% if t.creditos_infinitos %}ilimitados{% else %}{{ t.creditos }}{% endif %}</td>
+            <td>{{ t.entrada|date:"d/m/Y" }}</td>
+            <td>{% if t.ultimo_acesso %}{{ t.ultimo_acesso|date:"d/m/Y H:i" }}{% else %}<span class="gu-muted">nunca</span>{% endif %}</td>
+            <td class="gu-num">{{ t.processos }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="gu-muted">Nenhum tester encontrado.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 2. Pagantes -->
+  <section class="gu-section">
+    <h2 class="gu-h2">Pagantes</h2>
+    <p class="gu-note">MRR aproximado = assinaturas ativas × preço do plano em <code>core/billing.py</code> (semestral ÷ 6). Não considera cupons, impostos nem inadimplência.</p>
+    <div class="gu-two">
+      <div class="pj-table-wrap">
+        <table class="pj-table">
+          <caption>Assinantes por plano</caption>
+          <thead><tr><th>Plano</th><th class="gu-num">Assinantes</th><th class="gu-num">MRR</th></tr></thead>
+          <tbody>
+          {% for p in pagantes.por_plano %}
+            <tr><td>{{ p.titulo }}</td><td class="gu-num">{{ p.assinantes }}</td><td class="gu-num">R$ {{ p.mrr|floatformat:2 }}</td></tr>
+          {% empty %}
+            <tr><td colspan="3" class="gu-muted">Nenhuma assinatura ativa.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="pj-table-wrap">
+        <table class="pj-table">
+          <caption>Cancelados ({{ pagantes.cancelados|length }})</caption>
+          <thead><tr><th>Nome</th><th>Validade</th></tr></thead>
+          <tbody>
+          {% for c in pagantes.cancelados %}
+            <tr><td>{{ c.nome }}</td><td>{% if c.expirou %}{{ c.expirou|date:"d/m/Y" }}{% else %}—{% endif %}</td></tr>
+          {% empty %}
+            <tr><td colspan="2" class="gu-muted">Nenhum cancelamento.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="pj-table-wrap gu-scroll" style="margin-top: var(--space-4)">
+      <table class="pj-table">
+        <caption>Assinaturas ativas</caption>
+        <thead><tr><th>Nome</th><th>E-mail</th><th>Plano</th><th>Início</th><th>Expira em</th></tr></thead>
+        <tbody>
+        {% for a in pagantes.assinaturas %}
+          <tr><td>{{ a.nome }}</td><td class="gu-muted">{{ a.email|default:"—" }}</td><td>{{ a.plano }}</td><td>{{ a.inicio|date:"d/m/Y" }}</td><td>{{ a.expira|date:"d/m/Y" }}</td></tr>
+        {% empty %}
+          <tr><td colspan="5" class="gu-muted">Nenhuma assinatura ativa.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 3. Funil -->
+  <section class="gu-section">
+    <h2 class="gu-h2">Funil de onboarding</h2>
+    <p class="gu-note">Base: {{ funil.total }} usuário{{ funil.total|pluralize }} (sem superusuários). Missões calculadas dos dados reais de cada um.</p>
+    <div class="pj-table-wrap">
+      <table class="pj-table">
+        <thead><tr><th>Etapa</th><th class="gu-num">Usuários</th><th class="gu-num">%</th><th></th></tr></thead>
+        <tbody>
+        {% for e in funil.etapas %}
+          <tr><td>{{ e.titulo }}</td><td class="gu-num">{{ e.n }}</td><td class="gu-num">{{ e.pct }}%</td>
+              <td><div class="gu-bar"><span style="width: {{ e.pct }}%"></span></div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 4. Indicações -->
+  <section class="gu-section">
+    <h2 class="gu-h2">Indicações</h2>
+    <p class="gu-note">
+      {{ indicacoes.links_gerados }} indicador{{ indicacoes.links_gerados|pluralize:",es" }} com link gerado;
+      {{ indicacoes.indicadores_com_conversao }} converteram ao menos um convidado ({{ indicacoes.taxa }}%);
+      {{ indicacoes.indicadores_sem_conversao }} ainda sem conversão. Cliques no link não são registrados, então não há taxa por clique.
+    </p>
+    <div class="pj-table-wrap">
+      <table class="pj-table">
+        <thead><tr><th>#</th><th>Indicador</th><th class="gu-num">Convertidas</th><th>Última conversão</th></tr></thead>
+        <tbody>
+        {% for r in indicacoes.ranking %}
+          <tr><td>{{ forloop.counter }}</td><td>{{ r.nome }}</td><td class="gu-num">{{ r.convertidas }}</td><td>{{ r.ultima|date:"d/m/Y" }}</td></tr>
+        {% empty %}
+          <tr><td colspan="4" class="gu-muted">Nenhuma indicação convertida ainda.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 5. Latência -->
+  <section class="gu-section">
+    <h2 class="gu-h2">Tempo médio de geração</h2>
+    <p class="gu-note">Média de <code>latency_ms</code> das chamadas de IA registradas ({{ latencia.chamadas }} chamada{{ latencia.chamadas|pluralize }}). É o tempo de cada chamada, não do processo inteiro.</p>
+    <div class="pj-table-wrap">
+      <table class="pj-table">
+        <thead><tr><th>Fase</th><th>Modelo</th><th class="gu-num">Chamadas</th><th class="gu-num">Média</th></tr></thead>
+        <tbody>
+        {% for l in latencia.por_fase %}
+          <tr><td>{{ l.fase }}</td><td class="gu-muted">{{ l.modelo }}</td><td class="gu-num">{{ l.n }}</td><td class="gu-num">{{ l.media_s }}s</td></tr>
+        {% empty %}
+          <tr><td colspan="4" class="gu-muted">Sem chamadas de IA registradas.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+{% endblock %}

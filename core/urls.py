@@ -2,6 +2,7 @@ from django.urls import path
 
 from . import views
 from .views_banco import banco_exportar_view, banco_view
+from .views_gestao import gestao_usuarios_view
 
 app_name = "core"
 
@@ -13,6 +14,7 @@ urlpatterns = [
     path("api/onboarding/dismiss/", views.api_onboarding_dismiss, name="api_onboarding_dismiss"),
     path("api/indicacao/", views.api_indicacao, name="api_indicacao"),
     # Ferramentas de banco (superusuário)
+    path("gestao/usuarios/", gestao_usuarios_view, name="gestao_usuarios"),
     path("gestao/banco/", banco_view, name="banco"),
     path("gestao/banco/exportar/", banco_exportar_view, name="banco_exportar"),
 ]
