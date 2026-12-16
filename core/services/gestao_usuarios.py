@@ -55,6 +55,41 @@ def testers(q="", situacao=""):
     ]
 
 
+def todos_usuarios(q=""):
+    """Lista TODOS os usuários cadastrados (inclui administradores, marcados)."""
+    qs = (
+        User.objects.select_related("profile")
+        .annotate(n_processos=Count("processos", distinct=True))
+        .order_by("-date_joined")
+    )
+    q = (q or "").strip()
+    if q:
+        qs = qs.filter(
+            Q(username__icontains=q) | Q(email__icontains=q)
+            | Q(first_name__icontains=q) | Q(last_name__icontains=q)
+        )
+    out = []
+    for u in qs:
+        prof = getattr(u, "profile", None)
+        if u.is_superuser:
+            situacao = "Admin"
+        elif prof and prof.is_pro:
+            situacao = "Assinante"
+        else:
+            situacao = "Testador"
+        out.append({
+            "nome": _nome(u),
+            "email": u.email,
+            "situacao": situacao,
+            "creditos": None if (prof and prof.creditos_infinitos) else (prof.credits if prof else 0),
+            "creditos_infinitos": bool(prof and prof.creditos_infinitos),
+            "entrada": u.date_joined,
+            "ultimo_acesso": u.last_login,
+            "processos": u.n_processos,
+        })
+    return out
+
+
 def valor_mensal(plano):
     """Valor mensal equivalente do plano, a partir de core.billing.PLANS
     (o mesmo preço enviado ao Stripe no checkout). Semestral ÷ 6."""

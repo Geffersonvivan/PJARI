@@ -100,6 +100,37 @@
     <div class="pj-card"><div class="gu-label">Tempo médio de geração</div><div class="gu-value">{% if latencia.media_s is not None %}{{ latencia.media_s }}s{% else %}—{% endif %}</div></div>
   </div>
 
+  <!-- Todos os usuários -->
+  <section class="gu-section">
+    <h2 class="gu-h2">Todos os usuários ({{ usuarios|length }})</h2>
+    <p class="gu-note">Todos os cadastros, administradores incluídos. Créditos = saldo atual.</p>
+    <form method="get" class="gu-filter">
+      <input class="pj-input" type="search" name="q" value="{{ q }}" placeholder="Buscar por nome ou e-mail">
+      <button class="pj-btn pj-btn--primary pj-btn--sm" type="submit">Filtrar</button>
+      {% if q %}<a class="pj-btn pj-btn--ghost pj-btn--sm" href="{% url 'core:gestao_usuarios' %}">Limpar</a>{% endif %}
+    </form>
+    <div class="pj-table-wrap gu-scroll">
+      <table class="pj-table">
+        <thead><tr><th>Nome</th><th>E-mail</th><th>Situação</th><th class="gu-num">Créditos</th><th>Entrou em</th><th>Último acesso</th><th class="gu-num">Processos</th></tr></thead>
+        <tbody>
+        {% for u in usuarios %}
+          <tr>
+            <td>{{ u.nome }}</td>
+            <td class="gu-muted">{{ u.email|default:"—" }}</td>
+            <td>{% if u.situacao == "Admin" %}<span class="pj-badge pj-badge--warning">Admin</span>{% elif u.situacao == "Assinante" %}<span class="pj-badge pj-badge--success">Assinante</span>{% else %}<span class="pj-badge pj-badge--info">Testador</span>{% endif %}</td>
+            <td class="gu-num">{% if u.creditos_infinitos %}ilimitados{% else %}{{ u.creditos }}{% endif %}</td>
+            <td>{{ u.entrada|date:"d/m/Y" }}</td>
+            <td>{% if u.ultimo_acesso %}{{ u.ultimo_acesso|date:"d/m/Y H:i" }}{% else %}<span class="gu-muted">nunca</span>{% endif %}</td>
+            <td class="gu-num">{{ u.processos }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="gu-muted">Nenhum usuário encontrado.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
   <!-- 1. Testers -->
   <section class="gu-section">
     <h2 class="gu-h2">Testers (trial)</h2>
