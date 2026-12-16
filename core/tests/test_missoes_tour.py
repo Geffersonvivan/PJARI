@@ -64,6 +64,18 @@ class HomeOnboardingTest(TestCase):
         self.assertContains(r, 'id="ref-link"')
         self.assertContains(r, "/convite/")
 
+    def test_missoes_sao_widget_flutuante_sem_teto(self):
+        r = self.client.get("/app/")
+        self.assertContains(r, 'class="ms-widget"')
+        self.assertContains(r, 'id="ms-pill"')  # botão que recolhe/expande
+        self.assertContains(r, "pjari.missoes.v1")  # posição/estado no localStorage
+        self.assertNotContains(r, "ms-card")
+        for _ in range(2):
+            Processo.objects.create(user=self.user, resultado_final="DEFERIDO")
+        r = self.client.get("/app/")
+        self.assertContains(r, "Sem limite de indicações")
+        self.assertNotContains(r, "de 10")
+
     def test_checklist_some_para_assinante(self):
         self.user.profile.is_pro = True
         self.user.profile.save()

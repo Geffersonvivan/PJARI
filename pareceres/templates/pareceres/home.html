@@ -131,14 +131,23 @@
   .pa-welcome { background: var(--pj-primary-soft); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); font-size: .9375rem; color: var(--ink); }
   .pa-comm { font-size: .8125rem; color: var(--ink-subtle); margin-bottom: var(--space-4); }
   .pa-comm b { color: var(--ink); font-weight: 600; }
-  /* Missões (onboarding) */
-  .ms-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: var(--space-4); margin-bottom: var(--space-4); }
-  .ms-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-2); }
-  .ms-head b { color: var(--ink); font-size: .9375rem; }
+  /* Missões (onboarding): widget flutuante, recolhível e arrastável */
+  .ms-widget { position: fixed; left: 20px; bottom: 20px; z-index: 45; width: 300px; max-width: calc(100vw - 24px); font-family: inherit; }
+  .ms-panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: 0 8px 28px rgba(0,0,0,.14); overflow: hidden; }
+  .ms-widget.is-collapsed .ms-panel { display: none; }
+  .ms-widget:not(.is-collapsed) .ms-pill { display: none; }
+  .ms-pill { display: inline-flex; align-items: center; gap: var(--space-2); background: var(--pj-primary); color: #fff; border: 0; border-radius: 9999px; padding: 10px 16px; font-size: .875rem; font-weight: 600; cursor: grab; box-shadow: 0 6px 20px rgba(0,0,0,.18); touch-action: none; user-select: none; }
+  .ms-pill:focus-visible, .ms-min:focus-visible { outline: 2px solid var(--pj-primary); outline-offset: 2px; }
+  .ms-pill i { font-style: normal; background: rgba(255,255,255,.22); border-radius: 9999px; padding: 1px 8px; font-size: .8125rem; }
+  .ms-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4) var(--space-2); cursor: grab; touch-action: none; user-select: none; }
+  .ms-widget.is-dragging .ms-head, .ms-widget.is-dragging .ms-pill { cursor: grabbing; }
+  .ms-head b { color: var(--ink); font-size: .9375rem; display: block; }
   .ms-head span { font-size: .8125rem; color: var(--ink-subtle); }
-  .ms-bar { height: 8px; border-radius: 9999px; background: var(--pj-primary-soft); overflow: hidden; margin-bottom: var(--space-3); }
+  .ms-min { flex: none; width: 28px; height: 28px; border: 0; border-radius: 9999px; background: var(--bg-muted); color: var(--ink); font-size: 18px; line-height: 1; cursor: pointer; }
+  .ms-body { padding: 0 var(--space-4) var(--space-4); max-height: min(60vh, 420px); overflow-y: auto; }
+  .ms-bar { height: 6px; border-radius: 9999px; background: var(--pj-primary-soft); overflow: hidden; margin-bottom: var(--space-3); }
   .ms-bar i { display: block; height: 100%; background: var(--pj-primary); border-radius: 9999px; }
-  .ms-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-2) var(--space-4); }
+  .ms-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
   .ms-list li { display: flex; align-items: center; gap: var(--space-2); font-size: .875rem; color: var(--ink); }
   .ms-list li.feita { color: var(--ink-subtle); text-decoration: line-through; }
   .ms-dot { width: 18px; height: 18px; flex: none; border-radius: 9999px; border: 2px solid var(--border-strong); display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 11px; }
@@ -146,6 +155,13 @@
   .ms-ref { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--border); font-size: .8125rem; color: var(--ink-subtle); }
   .ms-ref__row { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
   .ms-ref__row input { flex: 1; min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-lg, 8px); padding: 6px 10px; font-size: .8125rem; background: var(--bg-muted); color: var(--ink); }
+  @media (max-width: 640px) {
+    /* No celular fica colado no rodapé, sem arrastar, para não cobrir ações */
+    .ms-widget { left: 12px !important; right: 12px !important; top: auto !important; bottom: 12px !important; width: auto; max-width: none; }
+    .ms-widget.is-collapsed { right: auto !important; }
+    .ms-head, .ms-pill { cursor: pointer; }
+    .ms-body { max-height: 45vh; }
+  }
   /* Tour do 1º acesso */
   .tour-ov { position: fixed; inset: 0; z-index: 9990; background: rgba(0,0,0,.35); }
   .tour-hl { z-index: 9995 !important; outline: 3px solid var(--pj-primary); outline-offset: 4px; border-radius: 8px; }
@@ -198,33 +214,41 @@
   {% else %}
   <div class="pa-welcome">Bem-vindo ao P-JARI. Suba o PDF do seu primeiro processo abaixo para começar.</div>
   {% endif %}
-  {% if comunidade_advogados %}
-  <p class="pa-comm"><b>{{ comunidade_advogados }}</b> advogado{{ comunidade_advogados|pluralize }} usando o P-JARI · <b>{{ comunidade_resolvidos }}</b> processo{{ comunidade_resolvidos|pluralize }} já resolvido{{ comunidade_resolvidos|pluralize }} na plataforma</p>
+  {% if comunidade_fato %}
+  <p class="pa-comm">{{ comunidade_fato.antes }}<b>{{ comunidade_fato.destaque }}</b>{{ comunidade_fato.depois }}</p>
   {% endif %}
 
   {% if missoes_visivel %}
-  <!-- ── MISSÕES (onboarding durante o trial) ─────────────── -->
-  <section class="ms-card" id="missoes" aria-label="Missões de boas-vindas">
-    <div class="ms-head"><b>Suas missões</b><span>{{ missoes.feitas }} de {{ missoes.total }} concluídas</span></div>
-    <div class="ms-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ missoes.percentual }}"><i style="width:{{ missoes.percentual }}%"></i></div>
-    <ul class="ms-list">
-      {% for m in missoes.missoes %}
-      <li class="{% if m.feita %}feita{% endif %}" data-missao="{{ m.chave }}"><span class="ms-dot">{% if m.feita %}&#10003;{% endif %}</span>{{ m.titulo }}</li>
-      {% endfor %}
-    </ul>
-    <div class="ms-ref" id="indicacao">
-      {% if indicacao.desbloqueado %}
-      <b>Indique um colega:</b> quando ele se cadastrar pelo seu link, vocês dois ganham +{{ indicacao.credito_indicador }} créditos (até {{ indicacao.teto }} indicações premiadas para você).
-      <div class="ms-ref__row">
-        <input type="text" readonly value="{{ indicacao.link }}" id="ref-link" aria-label="Seu link de indicação">
-        <button type="button" class="pj-btn pj-btn--secondary" onclick="copiarLinkIndicacao(this)">Copiar link</button>
+  <!-- ── MISSÕES: widget flutuante (fixo, não empurra o conteúdo) ── -->
+  <aside class="ms-widget" id="missoes" aria-label="Missões de boas-vindas">
+    <button type="button" class="ms-pill" id="ms-pill" aria-expanded="false" aria-controls="ms-panel">Missões <i>{{ missoes.feitas }}/{{ missoes.total }}</i></button>
+    <div class="ms-panel" id="ms-panel">
+      <div class="ms-head" id="ms-handle">
+        <div><b>Suas missões</b><span>{{ missoes.feitas }} de {{ missoes.total }} concluídas</span></div>
+        <button type="button" class="ms-min" id="ms-min" aria-label="Recolher missões" title="Recolher">&minus;</button>
       </div>
-      <div style="margin-top:6px">{{ indicacao.convertidas }} cadastro{{ indicacao.convertidas|pluralize }} pelo seu link · {{ indicacao.premiadas }} de {{ indicacao.teto }} premiad{{ indicacao.premiadas|pluralize:"a,as" }}</div>
-      {% else %}
-      Indicação libera com {{ indicacao.necessarios }} processos criados: faltam {{ indicacao.faltam }}. Aí vocês dois ganham +{{ indicacao.credito_indicador }} créditos por colega que se cadastrar.
-      {% endif %}
+      <div class="ms-body">
+        <div class="ms-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ missoes.percentual }}"><i style="width:{{ missoes.percentual }}%"></i></div>
+        <ul class="ms-list">
+          {% for m in missoes.missoes %}
+          <li class="{% if m.feita %}feita{% endif %}" data-missao="{{ m.chave }}"><span class="ms-dot">{% if m.feita %}&#10003;{% endif %}</span>{{ m.titulo }}</li>
+          {% endfor %}
+        </ul>
+        <div class="ms-ref" id="indicacao">
+          {% if indicacao.desbloqueado %}
+          <b>Indique um colega:</b> quando ele se cadastrar pelo seu link, vocês dois ganham +{{ indicacao.credito_indicador }} créditos. Sem limite de indicações.
+          <div class="ms-ref__row">
+            <input type="text" readonly value="{{ indicacao.link }}" id="ref-link" aria-label="Seu link de indicação">
+            <button type="button" class="pj-btn pj-btn--secondary" onclick="copiarLinkIndicacao(this)">Copiar link</button>
+          </div>
+          <div style="margin-top:6px">{{ indicacao.convertidas }} cadastro{{ indicacao.convertidas|pluralize }} pelo seu link · {{ indicacao.premiadas }} indicaç{{ indicacao.premiadas|pluralize:"ão premiada,ões premiadas" }}</div>
+          {% else %}
+          A indicação libera com {{ indicacao.necessarios }} processos resolvidos ({{ indicacao.processos }}/{{ indicacao.necessarios }}). Aí vocês dois ganham +{{ indicacao.credito_indicador }} créditos por colega que se cadastrar.
+          {% endif %}
+        </div>
+      </div>
     </div>
-  </section>
+  </aside>
   {% endif %}
 
   <!-- ── PROGRESS CARD (Stepper pj-*) ──────────────────────── -->
@@ -442,6 +466,65 @@ function copiarLinkIndicacao(btn) {
   (navigator.clipboard ? navigator.clipboard.writeText(el.value) : Promise.resolve(document.execCommand("copy")))
     .then(function(){ btn.textContent = "Copiado!"; setTimeout(function(){ btn.textContent = "Copiar link"; }, 2000); });
 }
+(function() {
+  // Widget de missões: recolher/expandir e arrastar; posição e estado ficam no localStorage.
+  var w = document.getElementById("missoes"), KEY = "pjari.missoes.v1";
+  if (!w) return;
+  var pill = document.getElementById("ms-pill"), handle = document.getElementById("ms-handle"), min = document.getElementById("ms-min");
+  var mobile = function() { return window.matchMedia("(max-width: 640px)").matches; };
+  var st = {};
+  try { st = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+  function salvar() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+  function clamp() {
+    if (mobile() || st.x == null) { w.style.left = w.style.top = w.style.right = w.style.bottom = ""; return; }
+    var r = w.getBoundingClientRect();
+    var x = Math.min(Math.max(0, st.x), Math.max(0, window.innerWidth - r.width));
+    var y = Math.min(Math.max(0, st.y), Math.max(0, window.innerHeight - r.height));
+    w.style.left = x + "px"; w.style.top = y + "px"; w.style.bottom = "auto"; w.style.right = "auto";
+  }
+  function recolher(sim) {
+    st.collapsed = !!sim;
+    w.classList.toggle("is-collapsed", st.collapsed);
+    pill.setAttribute("aria-expanded", st.collapsed ? "false" : "true");
+    salvar(); clamp();
+  }
+  // Primeira visita: aberto no desktop, recolhido no celular.
+  recolher(st.collapsed == null ? mobile() : st.collapsed);
+  min.addEventListener("click", function(e) { e.stopPropagation(); recolher(true); });
+
+  var drag = null;
+  function inicio(e) {
+    if (e.target.closest("button.ms-min") || mobile()) return;
+    var r = w.getBoundingClientRect();
+    drag = {dx: e.clientX - r.left, dy: e.clientY - r.top, x0: e.clientX, y0: e.clientY, moveu: false};
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+  function mover(e) {
+    if (!drag) return;
+    if (!drag.moveu && Math.abs(e.clientX - drag.x0) + Math.abs(e.clientY - drag.y0) < 5) return;
+    drag.moveu = true; w.classList.add("is-dragging");
+    st.x = e.clientX - drag.dx; st.y = e.clientY - drag.dy;
+    clamp();
+  }
+  function fim(e) {
+    if (!drag) return;
+    var moveu = drag.moveu; drag = null; w.classList.remove("is-dragging");
+    if (moveu) { var r = w.getBoundingClientRect(); st.x = r.left; st.y = r.top; salvar(); }
+    else if (e.currentTarget === pill) recolher(false);
+  }
+  [pill, handle].forEach(function(el) {
+    el.addEventListener("pointerdown", inicio);
+    el.addEventListener("pointermove", mover);
+    el.addEventListener("pointerup", fim);
+    el.addEventListener("pointercancel", fim);
+  });
+  // Teclado: Enter/Espaço na pílula abre (o clique sintético não passa por pointerup).
+  pill.addEventListener("keydown", function(e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); recolher(false); } });
+  // No celular, tocar no cabeçalho também recolhe.
+  handle.addEventListener("click", function(e) { if (mobile() && !e.target.closest("button")) recolher(true); });
+  pill.addEventListener("click", function(e) { if (mobile() && e.detail > 0 && w.classList.contains("is-collapsed")) recolher(false); });
+  window.addEventListener("resize", clamp);
+})();
 </script>
 {% endif %}
 {% if mostrar_tour %}
