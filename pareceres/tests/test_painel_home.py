@@ -9,6 +9,8 @@ from pareceres.models import Processo
 class PainelHomeTest(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(username="adv", password="x")
+        self.user.profile.guia_visto = True  # evita o auto-abrir do guia nas telas de home
+        self.user.profile.save(update_fields=["guia_visto"])
         self.outro = User.objects.create_user(username="outro-secreto", password="x")
         self.client.login(username="adv", password="x")
 
@@ -58,7 +60,7 @@ class PainelHomeTest(TestCase):
         r = self.client.get("/app/")
         # com 2 resolvidos só entra o total (amostra pequena esconde % e média)
         self.assertEqual(r.context["comunidade_fato"]["destaque"], "2")
-        self.assertContains(r, "já resolvidos na plataforma")
+        self.assertContains(r, "já concluídos no P-JARI")
         self.assertNotContains(r, "outro-secreto")
         self.assertNotIn("comunidade_advogados", r.context)
         self.assertNotContains(r, "usando o P-JARI")
@@ -66,7 +68,7 @@ class PainelHomeTest(TestCase):
     def test_comunidade_aparece_no_primeiro_acesso(self):
         self._proc(self.outro, "DEFERIDO")
         r = self.client.get("/app/")
-        self.assertContains(r, "já resolvido")
+        self.assertContains(r, "já concluído")
 
     def test_comunidade_sem_dado_nao_exibe_linha(self):
         r = self.client.get("/app/")
@@ -83,16 +85,31 @@ class PainelHomeTest(TestCase):
             self._tempo_parecer(t)
         textos = [f["antes"] + f["destaque"] + f["depois"] for f in _fatos_comunidade()]
         self.assertEqual(len(textos), 4)
-        self.assertIn("5 processos já resolvidos na plataforma", textos)
-        self.assertIn("60% dos recursos resultam em deferimento na plataforma", textos)
-        self.assertIn("40% dos recursos resultam em indeferimento na plataforma", textos)
-        self.assertIn("Tempo médio de geração de um parecer: 1 min 30 s", textos)
+        self.assertIn("5 recursos já concluídos no P-JARI", textos)
+        self.assertIn("Dos recursos julgados no mérito, 60% resultaram em deferimento", textos)
+        self.assertIn("Dos recursos julgados no mérito, 40% resultaram em indeferimento", textos)
+        self.assertIn("Um parecer fica pronto em 1 min 30 s, em média", textos)
         for t in textos:
             self.assertNotIn("advogado", t)
         # a home mostra exatamente um deles
         r = self.client.get("/app/")
         self.assertIn(r.context["comunidade_fato"]["destaque"], {"5", "60%", "40%", "1 min 30 s"})
         self.assertNotContains(r, "usando o P-JARI")
+
+    def test_nao_conhecido_conta_concluido_mas_fica_fora_do_percentual(self):
+        from pareceres.views import _fatos_comunidade
+        for _ in range(3):
+            self._proc(self.outro, "DEFERIDO")
+        for _ in range(2):
+            self._proc(self.user, "INDEFERIDO")
+        for _ in range(2):
+            self._proc(self.outro, "NAO_CONHECIDO")
+        textos = [f["antes"] + f["destaque"] + f["depois"] for f in _fatos_comunidade()]
+        # concluídos conta os 7 (inclui os Não Conhecido)
+        self.assertIn("7 recursos já concluídos no P-JARI", textos)
+        # percentual só sobre os 5 do mérito
+        self.assertIn("Dos recursos julgados no mérito, 60% resultaram em deferimento", textos)
+        self.assertIn("Dos recursos julgados no mérito, 40% resultaram em indeferimento", textos)
 
     def test_tempo_do_parecer_fica_fora_sem_amostra_minima(self):
         from pareceres.views import _fatos_comunidade

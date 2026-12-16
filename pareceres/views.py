@@ -176,6 +176,8 @@ def _onboarding(request):
 
 
 RESULTADOS_FINAIS = ("DEFERIDO", "INDEFERIDO")
+# Todos os desfechos finais (inclui "Não Conhecido") — para contar concluídos.
+RESULTADOS_CONCLUIDOS = ("DEFERIDO", "INDEFERIDO", "NAO_CONHECIDO")
 
 
 def _painel_advogado(user):
@@ -236,22 +238,31 @@ def _fatos_comunidade():
     from pareceres.models import AuditLog
 
     fatos = []
-    agg = Processo.objects.filter(resultado_final__in=RESULTADOS_FINAIS).aggregate(
+    # Concluídos = todos os desfechos finais, inclusive "Não Conhecido".
+    concluidos = Processo.objects.filter(
+        resultado_final__in=RESULTADOS_CONCLUIDOS
+    ).count()
+    if concluidos:
+        fatos.append({
+            "antes": "", "destaque": str(concluidos),
+            "depois": f" recurso{'s' if concluidos != 1 else ''} já concluído{'s' if concluidos != 1 else ''} no P-JARI",
+        })
+
+    # Desfecho só entre os recursos julgados no mérito (deferido/indeferido);
+    # os "Não Conhecido" ficam fora do percentual de propósito.
+    merito = Processo.objects.filter(resultado_final__in=RESULTADOS_FINAIS).aggregate(
         total=Count("id"),
         deferidos=Count("id", filter=Q(resultado_final="DEFERIDO")),
     )
-    total, deferidos = agg["total"], agg["deferidos"]
-    if total:
-        fatos.append({
-            "antes": "", "destaque": str(total),
-            "depois": f" processo{'s' if total != 1 else ''} já resolvido{'s' if total != 1 else ''} na plataforma",
-        })
-    if total >= MIN_AMOSTRA_COMUNIDADE:
-        pct_def = round(100 * deferidos / total)
-        fatos.append({"antes": "", "destaque": f"{pct_def}%",
-                      "depois": " dos recursos resultam em deferimento na plataforma"})
-        fatos.append({"antes": "", "destaque": f"{100 - pct_def}%",
-                      "depois": " dos recursos resultam em indeferimento na plataforma"})
+    total_merito, deferidos = merito["total"], merito["deferidos"]
+    if total_merito >= MIN_AMOSTRA_COMUNIDADE:
+        pct_def = round(100 * deferidos / total_merito)
+        fatos.append({"antes": "Dos recursos julgados no mérito, ",
+                      "destaque": f"{pct_def}%",
+                      "depois": " resultaram em deferimento"})
+        fatos.append({"antes": "Dos recursos julgados no mérito, ",
+                      "destaque": f"{100 - pct_def}%",
+                      "depois": " resultaram em indeferimento"})
 
     # Tempo do parecer: duração total da geração, gravada no log "parecer_gerado".
     tempos = []
@@ -263,8 +274,9 @@ def _fatos_comunidade():
         if isinstance(v, (int, float)) and v > 0:
             tempos.append(v)
     if len(tempos) >= MIN_AMOSTRA_COMUNIDADE:
-        fatos.append({"antes": "Tempo médio de geração de um parecer: ",
-                      "destaque": _formatar_duracao(sum(tempos) / len(tempos)), "depois": ""})
+        fatos.append({"antes": "Um parecer fica pronto em ",
+                      "destaque": _formatar_duracao(sum(tempos) / len(tempos)),
+                      "depois": ", em média"})
     return fatos
 
 
