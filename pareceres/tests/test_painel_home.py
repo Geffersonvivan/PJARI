@@ -1,4 +1,4 @@
-"""Painel do advogado na home: números do usuário e contador anônimo de comunidade."""
+"""Painel do advogado na home: números do usuário e dado agregado rotativo da comunidade."""
 
 from django.contrib.auth.models import User
 from django.test import TestCase
@@ -47,16 +47,54 @@ class PainelHomeTest(TestCase):
         r = self.client.get("/app/")
         self.assertContains(r, "Ilimitado")
 
-    def test_comunidade_anonima(self):
+    def _tempo_parecer(self, segundos):
+        from pareceres.models import AuditLog
+        AuditLog.objects.create(categoria="fase", fase="parecer_gerado", dados={"latency_s": segundos})
+
+    def test_comunidade_so_processos_resolvidos_sem_contar_pessoas(self):
         self._proc(self.user, "DEFERIDO")
         self._proc(self.outro, "INDEFERIDO")
         self._proc(self.outro, "")
         r = self.client.get("/app/")
-        self.assertEqual(r.context["comunidade_advogados"], 2)
-        self.assertEqual(r.context["comunidade_resolvidos"], 2)
+        # com 2 resolvidos só entra o total (amostra pequena esconde % e média)
+        self.assertEqual(r.context["comunidade_fato"]["destaque"], "2")
+        self.assertContains(r, "já resolvidos na plataforma")
         self.assertNotContains(r, "outro-secreto")
+        self.assertNotIn("comunidade_advogados", r.context)
+        self.assertNotContains(r, "usando o P-JARI")
 
     def test_comunidade_aparece_no_primeiro_acesso(self):
         self._proc(self.outro, "DEFERIDO")
         r = self.client.get("/app/")
         self.assertContains(r, "já resolvido")
+
+    def test_comunidade_sem_dado_nao_exibe_linha(self):
+        r = self.client.get("/app/")
+        self.assertIsNone(r.context["comunidade_fato"])
+        self.assertNotContains(r, 'class="pa-comm"')
+
+    def test_rotacao_traz_os_quatro_dados_e_nunca_contagem_de_pessoas(self):
+        from pareceres.views import _fatos_comunidade
+        for _ in range(3):
+            self._proc(self.outro, "DEFERIDO")
+        for _ in range(2):
+            self._proc(self.user, "INDEFERIDO")
+        for t in (30, 60, 90, 120, 150):
+            self._tempo_parecer(t)
+        textos = [f["antes"] + f["destaque"] + f["depois"] for f in _fatos_comunidade()]
+        self.assertEqual(len(textos), 4)
+        self.assertIn("5 processos já resolvidos na plataforma", textos)
+        self.assertIn("60% dos recursos resultam em deferimento na plataforma", textos)
+        self.assertIn("40% dos recursos resultam em indeferimento na plataforma", textos)
+        self.assertIn("Tempo médio de geração de um parecer: 1 min 30 s", textos)
+        for t in textos:
+            self.assertNotIn("advogado", t)
+        # a home mostra exatamente um deles
+        r = self.client.get("/app/")
+        self.assertIn(r.context["comunidade_fato"]["destaque"], {"5", "60%", "40%", "1 min 30 s"})
+        self.assertNotContains(r, "usando o P-JARI")
+
+    def test_tempo_do_parecer_fica_fora_sem_amostra_minima(self):
+        from pareceres.views import _fatos_comunidade
+        self._tempo_parecer(40)
+        self.assertEqual(_fatos_comunidade(), [])

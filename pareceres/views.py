@@ -95,7 +95,7 @@ RESULTADOS_FINAIS = ("DEFERIDO", "INDEFERIDO")
 
 
 def _painel_advogado(user):
-    """Números do painel da home: do próprio usuário (A) e agregados anônimos (B).
+    """Números do painel da home: do próprio usuário (A) e um dado agregado anônimo (B).
 
     Só usa dados que existem de verdade. Sem créditos exibíveis (perfil ausente)
     o card some, em vez de mostrar um número inventado.
@@ -116,13 +116,7 @@ def _painel_advogado(user):
         else:
             creditos = profile.credits
 
-    # Comunidade: usuários distintos com ao menos 1 processo; processos resolvidos de todos.
-    comunidade_advogados = (
-        Processo.objects.filter(user__isnull=False).values("user").distinct().count()
-    )
-    comunidade_resolvidos = Processo.objects.filter(
-        resultado_final__in=RESULTADOS_FINAIS
-    ).count()
+    comunidade_fato = _fato_comunidade()
 
     return {
         "painel_resolvidos": n_deferidos + n_indeferidos,
@@ -130,9 +124,73 @@ def _painel_advogado(user):
         "painel_indeferidos": n_indeferidos,
         "painel_creditos": creditos,
         "painel_creditos_ilimitado": creditos_ilimitado,
-        "comunidade_advogados": comunidade_advogados,
-        "comunidade_resolvidos": comunidade_resolvidos,
+        "comunidade_fato": comunidade_fato,
     }
+
+
+# Amostra mínima para exibir proporção/média da plataforma (com 1 ou 2 casos o
+# número seria enganoso).
+MIN_AMOSTRA_COMUNIDADE = 5
+
+
+def _formatar_duracao(segundos):
+    segundos = int(round(segundos))
+    if segundos < 60:
+        return f"{segundos} segundos"
+    minutos, resto = divmod(segundos, 60)
+    return f"{minutos} min {resto:02d} s" if resto else f"{minutos} min"
+
+
+def _fatos_comunidade():
+    """Dados agregados de TODOS os usuários. Itens sem dado suficiente ficam de fora.
+
+    Nunca inclui contagem de pessoas (isso fica só no painel de admin).
+    Cada item: {"antes", "destaque", "depois"} (o destaque sai em negrito).
+    """
+    from django.db.models import Count, Q
+
+    from pareceres.models import AuditLog
+
+    fatos = []
+    agg = Processo.objects.filter(resultado_final__in=RESULTADOS_FINAIS).aggregate(
+        total=Count("id"),
+        deferidos=Count("id", filter=Q(resultado_final="DEFERIDO")),
+    )
+    total, deferidos = agg["total"], agg["deferidos"]
+    if total:
+        fatos.append({
+            "antes": "", "destaque": str(total),
+            "depois": f" processo{'s' if total != 1 else ''} já resolvido{'s' if total != 1 else ''} na plataforma",
+        })
+    if total >= MIN_AMOSTRA_COMUNIDADE:
+        pct_def = round(100 * deferidos / total)
+        fatos.append({"antes": "", "destaque": f"{pct_def}%",
+                      "depois": " dos recursos resultam em deferimento na plataforma"})
+        fatos.append({"antes": "", "destaque": f"{100 - pct_def}%",
+                      "depois": " dos recursos resultam em indeferimento na plataforma"})
+
+    # Tempo do parecer: duração total da geração, gravada no log "parecer_gerado".
+    tempos = []
+    for dados in (
+        AuditLog.objects.filter(categoria="fase", fase="parecer_gerado")
+        .order_by("-timestamp").values_list("dados", flat=True)[:500]
+    ):
+        v = (dados or {}).get("latency_s")
+        if isinstance(v, (int, float)) and v > 0:
+            tempos.append(v)
+    if len(tempos) >= MIN_AMOSTRA_COMUNIDADE:
+        fatos.append({"antes": "Tempo médio de geração de um parecer: ",
+                      "destaque": _formatar_duracao(sum(tempos) / len(tempos)), "depois": ""})
+    return fatos
+
+
+def _fato_comunidade():
+    """Um dado agregado sorteado a cada carregamento (ou None se não houver dado)."""
+    import random
+
+    fatos = _fatos_comunidade()
+    return random.choice(fatos) if fatos else None
+
 
 
 def _agrupar_por_sessao(processos):
