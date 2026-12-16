@@ -188,6 +188,12 @@
         </div>
         <!-- PDF iframe -->
         <iframe id="pdf-docs-frame" src="" style="border:none;width:100%;flex:1;display:block;"></iframe>
+        <div id="pdf-docs-erro" class="pj-empty" style="display:none;flex:1" role="alert">
+          <i class="ph ph-file-x pj-empty__ic"></i>
+          <p class="pj-empty__t">Não foi possível abrir o PDF.</p>
+          <p class="pj-empty__s">O arquivo pode ainda estar sendo processado. Tente de novo; se continuar, volte ao passo 1 e envie o PDF outra vez.</p>
+          <button type="button" class="pj-btn pj-btn--secondary pj-btn--sm" id="pdf-docs-retry">Tentar de novo</button>
+        </div>
       </div>
     </div>
 
@@ -958,8 +964,22 @@
     btn.classList.add('active');
     var tipo = btn.dataset.tipo;
     var url = pdfUrlTpl.replace('__TIPO__', tipo);
-    document.getElementById('pdf-docs-frame').src = url + '#zoom=page-width';
+    carregarPdf(url);
   };
+
+  var _pdfUltimaUrl = '';
+  function carregarPdf(url) {
+    _pdfUltimaUrl = url;
+    var frame = document.getElementById('pdf-docs-frame');
+    var erro = document.getElementById('pdf-docs-erro');
+    function falhou() { frame.style.display = 'none'; erro.style.display = 'flex'; }
+    function ok() { erro.style.display = 'none'; frame.style.display = 'block'; frame.src = url + '#zoom=page-width'; }
+    fetch(url, { method: 'HEAD', credentials: 'same-origin' })
+      .then(function(r) { if (r.ok) ok(); else falhou(); })
+      .catch(falhou);
+  }
+  var _pdfRetry = document.getElementById('pdf-docs-retry');
+  if (_pdfRetry) _pdfRetry.addEventListener('click', function() { if (_pdfUltimaUrl) carregarPdf(_pdfUltimaUrl); });
 
   window.triggerPdfSearch = function() {
     var frame = document.getElementById('pdf-docs-frame');

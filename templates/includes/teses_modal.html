@@ -88,9 +88,10 @@
 
             <!-- Lista -->
             <div class="tm-list" id="teses-lista">
-                <div id="teses-empty" class="tm-empty">
-                    <i class="ph ph-books"></i>
-                    <p>Nenhuma tese encontrada.</p>
+                <div id="teses-empty" class="pj-empty">
+                    <i class="ph ph-books pj-empty__ic"></i>
+                    <p class="pj-empty__t">Nenhuma tese encontrada.</p>
+                    <p class="pj-empty__s">Ajuste a busca ou os filtros, ou cadastre uma nova tese.</p>
                 </div>
             </div>
         </div>
@@ -140,9 +141,10 @@ async function teseCarregar() {
         // Limpar
         lista.innerHTML = '';
         if (teses.length === 0) {
-            lista.innerHTML = `<div class="tm-empty">
-                <i class="ph ph-books"></i>
-                <p>Nenhuma tese encontrada.</p>
+            lista.innerHTML = `<div class="pj-empty">
+                <i class="ph ph-books pj-empty__ic"></i>
+                <p class="pj-empty__t">Nenhuma tese encontrada.</p>
+                <p class="pj-empty__s">Ajuste a busca ou os filtros, ou cadastre uma nova tese.</p>
             </div>`;
             return;
         }

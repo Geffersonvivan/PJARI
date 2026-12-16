@@ -7,7 +7,7 @@
   <div class="pj-mfe-bar pj-gutter" style="padding:8px 50px;overflow:visible;">
     {% for pasta in pastas %}
       {% if pasta.total_processos == 0 %}
-      <span class="pj-mfe-ghost">{{ pasta.nome|nome_mes_abrev|lower }}</span>
+      <span class="pj-mfe-ghost" title="Sem processos em {{ pasta.nome|nome_mes }}" aria-label="{{ pasta.nome|nome_mes }}: sem processos">{{ pasta.nome|nome_mes_abrev|lower }}</span>
       {% else %}
       <div class="pj-mf-chipwrap">
         <button type="button" class="pj-mfe-ac{% if pasta.is_current %} current{% endif %}">

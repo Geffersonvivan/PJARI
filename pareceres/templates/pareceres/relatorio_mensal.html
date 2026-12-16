@@ -97,9 +97,10 @@
   {% endif %}
 
   {% if not itens %}
-  <div class="pj-card rm-empty">
-    <i class="ph ph-clipboard-text" style="font-size:48px;"></i>
-    <p>Nenhum processo finalizado {% if sessao %}nesta sessão{% else %}neste mês{% endif %}.</p>
+  <div class="pj-card pj-empty">
+    <i class="ph ph-clipboard-text pj-empty__ic"></i>
+    <p class="pj-empty__t">Nenhum processo finalizado {% if sessao %}nesta sessão{% else %}neste mês{% endif %}.</p>
+    <p class="pj-empty__s">Quando você finalizar um processo e guardá-lo nesta pasta, ele aparece aqui.</p>
   </div>
   {% endif %}
 
