@@ -65,7 +65,29 @@ def home(request):
         pasta.is_current = pasta.posicao == mes_atual - 1
     ctx = {"pastas": pastas}
     ctx.update(_painel_advogado(request.user))
+    ctx.update(_onboarding(request))
     return render(request, "pareceres/home.html", ctx)
+
+
+def _onboarding(request):
+    """Checklist de missões (durante o trial) e flag do tour do 1º acesso."""
+    from core.services.missoes import calcular_missoes
+    from core.views import dados_indicacao
+
+    user = request.user
+    try:
+        profile = user.profile
+    except Exception:
+        return {"mostrar_tour": False, "missoes_visivel": False}
+    ctx = {"mostrar_tour": not profile.has_seen_tour, "missoes_visivel": False}
+    # Trial = ainda sem plano pago. Some quando todas as missões foram feitas.
+    if not profile.is_pro:
+        m = calcular_missoes(user)
+        if not m["completo"]:
+            ctx["missoes_visivel"] = True
+            ctx["missoes"] = m
+            ctx["indicacao"] = dados_indicacao(user, request)
+    return ctx
 
 
 RESULTADOS_FINAIS = ("DEFERIDO", "INDEFERIDO")

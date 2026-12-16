@@ -125,6 +125,29 @@
   .pa-welcome { background: var(--pj-primary-soft); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); font-size: .9375rem; color: var(--ink); }
   .pa-comm { font-size: .8125rem; color: var(--ink-subtle); margin-bottom: var(--space-4); }
   .pa-comm b { color: var(--ink); font-weight: 600; }
+  /* Missões (onboarding) */
+  .ms-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: var(--space-4); margin-bottom: var(--space-4); }
+  .ms-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-2); }
+  .ms-head b { color: var(--ink); font-size: .9375rem; }
+  .ms-head span { font-size: .8125rem; color: var(--ink-subtle); }
+  .ms-bar { height: 8px; border-radius: 9999px; background: var(--pj-primary-soft); overflow: hidden; margin-bottom: var(--space-3); }
+  .ms-bar i { display: block; height: 100%; background: var(--pj-primary); border-radius: 9999px; }
+  .ms-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-2) var(--space-4); }
+  .ms-list li { display: flex; align-items: center; gap: var(--space-2); font-size: .875rem; color: var(--ink); }
+  .ms-list li.feita { color: var(--ink-subtle); text-decoration: line-through; }
+  .ms-dot { width: 18px; height: 18px; flex: none; border-radius: 9999px; border: 2px solid var(--border-strong); display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 11px; }
+  .ms-list li.feita .ms-dot { background: var(--pj-primary); border-color: var(--pj-primary); }
+  .ms-ref { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--border); font-size: .8125rem; color: var(--ink-subtle); }
+  .ms-ref__row { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
+  .ms-ref__row input { flex: 1; min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-lg, 8px); padding: 6px 10px; font-size: .8125rem; background: var(--bg-muted); color: var(--ink); }
+  /* Tour do 1º acesso */
+  .tour-ov { position: fixed; inset: 0; z-index: 9990; background: rgba(0,0,0,.35); }
+  .tour-hl { z-index: 9995 !important; outline: 3px solid var(--pj-primary); outline-offset: 4px; border-radius: 8px; }
+  .tour-pop { position: fixed; z-index: 9999; width: min(320px, calc(100vw - 32px)); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: 0 20px 50px rgba(0,0,0,.25); padding: var(--space-4); }
+  .tour-pop h4 { font-size: 1rem; font-weight: 700; color: var(--ink); margin: 0 0 var(--space-1); }
+  .tour-pop p { font-size: .875rem; color: var(--ink-subtle); margin: 0 0 var(--space-3); }
+  .tour-pop__f { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+  .tour-pop__n { font-size: .75rem; color: var(--ink-subtle); }
   /* Modal de exclusão */
   .me-overlay { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; }
   #modal-excluir.hidden { display: none; }
@@ -173,13 +196,38 @@
   <p class="pa-comm"><b>{{ comunidade_advogados }}</b> advogado{{ comunidade_advogados|pluralize }} usando o P-JARI · <b>{{ comunidade_resolvidos }}</b> processo{{ comunidade_resolvidos|pluralize }} já resolvido{{ comunidade_resolvidos|pluralize }} na plataforma</p>
   {% endif %}
 
+  {% if missoes_visivel %}
+  <!-- ── MISSÕES (onboarding durante o trial) ─────────────── -->
+  <section class="ms-card" id="missoes" aria-label="Missões de boas-vindas">
+    <div class="ms-head"><b>Suas missões</b><span>{{ missoes.feitas }} de {{ missoes.total }} concluídas</span></div>
+    <div class="ms-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ missoes.percentual }}"><i style="width:{{ missoes.percentual }}%"></i></div>
+    <ul class="ms-list">
+      {% for m in missoes.missoes %}
+      <li class="{% if m.feita %}feita{% endif %}" data-missao="{{ m.chave }}"><span class="ms-dot">{% if m.feita %}&#10003;{% endif %}</span>{{ m.titulo }}</li>
+      {% endfor %}
+    </ul>
+    <div class="ms-ref" id="indicacao">
+      {% if indicacao.desbloqueado %}
+      <b>Indique um colega:</b> quando ele se cadastrar pelo seu link, vocês dois ganham +{{ indicacao.credito_indicador }} créditos (até {{ indicacao.teto }} indicações premiadas para você).
+      <div class="ms-ref__row">
+        <input type="text" readonly value="{{ indicacao.link }}" id="ref-link" aria-label="Seu link de indicação">
+        <button type="button" class="pj-btn pj-btn--secondary" onclick="copiarLinkIndicacao(this)">Copiar link</button>
+      </div>
+      <div style="margin-top:6px">{{ indicacao.convertidas }} cadastro{{ indicacao.convertidas|pluralize }} pelo seu link · {{ indicacao.premiadas }} de {{ indicacao.teto }} premiad{{ indicacao.premiadas|pluralize:"a,as" }}</div>
+      {% else %}
+      Indicação libera com {{ indicacao.necessarios }} processos criados: faltam {{ indicacao.faltam }}. Aí vocês dois ganham +{{ indicacao.credito_indicador }} créditos por colega que se cadastrar.
+      {% endif %}
+    </div>
+  </section>
+  {% endif %}
+
   <!-- ── PROGRESS CARD (Stepper pj-*) ──────────────────────── -->
   <div class="pj-card" style="padding:var(--space-5);margin-bottom:var(--space-6)">
     <div class="pj-st-head">
       <b>Passo 1 de 6</b>
       <s>Identificação</s>
     </div>
-    <div class="st">
+    <div class="st" data-tour="passos">
       {% with passo_atual=1 items="Identificação|Recorrente e auto,Documentos|Anexos do processo,Admissibilidade|Requisitos de admissão,Tese|Análise do mérito,Parecer|Voto e fundamentação,Finalizar|Revisar e salvar" %}
       {% for item in items|split:"," %}{% with parts=item|split:"|" %}
       <div class="pj-st-cell {% if forloop.counter == passo_atual %}cur{% endif %}">
@@ -354,4 +402,69 @@ document.getElementById("btn-confirmar-excluir").addEventListener("click", funct
   inp.addEventListener("change", function() { if (inp.files.length) pick(inp.files[0]); });
 })();
 </script>
+
+{% if missoes_visivel %}
+<script>
+function copiarLinkIndicacao(btn) {
+  var el = document.getElementById("ref-link");
+  el.select();
+  (navigator.clipboard ? navigator.clipboard.writeText(el.value) : Promise.resolve(document.execCommand("copy")))
+    .then(function(){ btn.textContent = "Copiado!"; setTimeout(function(){ btn.textContent = "Copiar link"; }, 2000); });
+}
+</script>
+{% endif %}
+{% if mostrar_tour %}
+<script>
+(function() {
+  var passos = [
+    {alvo: ".pj-mfe-bar", t: "Pastas por mês", d: "Seus processos finalizados ficam organizados aqui, mês a mês, e agrupados por sessão."},
+    {alvo: "[data-tour=passos]", t: "Os 6 passos do parecer", d: "Identificação, documentos, admissibilidade, tese, parecer e finalização. O sistema guia você em cada um."},
+    {alvo: "[data-tour=ajuda]", t: "Dúvida em qualquer tela?", d: "Toque no ponto de interrogação para ver a explicação da tela em que você está."}
+  ].filter(function(p){ return document.querySelector(p.alvo); });
+  if (!passos.length) return;
+  var i = 0, ov, pop, atual;
+  function csrf() { var el = document.querySelector("[name=csrfmiddlewaretoken]"); return el ? el.value : ""; }
+  function limpar() {
+    if (!atual) return;
+    atual.classList.remove("tour-hl");
+    if (atual.dataset.tourPos) { atual.style.position = ""; delete atual.dataset.tourPos; }
+  }
+  function fechar() {
+    limpar();
+    if (ov) ov.remove(); if (pop) pop.remove();
+    fetch("{% url 'core:api_onboarding_dismiss' %}", {method: "POST", headers: {"X-CSRFToken": csrf()}});
+  }
+  function mostrar() {
+    limpar();
+    var p = passos[i];
+    atual = document.querySelector(p.alvo);
+    if (getComputedStyle(atual).position === "static") { atual.style.position = "relative"; atual.dataset.tourPos = "1"; }
+    atual.classList.add("tour-hl");
+    atual.scrollIntoView({block: "center"});
+    var r = atual.getBoundingClientRect();
+    pop.innerHTML = "<h4></h4><p></p><div class='tour-pop__f'><span class='tour-pop__n'></span><span></span></div>";
+    pop.querySelector("h4").textContent = p.t;
+    pop.querySelector("p").textContent = p.d;
+    pop.querySelector(".tour-pop__n").textContent = (i + 1) + " de " + passos.length;
+    var acoes = pop.querySelector(".tour-pop__f span:last-child");
+    var pular = document.createElement("button");
+    pular.className = "pj-btn pj-btn--ghost"; pular.textContent = "Pular"; pular.onclick = fechar;
+    var prox = document.createElement("button");
+    prox.className = "pj-btn pj-btn--primary"; prox.textContent = i === passos.length - 1 ? "Concluir" : "Próximo";
+    prox.onclick = function(){ if (i === passos.length - 1) fechar(); else { i++; mostrar(); } };
+    acoes.appendChild(pular); acoes.appendChild(prox);
+    var top = r.bottom + 12;
+    if (top + 190 > window.innerHeight) top = Math.max(12, r.top - 190);
+    pop.style.top = top + "px";
+    pop.style.left = Math.min(Math.max(12, r.left), window.innerWidth - 332) + "px";
+  }
+  window.addEventListener("load", function() {
+    ov = document.createElement("div"); ov.className = "tour-ov"; ov.onclick = fechar;
+    pop = document.createElement("div"); pop.className = "tour-pop"; pop.setAttribute("role", "dialog");
+    document.body.appendChild(ov); document.body.appendChild(pop);
+    mostrar();
+  });
+})();
+</script>
+{% endif %}
 {% endblock %}

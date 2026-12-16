@@ -1,0 +1,74 @@
+from django.contrib.auth.models import User
+from django.test import TestCase
+
+from core.models import Indicacao
+from core.services.indicacao import converter_indicacao, obter_convite
+from core.services.missoes import calcular_missoes
+from pareceres.models import Documento, Processo
+
+
+def _feitas(user):
+    return {m["chave"] for m in calcular_missoes(user)["missoes"] if m["feita"]}
+
+
+class MissoesTest(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="adv", password="x")
+
+    def test_usuario_novo_sem_missoes(self):
+        m = calcular_missoes(self.user)
+        self.assertEqual(m["feitas"], 0)
+        self.assertEqual(m["total"], 5)
+
+    def test_missoes_refletem_os_dados(self):
+        p1 = Processo.objects.create(user=self.user)
+        self.assertEqual(_feitas(self.user), set())
+        Documento.objects.create(processo=p1, tipo="autuacao", arquivo="uploads/a.pdf")
+        self.assertEqual(_feitas(self.user), {"pdf"})
+        p1.resultado_final = "DEFERIDO"
+        p1.save()
+        self.assertEqual(_feitas(self.user), {"pdf", "finalizar"})
+        Processo.objects.create(user=self.user)
+        Processo.objects.create(user=self.user)
+        self.assertIn("tres", _feitas(self.user))
+        obter_convite(self.user)
+        self.assertIn("convidar", _feitas(self.user))
+        self.assertNotIn("convertida", _feitas(self.user))
+        outro = User.objects.create_user(username="novo", password="x")
+        converter_indicacao(obter_convite(self.user), outro)
+        self.assertIn("convertida", _feitas(self.user))
+        self.assertTrue(Indicacao.objects.filter(indicador=self.user, status="convertido").exists())
+
+
+class HomeOnboardingTest(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="adv", password="x")
+        self.client.login(username="adv", password="x")
+
+    def test_checklist_aparece_durante_o_trial_e_convive_com_painel(self):
+        r = self.client.get("/app/")
+        self.assertContains(r, 'id="missoes"')
+        self.assertContains(r, "primeiro processo")  # boas-vindas do painel continua
+
+    def test_checklist_com_link_so_apos_3_processos(self):
+        r = self.client.get("/app/")
+        self.assertNotContains(r, 'id="ref-link"')
+        for _ in range(3):
+            Processo.objects.create(user=self.user)
+        r = self.client.get("/app/")
+        self.assertContains(r, 'id="ref-link"')
+        self.assertContains(r, "/convite/")
+
+    def test_checklist_some_para_assinante(self):
+        self.user.profile.is_pro = True
+        self.user.profile.save()
+        self.assertNotContains(self.client.get("/app/"), 'id="missoes"')
+
+    def test_tour_so_com_has_seen_tour_false(self):
+        self.assertTrue(self.client.get("/app/").context["mostrar_tour"])
+        self.assertContains(self.client.get("/app/"), "Pastas por mês")
+        r = self.client.post("/api/onboarding/dismiss/")
+        self.assertEqual(r.status_code, 200)
+        r = self.client.get("/app/")
+        self.assertFalse(r.context["mostrar_tour"])
+        self.assertNotContains(r, "Pastas por mês")
