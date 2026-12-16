@@ -67,3 +67,6 @@ Template_referencia*/
 
 # graphify (grafo de conhecimento gerado — artefatos locais)
 graphify-out/
+
+# Pesquisa do estudo (PDFs normativos pesados, ~145 MB): só local, não vai pro repo
+docs/estudo/
