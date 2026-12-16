@@ -140,3 +140,58 @@ class TermoAceite(models.Model):
     def usuario_aceitou(cls, user, versao="1.0"):
         """Verifica se o usuário aceitou a versão vigente."""
         return cls.objects.filter(user=user, versao=versao).exists()
+
+
+class Indicacao(models.Model):
+    """Programa de indicação.
+
+    Cada indicador tem um código estável. A linha "pendente" (sem indicado) é o
+    convite/link do indicador; cada cadastro que converte gera uma linha
+    "convertido" própria, com o indicado preenchido. As constraints impedem
+    indicar duas vezes o mesmo usuário e conceder créditos duas vezes ao mesmo par.
+    """
+
+    STATUS_PENDENTE = "pendente"
+    STATUS_CONVERTIDO = "convertido"
+    STATUS_CHOICES = [
+        (STATUS_PENDENTE, "Pendente"),
+        (STATUS_CONVERTIDO, "Convertido"),
+    ]
+
+    indicador = models.ForeignKey(User, on_delete=models.CASCADE, related_name="indicacoes_feitas")
+    indicado = models.ForeignKey(
+        User, on_delete=models.CASCADE, null=True, blank=True, related_name="indicacoes_recebidas"
+    )
+    codigo = models.SlugField(max_length=32, db_index=True)
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default=STATUS_PENDENTE)
+    creditos_indicador_concedidos = models.BooleanField(default=False)
+    creditos_indicado_concedidos = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    converted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Indicação"
+        verbose_name_plural = "Indicações"
+        constraints = [
+            # um usuário só pode ser indicado uma vez (e nunca por si mesmo)
+            models.UniqueConstraint(
+                fields=["indicado"], condition=models.Q(indicado__isnull=False),
+                name="indicacao_indicado_unico",
+            ),
+            models.UniqueConstraint(
+                fields=["indicador", "indicado"], condition=models.Q(indicado__isnull=False),
+                name="indicacao_par_unico",
+            ),
+            # um único convite pendente (link) por indicador
+            models.UniqueConstraint(
+                fields=["indicador"], condition=models.Q(indicado__isnull=True),
+                name="indicacao_convite_unico_por_indicador",
+            ),
+            models.CheckConstraint(
+                check=~models.Q(indicado=models.F("indicador")),
+                name="indicacao_sem_autoindicacao",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.indicador_id} → {self.indicado_id or '—'} ({self.status})"

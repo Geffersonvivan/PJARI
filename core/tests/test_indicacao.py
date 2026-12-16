@@ -1,0 +1,90 @@
+from django.contrib.auth.models import User
+from django.db import IntegrityError, transaction
+from django.test import TestCase
+
+from core.models import Indicacao
+from core.services.indicacao import (
+    TETO_INDICACOES_PREMIADAS,
+    converter_indicacao,
+    obter_convite,
+)
+from pareceres.models import Processo
+
+
+def _usuario(nome, processos=0):
+    u = User.objects.create_user(username=nome, password="x")
+    for _ in range(processos):
+        Processo.objects.create(user=u)
+    return u
+
+
+def _creditos(u):
+    u.profile.refresh_from_db()
+    return u.profile.credits
+
+
+class ConverterIndicacaoTest(TestCase):
+    def setUp(self):
+        self.indicador = _usuario("indicador", processos=3)
+        self.convite = obter_convite(self.indicador)
+
+    def test_conversao_concede_5_a_cada_lado(self):
+        novo = _usuario("novo")
+        conv = converter_indicacao(self.convite, novo)
+        self.assertEqual(_creditos(self.indicador), 10)
+        self.assertEqual(_creditos(novo), 10)
+        self.assertEqual(conv.status, "convertido")
+        self.assertEqual(conv.indicado, novo)
+        self.assertIsNotNone(conv.converted_at)
+        self.assertTrue(conv.creditos_indicador_concedidos)
+        self.assertTrue(conv.creditos_indicado_concedidos)
+
+    def test_repetir_conversao_nao_concede_de_novo(self):
+        novo = _usuario("novo")
+        converter_indicacao(self.convite, novo)
+        converter_indicacao(self.convite, novo)
+        self.assertEqual(_creditos(self.indicador), 10)
+        self.assertEqual(_creditos(novo), 10)
+        self.assertEqual(Indicacao.objects.filter(indicado=novo).count(), 1)
+
+    def test_indicado_so_pode_ser_indicado_uma_vez(self):
+        outro = _usuario("outro", processos=3)
+        convite2 = obter_convite(outro)
+        novo = _usuario("novo")
+        converter_indicacao(self.convite, novo)
+        self.assertIsNone(converter_indicacao(convite2, novo))
+        self.assertEqual(_creditos(outro), 5)
+        self.assertEqual(_creditos(novo), 10)
+
+    def test_teto_de_10_para_o_indicador_mas_indicado_ainda_ganha(self):
+        for i in range(TETO_INDICACOES_PREMIADAS):
+            converter_indicacao(self.convite, _usuario(f"n{i}"))
+        self.assertEqual(_creditos(self.indicador), 5 + 5 * TETO_INDICACOES_PREMIADAS)
+        extra = _usuario("extra")
+        conv = converter_indicacao(self.convite, extra)
+        self.assertEqual(_creditos(self.indicador), 5 + 5 * TETO_INDICACOES_PREMIADAS)
+        self.assertEqual(_creditos(extra), 10)
+        self.assertFalse(conv.creditos_indicador_concedidos)
+        self.assertTrue(conv.creditos_indicado_concedidos)
+
+    def test_autoindicacao_e_impedida(self):
+        self.assertIsNone(converter_indicacao(self.convite, self.indicador))
+        self.assertEqual(_creditos(self.indicador), 5)
+        self.assertFalse(Indicacao.objects.filter(indicado=self.indicador).exists())
+
+    def test_constraint_bloqueia_autoindicacao_e_par_duplicado(self):
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Indicacao.objects.create(indicador=self.indicador, indicado=self.indicador, codigo="x")
+        novo = _usuario("novo")
+        Indicacao.objects.create(indicador=self.indicador, indicado=novo, codigo="x")
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Indicacao.objects.create(indicador=self.indicador, indicado=novo, codigo="x")
+
+
+class ConviteTest(TestCase):
+    def test_sem_3_processos_nao_ha_convite(self):
+        self.assertIsNone(obter_convite(_usuario("a", processos=2)))
+
+    def test_convite_e_estavel(self):
+        u = _usuario("a", processos=3)
+        self.assertEqual(obter_convite(u).pk, obter_convite(u).pk)
