@@ -1,9 +1,9 @@
 """Programa de indicação: link, conversão e concessão idempotente de créditos.
 
 Regras fechadas com o dono:
-- gatilho: o usuário precisa ter 3 processos criados para ter link de indicação;
+- gatilho: o usuário precisa ter 2 processos resolvidos (deferido ou indeferido) para ter link de indicação;
 - quando uma indicação converte, o indicado ganha +5 (boas-vindas) e o indicador +5;
-- teto de 10 indicações premiadas por indicador (depois disso só o indicado ganha);
+- sem teto: o indicador ganha +5 em toda conversão;
 - nunca conceder duas vezes ao mesmo par.
 """
 
@@ -21,13 +21,17 @@ _log = logging.getLogger(__name__)
 
 CREDITOS_INDICADOR = 5
 CREDITOS_INDICADO = 5
-TETO_INDICACOES_PREMIADAS = 10
-PROCESSOS_PARA_DESTRAVAR = 3
+PROCESSOS_PARA_DESTRAVAR = 2
+RESULTADOS_RESOLVIDOS = ("DEFERIDO", "INDEFERIDO")
+
+
+def processos_resolvidos(user):
+    return user.processos.filter(resultado_final__in=RESULTADOS_RESOLVIDOS).count()
 
 
 def pode_indicar(user):
-    """Gatilho: ter pelo menos 3 processos criados."""
-    return user.processos.count() >= PROCESSOS_PARA_DESTRAVAR
+    """Gatilho: ter pelo menos 2 processos resolvidos."""
+    return processos_resolvidos(user) >= PROCESSOS_PARA_DESTRAVAR
 
 
 def _gerar_codigo():
@@ -82,7 +86,7 @@ def converter_indicacao(indicacao, indicado_user):
         return None
 
     with transaction.atomic():
-        # Serializa conversões do mesmo indicador (teto) e do mesmo indicado.
+        # Serializa conversões do mesmo indicador e do mesmo indicado.
         list(User.objects.select_for_update().filter(pk__in=[indicador_id, indicado_user.pk]).order_by("pk"))
 
         existente = Indicacao.objects.filter(indicado=indicado_user).first()
@@ -101,12 +105,8 @@ def converter_indicacao(indicacao, indicado_user):
         _creditar(indicado_user.pk, CREDITOS_INDICADO)
         conv.creditos_indicado_concedidos = True
 
-        premiadas = Indicacao.objects.filter(
-            indicador_id=indicador_id, creditos_indicador_concedidos=True
-        ).count()
-        if premiadas < TETO_INDICACOES_PREMIADAS:
-            _creditar(indicador_id, CREDITOS_INDICADOR)
-            conv.creditos_indicador_concedidos = True
+        _creditar(indicador_id, CREDITOS_INDICADOR)
+        conv.creditos_indicador_concedidos = True
 
         conv.save(update_fields=["creditos_indicado_concedidos", "creditos_indicador_concedidos"])
         _log.info(

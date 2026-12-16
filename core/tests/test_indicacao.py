@@ -4,17 +4,18 @@ from django.test import TestCase
 
 from core.models import Indicacao
 from core.services.indicacao import (
-    TETO_INDICACOES_PREMIADAS,
     converter_indicacao,
     obter_convite,
 )
 from pareceres.models import Processo
 
 
-def _usuario(nome, processos=0):
+def _usuario(nome, processos=0, resolvidos=0):
     u = User.objects.create_user(username=nome, password="x")
     for _ in range(processos):
         Processo.objects.create(user=u)
+    for i in range(resolvidos):
+        Processo.objects.create(user=u, resultado_final="DEFERIDO" if i % 2 == 0 else "INDEFERIDO")
     return u
 
 
@@ -25,7 +26,7 @@ def _creditos(u):
 
 class ConverterIndicacaoTest(TestCase):
     def setUp(self):
-        self.indicador = _usuario("indicador", processos=3)
+        self.indicador = _usuario("indicador", resolvidos=2)
         self.convite = obter_convite(self.indicador)
 
     def test_conversao_concede_5_a_cada_lado(self):
@@ -48,7 +49,7 @@ class ConverterIndicacaoTest(TestCase):
         self.assertEqual(Indicacao.objects.filter(indicado=novo).count(), 1)
 
     def test_indicado_so_pode_ser_indicado_uma_vez(self):
-        outro = _usuario("outro", processos=3)
+        outro = _usuario("outro", resolvidos=2)
         convite2 = obter_convite(outro)
         novo = _usuario("novo")
         converter_indicacao(self.convite, novo)
@@ -56,16 +57,11 @@ class ConverterIndicacaoTest(TestCase):
         self.assertEqual(_creditos(outro), 5)
         self.assertEqual(_creditos(novo), 10)
 
-    def test_teto_de_10_para_o_indicador_mas_indicado_ainda_ganha(self):
-        for i in range(TETO_INDICACOES_PREMIADAS):
-            converter_indicacao(self.convite, _usuario(f"n{i}"))
-        self.assertEqual(_creditos(self.indicador), 5 + 5 * TETO_INDICACOES_PREMIADAS)
-        extra = _usuario("extra")
-        conv = converter_indicacao(self.convite, extra)
-        self.assertEqual(_creditos(self.indicador), 5 + 5 * TETO_INDICACOES_PREMIADAS)
-        self.assertEqual(_creditos(extra), 10)
-        self.assertFalse(conv.creditos_indicador_concedidos)
-        self.assertTrue(conv.creditos_indicado_concedidos)
+    def test_indicacao_ilimitada_indicador_sempre_ganha(self):
+        for i in range(15):
+            conv = converter_indicacao(self.convite, _usuario(f"n{i}"))
+            self.assertTrue(conv.creditos_indicador_concedidos)
+        self.assertEqual(_creditos(self.indicador), 5 + 5 * 15)
 
     def test_autoindicacao_e_impedida(self):
         self.assertIsNone(converter_indicacao(self.convite, self.indicador))
@@ -82,11 +78,18 @@ class ConverterIndicacaoTest(TestCase):
 
 
 class ConviteTest(TestCase):
-    def test_sem_3_processos_nao_ha_convite(self):
-        self.assertIsNone(obter_convite(_usuario("a", processos=2)))
+    def test_sem_2_resolvidos_nao_ha_convite(self):
+        # criados e em andamento não contam; 1 resolvido ainda não basta
+        self.assertIsNone(obter_convite(_usuario("a", processos=5, resolvidos=1)))
+        self.assertIsNotNone(obter_convite(_usuario("b", resolvidos=2)))
+
+    def test_nao_conhecido_nao_conta_como_resolvido(self):
+        u = _usuario("a", resolvidos=1)
+        Processo.objects.create(user=u, resultado_final="NAO_CONHECIDO")
+        self.assertIsNone(obter_convite(u))
 
     def test_convite_e_estavel(self):
-        u = _usuario("a", processos=3)
+        u = _usuario("a", resolvidos=2)
         self.assertEqual(obter_convite(u).pk, obter_convite(u).pk)
 
 
@@ -97,7 +100,7 @@ from core.middleware_indicacao import COOKIE_REF  # noqa: E402
 
 class CapturaRefTest(TestCase):
     def setUp(self):
-        self.indicador = _usuario("indicador", processos=3)
+        self.indicador = _usuario("indicador", resolvidos=2)
         self.convite = obter_convite(self.indicador)
         self.client = Client()
 
@@ -162,8 +165,8 @@ class CapturaRefTest(TestCase):
 
 
 class ApiIndicacaoTest(TestCase):
-    def test_bloqueada_com_menos_de_3_processos(self):
-        u = _usuario("a", processos=2)
+    def test_bloqueada_com_menos_de_2_resolvidos(self):
+        u = _usuario("a", processos=5, resolvidos=1)
         self.client.force_login(u)
         d = self.client.get("/api/indicacao/").json()
         self.assertFalse(d["desbloqueado"])
@@ -171,8 +174,8 @@ class ApiIndicacaoTest(TestCase):
         self.assertIsNone(d["link"])
         self.assertFalse(Indicacao.objects.filter(indicador=u).exists())
 
-    def test_libera_link_com_3_processos(self):
-        u = _usuario("a", processos=3)
+    def test_libera_link_com_2_resolvidos(self):
+        u = _usuario("a", resolvidos=2)
         self.client.force_login(u)
         d = self.client.get("/api/indicacao/").json()
         self.assertTrue(d["desbloqueado"])

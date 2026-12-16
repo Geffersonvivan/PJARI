@@ -28,9 +28,11 @@ class MissoesTest(TestCase):
         p1.resultado_final = "DEFERIDO"
         p1.save()
         self.assertEqual(_feitas(self.user), {"pdf", "finalizar"})
-        Processo.objects.create(user=self.user)
-        Processo.objects.create(user=self.user)
-        self.assertIn("tres", _feitas(self.user))
+        self.assertNotIn("resolver", _feitas(self.user))  # 1 resolvido ainda não basta
+        Processo.objects.create(user=self.user)  # em andamento não conta
+        self.assertNotIn("resolver", _feitas(self.user))
+        Processo.objects.create(user=self.user, resultado_final="INDEFERIDO")
+        self.assertIn("resolver", _feitas(self.user))
         obter_convite(self.user)
         self.assertIn("convidar", _feitas(self.user))
         self.assertNotIn("convertida", _feitas(self.user))
@@ -50,11 +52,14 @@ class HomeOnboardingTest(TestCase):
         self.assertContains(r, 'id="missoes"')
         self.assertContains(r, "primeiro processo")  # boas-vindas do painel continua
 
-    def test_checklist_com_link_so_apos_3_processos(self):
+    def test_checklist_com_link_so_apos_2_resolvidos(self):
         r = self.client.get("/app/")
         self.assertNotContains(r, 'id="ref-link"')
         for _ in range(3):
-            Processo.objects.create(user=self.user)
+            Processo.objects.create(user=self.user)  # criados não destravam
+        self.assertNotContains(self.client.get("/app/"), 'id="ref-link"')
+        for _ in range(2):
+            Processo.objects.create(user=self.user, resultado_final="DEFERIDO")
         r = self.client.get("/app/")
         self.assertContains(r, 'id="ref-link"')
         self.assertContains(r, "/convite/")

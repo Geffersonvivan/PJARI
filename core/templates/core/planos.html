@@ -169,12 +169,12 @@
   {% if indicacao.desbloqueado %}
   <section class="pl-ref" id="indicacao">
     <h2>Indique um colega e ganhe créditos</h2>
-    <p>Quando ele se cadastrar pelo seu link, vocês dois ganham +{{ indicacao.credito_indicador }} créditos (até {{ indicacao.teto }} indicações premiadas para você).</p>
+    <p>Quando ele se cadastrar pelo seu link, vocês dois ganham +{{ indicacao.credito_indicador }} créditos.</p>
     <div class="pl-ref__row">
       <input type="text" readonly value="{{ indicacao.link }}" id="ref-link" aria-label="Seu link de indicação">
       <button type="button" class="pj-btn pj-btn--secondary" onclick="copiarLinkIndicacao(this)">Copiar link</button>
     </div>
-    <p>{{ indicacao.convertidas }} cadastro{{ indicacao.convertidas|pluralize }} pelo seu link · {{ indicacao.premiadas }} de {{ indicacao.teto }} premiad{{ indicacao.premiadas|pluralize:"a,as" }}</p>
+    <p>{{ indicacao.convertidas }} cadastro{{ indicacao.convertidas|pluralize }} pelo seu link · {{ indicacao.premiadas }} premiad{{ indicacao.premiadas|pluralize:"a,as" }}</p>
   </section>
   {% endif %}
 

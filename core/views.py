@@ -157,7 +157,7 @@ def dados_indicacao(user, request=None):
     from .models import Indicacao
     from .services import indicacao as svc
 
-    processos = user.processos.count()
+    processos = svc.processos_resolvidos(user)
     desbloqueado = processos >= svc.PROCESSOS_PARA_DESTRAVAR
     dados = {
         "desbloqueado": desbloqueado,
@@ -171,7 +171,6 @@ def dados_indicacao(user, request=None):
         "premiadas": Indicacao.objects.filter(
             indicador=user, creditos_indicador_concedidos=True
         ).count(),
-        "teto": svc.TETO_INDICACOES_PREMIADAS,
         "credito_indicador": svc.CREDITOS_INDICADOR,
         "credito_indicado": svc.CREDITOS_INDICADO,
     }
@@ -184,5 +183,5 @@ def dados_indicacao(user, request=None):
 
 @login_required
 def api_indicacao(request):
-    """Link de indicação do usuário e andamento (só com 3+ processos)."""
+    """Link de indicação do usuário e andamento (só com 2+ processos resolvidos)."""
     return JsonResponse(dados_indicacao(request.user, request))

@@ -23,9 +23,9 @@ class PlanosUxTest(TestCase):
             data_inicio=agora, data_expiracao=agora + timedelta(days=30), is_active=True,
         )
 
-    def _processos(self, n):
+    def _processos(self, n, res="DEFERIDO"):
         for _ in range(n):
-            Processo.objects.create(user=self.user, recorrente="R")
+            Processo.objects.create(user=self.user, recorrente="R", resultado_final=res)
 
     def test_pro_nao_ve_ctas_de_venda(self):
         self._pro("pro")
@@ -43,8 +43,9 @@ class PlanosUxTest(TestCase):
         self.assertContains(r, "Assinar agora")
         self.assertNotContains(r, "Seu plano atual")
 
-    def test_indicacao_so_com_tres_processos(self):
-        self._processos(2)
+    def test_indicacao_so_com_dois_resolvidos(self):
+        self._processos(3, res="")  # criados mas não resolvidos
+        self._processos(1)
         self.assertNotContains(self.client.get("/planos/"), 'id="ref-link"')
         self._processos(1)
         r = self.client.get("/planos/")
@@ -53,7 +54,7 @@ class PlanosUxTest(TestCase):
 
     def test_indicacao_tambem_para_assinante(self):
         self._pro("basic")
-        self._processos(3)
+        self._processos(2)
         r = self.client.get("/planos/")
         self.assertContains(r, 'id="ref-link"')
         self.assertContains(r, "Seu plano atual")

@@ -1,21 +1,21 @@
 """Checklist de missões do onboarding, calculado dos dados reais do usuário."""
 
 from core.models import Indicacao
-from core.services.indicacao import PROCESSOS_PARA_DESTRAVAR
+from core.services.indicacao import PROCESSOS_PARA_DESTRAVAR, processos_resolvidos
 
 
 def calcular_missoes(user):
     from pareceres.models import Documento
 
     processos = user.processos.all()
-    n_processos = processos.count()
+    n_resolvidos = processos_resolvidos(user)
     itens = [
         ("pdf", "Suba o PDF de um processo seu",
          Documento.objects.filter(processo__user=user).exists()),
         ("finalizar", "Finalize um processo até o resultado",
          processos.exclude(resultado_final="").exists()),
-        ("tres", f"Crie {PROCESSOS_PARA_DESTRAVAR} processos ({min(n_processos, PROCESSOS_PARA_DESTRAVAR)}/{PROCESSOS_PARA_DESTRAVAR})",
-         n_processos >= PROCESSOS_PARA_DESTRAVAR),
+        ("resolver", f"Resolva {PROCESSOS_PARA_DESTRAVAR} processos ({min(n_resolvidos, PROCESSOS_PARA_DESTRAVAR)}/{PROCESSOS_PARA_DESTRAVAR})",
+         n_resolvidos >= PROCESSOS_PARA_DESTRAVAR),
         ("convidar", "Convide um colega (gere seu link de indicação)",
          Indicacao.objects.filter(indicador=user).exists()),
         ("convertida", "Um convidado se cadastrou",
