@@ -28,6 +28,19 @@ def _parse_mes_ano(request):
     return mes, ano
 
 
+# Estimativa fixa de tempo economizado por processo (não é medido de verdade).
+MIN_POUPADO_POR_PROCESSO = 40
+
+
+def _fmt_tempo_poupado(total_julgados):
+    """Tempo poupado ESTIMADO (~40 min/processo), sem zerar com poucos processos."""
+    minutos = total_julgados * MIN_POUPADO_POR_PROCESSO
+    if minutos < 60:
+        return f"{minutos} min"
+    h, m = divmod(minutos, 60)
+    return f"{h}h" if m == 0 else f"{h}h {m}min"
+
+
 @login_required
 def estatisticas_view(request):
     """Dashboard pessoal do usuário."""
@@ -43,7 +56,7 @@ def estatisticas_view(request):
     finalizados = base.exclude(resultado_final="")
 
     total_julgados = finalizados.count()
-    tempo_poupado_horas = (total_julgados * 40) // 60
+    tempo_poupado_fmt = _fmt_tempo_poupado(total_julgados)
 
     # Deferidos / Indeferidos
     deferidos = finalizados.filter(resultado_final="DEFERIDO").count()
@@ -105,7 +118,7 @@ def estatisticas_view(request):
 
     return render(request, "pareceres/dashboard.html", {
         "total_julgados": total_julgados,
-        "tempo_poupado_horas": tempo_poupado_horas,
+        "tempo_poupado_fmt": tempo_poupado_fmt,
         "deferidos": deferidos,
         "indeferidos": indeferidos,
         "taxa_deferimento": taxa_deferimento,
@@ -137,7 +150,7 @@ def estatisticas_gerais_view(request):
     finalizados = base.exclude(resultado_final="")
 
     total_julgados = finalizados.count()
-    tempo_poupado_horas = (total_julgados * 40) // 60
+    tempo_poupado_fmt = _fmt_tempo_poupado(total_julgados)
 
     from django.contrib.auth.models import User
     total_usuarios = User.objects.filter(is_superuser=False).count()
@@ -210,6 +223,17 @@ def estatisticas_gerais_view(request):
     ).count()
     taxa_interceptacao = int((inconsistencias / total_julgados) * 100) if total_julgados > 0 else 0
 
+    # Tempo médio de geração do parecer (medido): latency_s do log "parecer_gerado".
+    tempos_ger = []
+    for dados in AuditLog.objects.filter(
+        categoria="fase", fase="parecer_gerado",
+        timestamp__gte=inicio_mes, timestamp__lt=fim_mes,
+    ).values_list("dados", flat=True):
+        v = (dados or {}).get("latency_s")
+        if isinstance(v, (int, float)) and v > 0:
+            tempos_ger.append(v)
+    tempo_medio_geracao = round(sum(tempos_ger) / len(tempos_ger), 1) if tempos_ger else None
+
     # Erros recentes
     ultimos_erros = list(
         AuditLog.objects.filter(
@@ -221,8 +245,9 @@ def estatisticas_gerais_view(request):
 
     return render(request, "pareceres/dashboard_global.html", {
         "total_julgados": total_julgados,
-        "tempo_poupado_horas": tempo_poupado_horas,
+        "tempo_poupado_fmt": tempo_poupado_fmt,
         "total_usuarios": total_usuarios,
+        "tempo_medio_geracao": tempo_medio_geracao,
         "deferidos": deferidos,
         "indeferidos": indeferidos,
         "taxa_deferimento": taxa_deferimento,

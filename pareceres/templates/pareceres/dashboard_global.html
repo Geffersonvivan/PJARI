@@ -66,20 +66,16 @@
       <div class="db-stat__value">{{ total_julgados }}</div>
     </div>
     <div class="pj-card">
-      <div class="db-stat__label">Tempo Poupado</div>
-      <div class="db-stat__value db-stat__value--green">{{ tempo_poupado_horas }}h</div>
+      <div class="db-stat__label">Tempo poupado (estimado)</div>
+      <div class="db-stat__value db-stat__value--green">{{ tempo_poupado_fmt }}</div>
     </div>
     <div class="pj-card">
-      <div class="db-stat__label">Usuarios</div>
+      <div class="db-stat__label">Usuários</div>
       <div class="db-stat__value">{{ total_usuarios }}</div>
     </div>
     <div class="pj-card">
-      <div class="db-stat__label">Taxa Deferimento</div>
-      <div class="db-stat__value db-stat__value--green">{{ taxa_deferimento }}%</div>
-    </div>
-    <div class="pj-card">
-      <div class="db-stat__label">Blindagem Media</div>
-      <div class="db-stat__value">{{ score_medio }}%</div>
+      <div class="db-stat__label">Tempo médio de geração</div>
+      <div class="db-stat__value">{% if tempo_medio_geracao %}{{ tempo_medio_geracao }}s{% else %}—{% endif %}</div>
     </div>
   </div>
 
@@ -117,11 +113,11 @@
       <h3 class="db-h3">Auditoria</h3>
       <div class="db-audit">
         <div class="db-audit__row">
-          <span class="db-audit__label">Taxa de Interceptacao</span>
+          <span class="db-audit__label">Taxa de Interceptação</span>
           <span class="db-audit__val">{{ taxa_interceptacao }}%</span>
         </div>
         <div class="db-audit__row">
-          <span class="db-audit__label">Score Medio Blindagem</span>
+          <span class="db-audit__label">Score Médio Blindagem</span>
           <span class="db-audit__val">{{ score_medio }}%</span>
         </div>
       </div>
@@ -139,7 +135,7 @@
             <th>Chamadas</th>
             <th>Input Tokens</th>
             <th>Output Tokens</th>
-            <th>Latencia Media</th>
+            <th>Latência Média</th>
           </tr>
         </thead>
         <tbody>
