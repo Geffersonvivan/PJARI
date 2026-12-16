@@ -88,3 +88,93 @@ class ConviteTest(TestCase):
     def test_convite_e_estavel(self):
         u = _usuario("a", processos=3)
         self.assertEqual(obter_convite(u).pk, obter_convite(u).pk)
+
+
+from django.test import Client  # noqa: E402
+
+from core.middleware_indicacao import COOKIE_REF  # noqa: E402
+
+
+class CapturaRefTest(TestCase):
+    def setUp(self):
+        self.indicador = _usuario("indicador", processos=3)
+        self.convite = obter_convite(self.indicador)
+        self.client = Client()
+
+    def _cadastra_e_entra(self, nome="novo", ref=None):
+        novo = _usuario(nome)
+        if ref is not None:
+            self.client.cookies[COOKIE_REF] = ref
+        self.client.force_login(novo)
+        self.client.get("/app/")
+        return novo
+
+    def test_ref_na_landing_grava_cookie(self):
+        r = self.client.get("/", {"ref": self.convite.codigo})
+        self.assertEqual(r.cookies[COOKIE_REF].value, self.convite.codigo)
+
+    def test_link_curto_grava_cookie_e_redireciona(self):
+        r = self.client.get(f"/convite/{self.convite.codigo}/")
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(r.cookies[COOKIE_REF].value, self.convite.codigo)
+
+    def test_ref_malformado_nao_grava_cookie(self):
+        r = self.client.get("/", {"ref": "<script>"})
+        self.assertNotIn(COOKIE_REF, r.cookies)
+
+    def test_visitante_com_ref_valido_converte_uma_vez(self):
+        novo = self._cadastra_e_entra(ref=self.convite.codigo)
+        self.assertEqual(_creditos(novo), 10)
+        self.assertEqual(_creditos(self.indicador), 10)
+        # nova requisição não repete (cookie é consumido)
+        self.client.get("/app/")
+        self.assertEqual(_creditos(novo), 10)
+        self.assertEqual(_creditos(self.indicador), 10)
+        self.assertEqual(Indicacao.objects.filter(indicado=novo).count(), 1)
+
+    def test_ref_invalido_nao_quebra_e_nao_concede(self):
+        novo = self._cadastra_e_entra(ref="naoexiste")
+        self.assertEqual(_creditos(novo), 5)
+        self.assertEqual(_creditos(self.indicador), 5)
+
+    def test_ref_proprio_nao_concede(self):
+        self.client.cookies[COOKIE_REF] = self.convite.codigo
+        self.client.force_login(self.indicador)
+        r = self.client.get("/app/")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(_creditos(self.indicador), 5)
+
+    def test_sem_ref_cadastro_normal(self):
+        novo = self._cadastra_e_entra()
+        self.assertEqual(_creditos(novo), 5)
+        self.assertFalse(Indicacao.objects.filter(indicado=novo).exists())
+
+    def test_usuario_antigo_nao_converte(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        velho = _usuario("velho")
+        User.objects.filter(pk=velho.pk).update(date_joined=timezone.now() - timedelta(days=30))
+        self.client.cookies[COOKIE_REF] = self.convite.codigo
+        self.client.force_login(velho)
+        self.client.get("/app/")
+        self.assertEqual(_creditos(velho), 5)
+        self.assertEqual(_creditos(self.indicador), 5)
+
+
+class ApiIndicacaoTest(TestCase):
+    def test_bloqueada_com_menos_de_3_processos(self):
+        u = _usuario("a", processos=2)
+        self.client.force_login(u)
+        d = self.client.get("/api/indicacao/").json()
+        self.assertFalse(d["desbloqueado"])
+        self.assertEqual(d["faltam"], 1)
+        self.assertIsNone(d["link"])
+        self.assertFalse(Indicacao.objects.filter(indicador=u).exists())
+
+    def test_libera_link_com_3_processos(self):
+        u = _usuario("a", processos=3)
+        self.client.force_login(u)
+        d = self.client.get("/api/indicacao/").json()
+        self.assertTrue(d["desbloqueado"])
+        self.assertIn("/convite/", d["link"])
+        self.assertEqual(d["link"], self.client.get("/api/indicacao/").json()["link"])

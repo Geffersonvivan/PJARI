@@ -44,6 +44,8 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     # Clerk JWT — roda após AuthenticationMiddleware
     "core.middleware.ClerkAuthMiddleware",
+    # Converte indicação (cookie ?ref) no 1º acesso do usuário novo
+    "core.middleware_indicacao.IndicacaoRefMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     # Verifica créditos antes de criar processos

@@ -11,6 +11,7 @@ urlpatterns = [
     path("api/tier-config/", views.api_tier_config, name="api_tier_config"),
     path("api/onboarding/status/", views.api_onboarding_status, name="api_onboarding_status"),
     path("api/onboarding/dismiss/", views.api_onboarding_dismiss, name="api_onboarding_dismiss"),
+    path("api/indicacao/", views.api_indicacao, name="api_indicacao"),
     # Ferramentas de banco (superusuário)
     path("gestao/banco/", banco_view, name="banco"),
     path("gestao/banco/exportar/", banco_exportar_view, name="banco_exportar"),

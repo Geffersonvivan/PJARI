@@ -145,3 +145,44 @@ def api_onboarding_dismiss(request):
     profile.has_seen_tour = True
     profile.save(update_fields=["has_seen_tour"])
     return JsonResponse({"ok": True})
+
+
+# ── Indicação ───────────────────────────────────────────────────────────────
+
+
+def dados_indicacao(user, request=None):
+    """Estado do programa de indicação para o usuário (usado na API e na home)."""
+    from django.urls import reverse
+
+    from .models import Indicacao
+    from .services import indicacao as svc
+
+    processos = user.processos.count()
+    desbloqueado = processos >= svc.PROCESSOS_PARA_DESTRAVAR
+    dados = {
+        "desbloqueado": desbloqueado,
+        "processos": processos,
+        "necessarios": svc.PROCESSOS_PARA_DESTRAVAR,
+        "faltam": max(0, svc.PROCESSOS_PARA_DESTRAVAR - processos),
+        "link": None,
+        "convertidas": Indicacao.objects.filter(
+            indicador=user, status=Indicacao.STATUS_CONVERTIDO
+        ).count(),
+        "premiadas": Indicacao.objects.filter(
+            indicador=user, creditos_indicador_concedidos=True
+        ).count(),
+        "teto": svc.TETO_INDICACOES_PREMIADAS,
+        "credito_indicador": svc.CREDITOS_INDICADOR,
+        "credito_indicado": svc.CREDITOS_INDICADO,
+    }
+    if desbloqueado:
+        convite = svc.obter_convite(user)
+        path = reverse("convite", args=[convite.codigo])
+        dados["link"] = request.build_absolute_uri(path) if request else path
+    return dados
+
+
+@login_required
+def api_indicacao(request):
+    """Link de indicação do usuário e andamento (só com 3+ processos)."""
+    return JsonResponse(dados_indicacao(request.user, request))
