@@ -159,6 +159,83 @@ def indicacoes():
     }
 
 
+def visao_empresa():
+    """KPIs de saúde do negócio (topo da Gestão). Baixo tráfego: itera usuários.
+
+    Cobre: testadores, vida média da conta, créditos em poder dos testers,
+    onboarding por etapa (tour, guia, missões), convidados que se cadastraram,
+    conversão em assinatura, ticket médio mensal e tempo até virar cliente.
+    """
+    agora = timezone.now()
+    usuarios = list(_usuarios_base())
+    total = len(usuarios)
+    testadores = [u for u in usuarios if not u.profile.is_pro]
+
+    def pct(n):
+        return round(100 * n / total) if total else 0
+
+    # Vida da conta (dias desde o cadastro)
+    idades = [(agora - u.date_joined).days for u in usuarios]
+    vida_media_dias = round(sum(idades) / total) if total else 0
+
+    # Créditos em poder dos testers (saldo atual; infinitos à parte)
+    cred_vals = [u.profile.credits for u in testadores if not u.profile.creditos_infinitos]
+    total_creditos = sum(cred_vals)
+    media_creditos = round(total_creditos / len(cred_vals), 1) if cred_vals else 0
+    infinitos = sum(1 for u in testadores if u.profile.creditos_infinitos)
+
+    # Onboarding: as 3 etapas que configuramos
+    tour = sum(1 for u in usuarios if u.profile.has_seen_tour)
+    guia = sum(1 for u in usuarios if u.profile.guia_concluido)
+    missoes = sum(1 for u in usuarios if calcular_missoes(u)["completo"])
+    onboard_etapas = [
+        {"titulo": "Viu o tour de boas-vindas", "n": tour, "pct": pct(tour)},
+        {"titulo": "Concluiu o guia (simulação)", "n": guia, "pct": pct(guia)},
+        {"titulo": "Completou as 5 missões", "n": missoes, "pct": pct(missoes)},
+    ]
+
+    # Convidados que se cadastraram (indicações convertidas)
+    convidados_cadastrados = Indicacao.objects.filter(
+        status=Indicacao.STATUS_CONVERTIDO
+    ).count()
+
+    # Assinatura: quem já virou cliente e ticket médio mensal (ARPU)
+    converteram = Subscription.objects.values("user_id").distinct().count()
+    taxa_conversao = pct(converteram)
+    ativas = list(Subscription.objects.filter(is_active=True, data_expiracao__gt=agora))
+    assinantes_ativos = len(ativas)
+    mrr = sum((valor_mensal(s.plano) or Decimal("0")) for s in ativas)
+    ticket_medio = (mrr / assinantes_ativos) if assinantes_ativos else None
+
+    # Tempo entre cadastrar (testar) e a 1ª assinatura (virar cliente)
+    primeira = {}
+    for s in Subscription.objects.select_related("user").order_by("user_id", "data_inicio"):
+        primeira.setdefault(s.user_id, (s.data_inicio, s.user.date_joined))
+    dias_conv = [
+        (ini - entrada).days
+        for ini, entrada in primeira.values()
+        if ini and entrada and (ini - entrada).days >= 0
+    ]
+    tempo_ate_cliente_dias = round(sum(dias_conv) / len(dias_conv), 1) if dias_conv else None
+
+    return {
+        "total_usuarios": total,
+        "testadores": len(testadores),
+        "vida_media_dias": vida_media_dias,
+        "total_creditos": total_creditos,
+        "media_creditos": media_creditos,
+        "infinitos": infinitos,
+        "onboard_etapas": onboard_etapas,
+        "convidados_cadastrados": convidados_cadastrados,
+        "converteram": converteram,
+        "taxa_conversao": taxa_conversao,
+        "assinantes_ativos": assinantes_ativos,
+        "mrr": mrr,
+        "ticket_medio": ticket_medio,
+        "tempo_ate_cliente_dias": tempo_ate_cliente_dias,
+    }
+
+
 def latencia():
     """Tempo médio das chamadas de IA (AuditLog.latency_ms), geral e por fase."""
     from pareceres.models import AuditLog

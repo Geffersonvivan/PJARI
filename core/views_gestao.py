@@ -19,6 +19,7 @@ def gestao_usuarios_view(request):
     situacao = request.GET.get("situacao", "")
     lista = g.testers(q, situacao)
     return render(request, "core/gestao_usuarios.html", {
+        "empresa": g.visao_empresa(),
         "testers": lista,
         "q": q,
         "situacao": situacao,

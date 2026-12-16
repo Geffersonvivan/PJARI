@@ -17,7 +17,8 @@
   .gu-note { font-size: .75rem; color: var(--ink-subtle); margin-bottom: var(--space-3); }
   .gu-filter { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-3); align-items: center; }
   .gu-filter .pj-input { width: auto; min-width: 14rem; }
-  .gu-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  /* !important para vencer `.pj-table th{text-align:left}` (cabeçalho numérico alinha com o valor). */
+  .gu-num { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .gu-muted { color: var(--ink-subtle); }
   .gu-two { display: grid; grid-template-columns: 1fr; gap: var(--space-6); }
   @media (min-width: 1024px) { .gu-two { grid-template-columns: 1fr 1fr; } }
@@ -32,6 +33,64 @@
     <span class="pj-badge pj-badge--warning">Só administradores</span>
   </div>
   <p class="gu-sub">Visão de negócio: trial, assinantes, onboarding, indicações e tempo de geração. Superusuários não entram nas contagens.</p>
+
+  <!-- 0. Visão da empresa (saúde do negócio) -->
+  <section class="gu-section">
+    <h2 class="gu-h2">Visão da empresa</h2>
+    <p class="gu-note">Saúde do negócio num relance.</p>
+    <div class="gu-cards">
+      <div class="pj-card">
+        <div class="gu-label">Testadores</div>
+        <div class="gu-value">{{ empresa.testadores }}</div>
+        <div class="gu-note" style="margin:0">{{ empresa.total_usuarios }} cadastros no total</div>
+      </div>
+      <div class="pj-card">
+        <div class="gu-label">Vida média da conta</div>
+        <div class="gu-value">{{ empresa.vida_media_dias }}<span style="font-size:1rem;font-weight:500"> dias</span></div>
+      </div>
+      <div class="pj-card">
+        <div class="gu-label">Créditos em poder deles</div>
+        <div class="gu-value">{{ empresa.total_creditos }}</div>
+        <div class="gu-note" style="margin:0">média {{ empresa.media_creditos }}/tester{% if empresa.infinitos %} · {{ empresa.infinitos }} ilimitados{% endif %}</div>
+      </div>
+      <div class="pj-card">
+        <div class="gu-label">Converteram em assinatura</div>
+        <div class="gu-value gu-value--green">{{ empresa.converteram }}</div>
+        <div class="gu-note" style="margin:0">{{ empresa.taxa_conversao }}% dos cadastros</div>
+      </div>
+      <div class="pj-card">
+        <div class="gu-label">Ticket médio (mensal)</div>
+        <div class="gu-value gu-value--green">{% if empresa.ticket_medio is not None %}R$ {{ empresa.ticket_medio|floatformat:2 }}{% else %}—{% endif %}</div>
+      </div>
+    </div>
+    <div class="gu-two">
+      <div class="pj-card">
+        <h2 class="gu-h2">Onboarding</h2>
+        <p class="gu-note">Quantos passaram por cada etapa que configuramos.</p>
+        {% for et in empresa.onboard_etapas %}
+        <div style="display:flex;align-items:center;gap:var(--space-3);margin-bottom:var(--space-2)">
+          <span style="flex:1">{{ et.titulo }}</span>
+          <div class="gu-bar" style="flex:0 0 8rem"><span style="width:{{ et.pct }}%"></span></div>
+          <span class="gu-num" style="flex:0 0 5.5rem">{{ et.n }} · {{ et.pct }}%</span>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="pj-card">
+        <h2 class="gu-h2">Conversão</h2>
+        <p class="gu-note">Do cadastro à assinatura.</p>
+        <div style="display:flex;gap:var(--space-8);flex-wrap:wrap">
+          <div>
+            <div class="gu-label">Tempo até virar cliente</div>
+            <div class="gu-value">{% if empresa.tempo_ate_cliente_dias is not None %}{{ empresa.tempo_ate_cliente_dias }}<span style="font-size:1rem;font-weight:500"> dias</span>{% else %}—{% endif %}</div>
+          </div>
+          <div>
+            <div class="gu-label">Convidados que se cadastraram</div>
+            <div class="gu-value">{{ empresa.convidados_cadastrados }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <div class="gu-cards">
     <div class="pj-card"><div class="gu-label">Testers (trial)</div><div class="gu-value">{{ testers|length }}</div></div>
@@ -130,11 +189,11 @@
     <p class="gu-note">Base: {{ funil.total }} usuário{{ funil.total|pluralize }} (sem superusuários). Missões calculadas dos dados reais de cada um.</p>
     <div class="pj-table-wrap">
       <table class="pj-table">
-        <thead><tr><th>Etapa</th><th class="gu-num">Usuários</th><th class="gu-num">%</th><th></th></tr></thead>
+        <thead><tr><th>Etapa</th><th class="gu-num" style="width:7rem">Usuários</th><th class="gu-num" style="width:4.5rem">%</th><th style="width:14rem"></th></tr></thead>
         <tbody>
         {% for e in funil.etapas %}
           <tr><td>{{ e.titulo }}</td><td class="gu-num">{{ e.n }}</td><td class="gu-num">{{ e.pct }}%</td>
-              <td><div class="gu-bar"><span style="width: {{ e.pct }}%"></span></div></td></tr>
+              <td><div class="gu-bar" style="min-width:0"><span style="width: {{ e.pct }}%"></span></div></td></tr>
         {% endfor %}
         </tbody>
       </table>

@@ -59,7 +59,9 @@ class GestaoUsuariosTest(TestCase):
         r = c.get(URL)
         self.assertEqual(r.status_code, 200)
         html = r.content.decode()
-        for trecho in ["Testers (trial)", "Ana Teste", "Pagantes", "Funil de onboarding",
+        for trecho in ["Visão da empresa", "Testadores", "Ticket médio (mensal)",
+                       "Onboarding", "Convidados que se cadastraram",
+                       "Testers (trial)", "Ana Teste", "Pagantes", "Funil de onboarding",
                        "Indicações", "Tempo médio de geração", "Profissional (semestral)",
                        "R$ 487,00", "3,0s"]:
             self.assertIn(trecho, html)
@@ -86,3 +88,25 @@ class GestaoUsuariosTest(TestCase):
         f = g.funil()
         self.assertEqual(f["etapas"][0]["n"], 0)
         self.assertEqual(f["etapas"][-1]["titulo"], "Completou as 5 missões")
+
+    def test_visao_empresa(self):
+        e = g.visao_empresa()
+        self.assertEqual(e["total_usuarios"], 5)      # 5 não-superusuários
+        self.assertEqual(e["testadores"], 4)          # pagante (PRO) fora
+        self.assertEqual(e["converteram"], 1)
+        self.assertEqual(e["taxa_conversao"], 20)     # 1 de 5
+        self.assertEqual(e["assinantes_ativos"], 1)
+        self.assertEqual(e["ticket_medio"], Decimal("2922") / 6)  # 487,00
+        self.assertEqual(e["convidados_cadastrados"], 1)
+        self.assertEqual(e["tempo_ate_cliente_dias"], 0.0)        # cadastro e assinatura no mesmo instante
+        self.assertEqual(len(e["onboard_etapas"]), 3)            # tour, guia, missões
+        titulos = [et["titulo"] for et in e["onboard_etapas"]]
+        self.assertIn("Concluiu o guia (simulação)", titulos)
+        self.assertEqual([et["n"] for et in e["onboard_etapas"]], [0, 0, 0])
+        # marcar etapas de um usuário move só os contadores certos
+        self.tester.profile.has_seen_tour = True
+        self.tester.profile.guia_concluido = True
+        self.tester.profile.save()
+        e2 = g.visao_empresa()
+        self.assertEqual(e2["onboard_etapas"][0]["n"], 1)  # tour
+        self.assertEqual(e2["onboard_etapas"][1]["n"], 1)  # guia
