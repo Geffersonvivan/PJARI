@@ -195,3 +195,40 @@ class Indicacao(models.Model):
 
     def __str__(self):
         return f"{self.indicador_id} → {self.indicado_id or '—'} ({self.status})"
+
+
+class MovimentoCredito(models.Model):
+    """Extrato de créditos: cada entrada (+) ou saída (−) de crédito do usuário.
+
+    Registra os movimentos a partir de quando passou a existir; não altera o
+    saldo (quem move é billing/indicação/consumo), só espelha o que mudou.
+    """
+
+    MOTIVO_ASSINATURA = "assinatura"
+    MOTIVO_INDICACAO = "indicacao"
+    MOTIVO_CONSUMO = "consumo"
+    MOTIVO_AJUSTE = "ajuste"
+    MOTIVO_CHOICES = [
+        (MOTIVO_ASSINATURA, "Assinatura"),
+        (MOTIVO_INDICACAO, "Indicação"),
+        (MOTIVO_CONSUMO, "Consumo de processo"),
+        (MOTIVO_AJUSTE, "Ajuste"),
+    ]
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="movimentos_credito"
+    )
+    delta = models.IntegerField(help_text="Positivo entra, negativo sai")
+    motivo = models.CharField(max_length=20, choices=MOTIVO_CHOICES)
+    descricao = models.CharField(max_length=200, blank=True)
+    saldo_depois = models.IntegerField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        verbose_name = "Movimento de crédito"
+        verbose_name_plural = "Movimentos de crédito"
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["user", "-created_at"])]
+
+    def __str__(self):
+        return f"{self.user_id}: {self.delta:+d} ({self.motivo})"

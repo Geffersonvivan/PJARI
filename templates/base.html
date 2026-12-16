@@ -191,10 +191,14 @@
               <span class="text-sm font-semibold text-green-700">Ver Plano</span>
               <i class="ph ph-arrow-right text-green-600"></i>
             </a>
-            <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-gray-50">
+            <a href="{% url 'core:creditos' %}" style="text-decoration:none;"
+               class="flex items-center justify-between px-3 py-2 rounded-xl bg-gray-50 hover:bg-gray-100 transition-colors">
               <span class="text-sm text-gray-500 font-medium">Créditos</span>
-              <span class="text-sm font-bold text-green-700">{% if user.profile.creditos_infinitos %}&infin;{% else %}{{ user.profile.credits|default:"0" }}{% endif %}</span>
-            </div>
+              <span class="flex items-center gap-1.5">
+                <span class="text-sm font-bold text-green-700">{% if user.profile.creditos_infinitos %}&infin;{% else %}{{ user.profile.credits|default:"0" }}{% endif %}</span>
+                <i class="ph ph-arrow-right text-gray-400"></i>
+              </span>
+            </a>
           </div>
 
           <!-- Navegação principal -->

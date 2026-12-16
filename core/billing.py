@@ -192,6 +192,7 @@ def _process_payment(session):
         with transaction.atomic():
             user = User.objects.select_for_update().get(id=user_id)
             payment_id = session.get("payment_intent") or session.get("id")
+            saldo_antes = user.profile.credits
 
             if plan["is_subscription"]:
                 agora = timezone.now()
@@ -223,6 +224,16 @@ def _process_payment(session):
             else:
                 user.profile.credits += plan["credits"]
                 user.profile.save(update_fields=["credits"])
+
+            from core.models import MovimentoCredito
+            from core.services.creditos import registrar_movimento
+
+            registrar_movimento(
+                user.id,
+                user.profile.credits - saldo_antes,
+                MovimentoCredito.MOTIVO_ASSINATURA,
+                f"Assinatura ({plan_key})",
+            )
 
             _log.info(
                 "Pagamento processado: user=%s plano=%s valor=R$%.2f",
@@ -264,6 +275,7 @@ def _process_renewal(invoice):
             sub.data_expiracao = expiracao
             sub.save(update_fields=["data_expiracao"])
 
+            saldo_antes = user.profile.credits
             user.profile.credits = plan["credits"]
             user.profile.is_pro = True
             user.profile.subscription_status = "active"
@@ -271,6 +283,15 @@ def _process_renewal(invoice):
             user.profile.save(update_fields=[
                 "credits", "is_pro", "subscription_status", "subscription_expires_at",
             ])
+            from core.models import MovimentoCredito
+            from core.services.creditos import registrar_movimento
+
+            registrar_movimento(
+                user.id,
+                user.profile.credits - saldo_antes,
+                MovimentoCredito.MOTIVO_ASSINATURA,
+                f"Renovação ({sub.plano})",
+            )
             _log.info("Renovação processada: user=%s plano=%s", user.username, sub.plano)
     except User.DoesNotExist:
         _log.error("Usuário da assinatura %s não encontrado na renovação", sub_id)

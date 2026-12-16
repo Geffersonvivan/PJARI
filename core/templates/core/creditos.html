@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Créditos — P-JARI{% endblock %}
+
+{% block content %}
+<style>
+  .cr-wrap { max-width: 760px; margin: 0 auto; padding: var(--space-6) 24px var(--space-8); }
+  @media (max-width: 640px) { .cr-wrap { padding-left: 16px; padding-right: 16px; } }
+  .cr-h { font-size: 1.3rem; color: var(--ink); margin: 0 0 4px; }
+  .cr-saldo { display: flex; align-items: baseline; gap: 10px; margin-bottom: var(--space-5); }
+  .cr-saldo__n { font-size: 2.2rem; font-weight: 800; color: #15803d; line-height: 1; }
+  .cr-saldo__l { color: var(--ink-subtle); font-size: .95rem; }
+  .cr-filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: var(--space-5); }
+  .cr-filtro { font-size: .85rem; font-weight: 600; padding: 6px 14px; border-radius: 9999px; border: 1px solid var(--border); color: var(--ink-subtle); text-decoration: none; }
+  .cr-filtro.on { background: var(--pj-primary-soft, #dcfce7); color: #15803d; border-color: #bbf7d0; }
+  .cr-resumo { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); margin-bottom: var(--space-5); }
+  @media (max-width: 640px) { .cr-resumo { grid-template-columns: 1fr; } }
+  .cr-resumo__c { border: 1px solid var(--border); border-radius: var(--radius-lg, 12px); padding: var(--space-4); }
+  .cr-resumo__n { font-size: 1.4rem; font-weight: 700; }
+  .cr-resumo__n.pos { color: #15803d; }
+  .cr-resumo__n.neg { color: #b91c1c; }
+  .cr-resumo__n.use { color: var(--ink); }
+  .cr-resumo__l { font-size: .8rem; color: var(--ink-subtle); margin-top: 2px; }
+  .cr-list { border: 1px solid var(--border); border-radius: var(--radius-lg, 12px); overflow: hidden; }
+  .cr-row { display: flex; align-items: center; gap: var(--space-3); padding: 12px var(--space-4); border-top: 1px solid var(--border); }
+  .cr-row:first-child { border-top: 0; }
+  .cr-row__main { flex: 1; min-width: 0; }
+  .cr-row__desc { color: var(--ink); font-size: .9rem; }
+  .cr-row__meta { color: var(--ink-subtle); font-size: .78rem; margin-top: 1px; }
+  .cr-row__delta { font-weight: 700; white-space: nowrap; }
+  .cr-row__delta.pos { color: #15803d; }
+  .cr-row__delta.neg { color: #b91c1c; }
+  .cr-row__saldo { color: var(--ink-subtle); font-size: .78rem; white-space: nowrap; min-width: 72px; text-align: right; }
+  .cr-vazio { text-align: center; color: var(--ink-subtle); padding: var(--space-6); border: 1px dashed var(--border); border-radius: var(--radius-lg, 12px); }
+</style>
+
+<div class="cr-wrap">
+  <h1 class="cr-h">Créditos</h1>
+  <div class="cr-saldo">
+    <span class="cr-saldo__n">{% if ilimitado %}&infin;{% else %}{{ saldo_atual }}{% endif %}</span>
+    <span class="cr-saldo__l">{% if ilimitado %}créditos ilimitados{% else %}crédito{{ saldo_atual|pluralize }} disponíve{{ saldo_atual|pluralize:"l,is" }} agora{% endif %}</span>
+  </div>
+
+  <div class="cr-filtros">
+    {% for chave, info in periodos.items %}
+    <a href="?periodo={{ chave }}" class="cr-filtro {% if chave == periodo %}on{% endif %}">{{ info.0 }}</a>
+    {% endfor %}
+  </div>
+
+  <div class="cr-resumo">
+    <div class="cr-resumo__c"><div class="cr-resumo__n pos">+{{ entrou }}</div><div class="cr-resumo__l">entraram no período</div></div>
+    <div class="cr-resumo__c"><div class="cr-resumo__n neg">−{{ saiu }}</div><div class="cr-resumo__l">saíram no período</div></div>
+    <div class="cr-resumo__c"><div class="cr-resumo__n use">{{ consumido }}</div><div class="cr-resumo__l">consumidos em processos</div></div>
+  </div>
+
+  {% if movimentos %}
+  <div class="cr-list">
+    {% for m in movimentos %}
+    <div class="cr-row">
+      <div class="cr-row__main">
+        <div class="cr-row__desc">{{ m.descricao|default:m.get_motivo_display }}</div>
+        <div class="cr-row__meta">{{ m.get_motivo_display }} · {{ m.created_at|date:"d/m/Y H:i" }}</div>
+      </div>
+      <div class="cr-row__delta {% if m.delta > 0 %}pos{% else %}neg{% endif %}">{% if m.delta > 0 %}+{% endif %}{{ m.delta }}</div>
+      <div class="cr-row__saldo">{% if m.saldo_depois is not None %}saldo {{ m.saldo_depois }}{% endif %}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="cr-vazio">Nenhum movimento de crédito neste período.</div>
+  {% endif %}
+</div>
+{% endblock %}

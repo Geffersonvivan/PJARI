@@ -409,10 +409,19 @@ def execute(processo) -> ServiceResult:
     profile = getattr(processo.user, "profile", None)
     if profile and not profile.creditos_infinitos:
         from django.db.models import F
-        from core.models import UserProfile
-        UserProfile.objects.filter(user=processo.user, credits__gt=0).update(
+        from core.models import MovimentoCredito, UserProfile
+        n = UserProfile.objects.filter(user=processo.user, credits__gt=0).update(
             credits=F("credits") - 1
         )
+        if n:
+            from core.services.creditos import registrar_movimento
+
+            registrar_movimento(
+                processo.user_id,
+                -1,
+                MovimentoCredito.MOTIVO_CONSUMO,
+                f"Processo {processo.recorrente or processo.pk}",
+            )
         log_audit("credito", processo=processo, fase="credito_consumido")
 
     log_audit("fase", processo=processo, fase="auditoria_concluida", dados={

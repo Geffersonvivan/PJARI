@@ -14,7 +14,7 @@ from core.billing import (
     _process_payment,
     _process_renewal,
 )
-from core.models import Subscription
+from core.models import MovimentoCredito, Subscription
 
 
 class BillingAssinaturaTest(TestCase):
@@ -104,3 +104,48 @@ class BillingAssinaturaTest(TestCase):
         self.assertFalse(
             Subscription.objects.filter(stripe_subscription_id="sub_pro", is_active=True).exists()
         )
+
+
+class BillingExtratoTest(TestCase):
+    """Pagamento e renovação gravam lançamento de assinatura no extrato."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(username="assinante", password="x")
+        self.user.profile.credits = 5
+        self.user.profile.save()
+
+    def _session(self, plan_key, sub_id="sub_test"):
+        plan = PLANS[plan_key]
+        return {
+            "client_reference_id": str(self.user.id),
+            "metadata": {"plan_key": plan_key},
+            "subscription": sub_id,
+            "payment_intent": "pi_test",
+            "id": "cs_test",
+            "amount_total": int(plan["price"] * 100),
+            "payment_status": "paid",
+        }
+
+    def test_pagamento_gera_lancamento_assinatura(self):
+        _process_payment(self._session("pro", "sub_pro"))
+        mov = MovimentoCredito.objects.get(
+            user=self.user, motivo=MovimentoCredito.MOTIVO_ASSINATURA
+        )
+        self.assertEqual(mov.delta, 75)  # 80 - 5
+        self.assertEqual(mov.saldo_depois, 80)
+
+    def test_renovacao_gera_lancamento(self):
+        _process_payment(self._session("pro", "sub_pro"))
+        self.user.profile.credits = 3
+        self.user.profile.save()
+        _process_renewal({
+            "subscription": "sub_pro",
+            "id": "in_test",
+            "billing_reason": "subscription_cycle",
+        })
+        movs = MovimentoCredito.objects.filter(
+            user=self.user, motivo=MovimentoCredito.MOTIVO_ASSINATURA
+        ).order_by("created_at")
+        self.assertEqual(movs.count(), 2)  # concessão inicial + renovação
+        self.assertEqual(movs.last().delta, 77)  # 80 - 3
+        self.assertEqual(movs.last().saldo_depois, 80)

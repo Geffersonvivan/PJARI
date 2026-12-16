@@ -71,8 +71,12 @@ def buscar_convite_por_codigo(codigo):
     )
 
 
-def _creditar(user_id, quantidade):
+def _creditar(user_id, quantidade, descricao="Indicação"):
     UserProfile.objects.filter(user_id=user_id).update(credits=F("credits") + quantidade)
+    from core.models import MovimentoCredito
+    from core.services.creditos import registrar_movimento
+
+    registrar_movimento(user_id, quantidade, MovimentoCredito.MOTIVO_INDICACAO, descricao)
 
 
 def converter_indicacao(indicacao, indicado_user):

@@ -150,6 +150,22 @@ def api_onboarding_dismiss(request):
 # ── Indicação ───────────────────────────────────────────────────────────────
 
 
+@login_required
+def creditos(request):
+    """Tela de créditos: saldo atual + extrato de movimentos com filtro de período."""
+    from .services import creditos as svc_creditos
+
+    periodo = request.GET.get("periodo", svc_creditos.PERIODO_PADRAO)
+    ctx = svc_creditos.extrato(request.user, periodo)
+    try:
+        profile = request.user.profile
+    except Exception:
+        profile = None
+    ctx["ilimitado"] = bool(profile and profile.creditos_infinitos)
+    ctx["saldo_atual"] = profile.credits if profile else 0
+    return render(request, "core/creditos.html", ctx)
+
+
 def dados_indicacao(user, request=None):
     """Estado do programa de indicação para o usuário (usado na API e na home)."""
     from django.urls import reverse
