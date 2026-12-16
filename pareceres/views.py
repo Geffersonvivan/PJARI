@@ -63,7 +63,53 @@ def home(request):
         pasta.n_deferidos = sum(1 for p in procs if p.resultado_final == "DEFERIDO")
         pasta.n_indeferidos = sum(1 for p in procs if p.resultado_final == "INDEFERIDO")
         pasta.is_current = pasta.posicao == mes_atual - 1
-    return render(request, "pareceres/home.html", {"pastas": pastas})
+    ctx = {"pastas": pastas}
+    ctx.update(_painel_advogado(request.user))
+    return render(request, "pareceres/home.html", ctx)
+
+
+RESULTADOS_FINAIS = ("DEFERIDO", "INDEFERIDO")
+
+
+def _painel_advogado(user):
+    """Números do painel da home: do próprio usuário (A) e agregados anônimos (B).
+
+    Só usa dados que existem de verdade. Sem créditos exibíveis (perfil ausente)
+    o card some, em vez de mostrar um número inventado.
+    """
+    meus = user.processos.filter(resultado_final__in=RESULTADOS_FINAIS)
+    n_deferidos = meus.filter(resultado_final="DEFERIDO").count()
+    n_indeferidos = meus.filter(resultado_final="INDEFERIDO").count()
+
+    creditos_ilimitado = False
+    creditos = None
+    try:
+        profile = user.profile
+    except Exception:
+        profile = None
+    if profile is not None:
+        if profile.creditos_infinitos:
+            creditos_ilimitado = True
+        else:
+            creditos = profile.credits
+
+    # Comunidade: usuários distintos com ao menos 1 processo; processos resolvidos de todos.
+    comunidade_advogados = (
+        Processo.objects.filter(user__isnull=False).values("user").distinct().count()
+    )
+    comunidade_resolvidos = Processo.objects.filter(
+        resultado_final__in=RESULTADOS_FINAIS
+    ).count()
+
+    return {
+        "painel_resolvidos": n_deferidos + n_indeferidos,
+        "painel_deferidos": n_deferidos,
+        "painel_indeferidos": n_indeferidos,
+        "painel_creditos": creditos,
+        "painel_creditos_ilimitado": creditos_ilimitado,
+        "comunidade_advogados": comunidade_advogados,
+        "comunidade_resolvidos": comunidade_resolvidos,
+    }
 
 
 def _agrupar_por_sessao(processos):

@@ -116,6 +116,15 @@
   .hu-loading__t { font-weight: 600; color: var(--ink); margin-top: var(--space-2); }
   .hu-loading__s { font-size: .875rem; color: var(--ink-subtle); }
   .hu-err { margin-top: var(--space-4); color: var(--danger); font-size: .875rem; font-weight: 500; text-align: center; }
+  /* Painel do advogado */
+  .pa-strip { display: flex; gap: var(--space-3); margin-bottom: var(--space-4); overflow-x: auto; padding-bottom: 2px; }
+  .pa-card { flex: 1 1 0; min-width: 160px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: var(--space-3) var(--space-4); }
+  .pa-card__n { font-size: 1.5rem; font-weight: 700; color: var(--pj-primary); line-height: 1.2; }
+  .pa-card__n--txt { font-size: 1.125rem; }
+  .pa-card__l { font-size: .8125rem; color: var(--ink-subtle); margin-top: 2px; }
+  .pa-welcome { background: var(--pj-primary-soft); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); font-size: .9375rem; color: var(--ink); }
+  .pa-comm { font-size: .8125rem; color: var(--ink-subtle); margin-bottom: var(--space-4); }
+  .pa-comm b { color: var(--ink); font-weight: 600; }
   /* Modal de exclusão */
   .me-overlay { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; }
   #modal-excluir.hidden { display: none; }
@@ -133,6 +142,36 @@
   .me-btn--danger:hover { background: var(--danger-soft); }
 </style>
 <div class="home-wrap">
+
+  <!-- ── PAINEL DO ADVOGADO ───────────────────────────────── -->
+  {% if painel_resolvidos %}
+  <div class="pa-strip" aria-label="Seus números">
+    <div class="pa-card">
+      <div class="pa-card__n">{{ painel_resolvidos }}</div>
+      <div class="pa-card__l">processo{{ painel_resolvidos|pluralize }} resolvido{{ painel_resolvidos|pluralize }}</div>
+    </div>
+    <div class="pa-card">
+      <div class="pa-card__n pa-card__n--txt">{{ painel_deferidos }} deferido{{ painel_deferidos|pluralize }} · {{ painel_indeferidos }} indeferido{{ painel_indeferidos|pluralize }}</div>
+      <div class="pa-card__l">resultado dos seus processos</div>
+    </div>
+    {% if painel_creditos_ilimitado %}
+    <div class="pa-card">
+      <div class="pa-card__n pa-card__n--txt">Ilimitado</div>
+      <div class="pa-card__l">créditos</div>
+    </div>
+    {% elif painel_creditos is not None %}
+    <div class="pa-card">
+      <div class="pa-card__n">{{ painel_creditos }}</div>
+      <div class="pa-card__l">crédito{{ painel_creditos|pluralize }} restante{{ painel_creditos|pluralize }}</div>
+    </div>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="pa-welcome">Bem-vindo ao P-JARI. Suba o PDF do seu primeiro processo abaixo para começar.</div>
+  {% endif %}
+  {% if comunidade_advogados %}
+  <p class="pa-comm"><b>{{ comunidade_advogados }}</b> advogado{{ comunidade_advogados|pluralize }} usando o P-JARI · <b>{{ comunidade_resolvidos }}</b> processo{{ comunidade_resolvidos|pluralize }} já resolvido{{ comunidade_resolvidos|pluralize }} na plataforma</p>
+  {% endif %}
 
   <!-- ── PROGRESS CARD (Stepper pj-*) ──────────────────────── -->
   <div class="pj-card" style="padding:var(--space-5);margin-bottom:var(--space-6)">
