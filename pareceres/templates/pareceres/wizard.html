@@ -4,16 +4,16 @@
 
 {% block navbar %}
 <nav class="bg-white border-b border-gray-100 sticky top-0 z-50">
-  <div class="w-full flex items-center justify-between" style="height:60px;padding-left:50px;padding-right:50px;">
+  <div class="w-full flex items-center justify-between pj-gutter" style="height:60px;padding-left:50px;padding-right:50px;">
     <div class="flex items-center gap-4">
       <a href="{% url 'pareceres:home' %}" class="flex items-center gap-3" style="text-decoration:none;">
         <div class="w-9 h-9 rounded-xl flex items-center justify-center shadow-sm"
              style="background: linear-gradient(135deg, #4ade80, #16a34a);">
           <i class="ph ph-scales text-white" style="font-size:18px;"></i>
         </div>
-        <span class="font-bold text-base tracking-tight" style="color:#16a34a;">P-JARI</span>
+        <span class="font-bold text-base tracking-tight" style="color:#16a34a;white-space:nowrap;">P-JARI</span>
       </a>
-      <span style="font-size:11px;color:#d1d5db;font-weight:500;">v2.0</span>
+      <span class="pj-hide-xs" style="font-size:11px;color:#d1d5db;font-weight:500;">v2.0</span>
     </div>
     <div class="flex items-center gap-2 text-sm">
       {% if user.is_authenticated %}
@@ -52,7 +52,7 @@
 <!-- Overlay de transição: cobre a tela durante reload para evitar flash -->
 <div id="wizard-transition"></div>
 
-<div class="w-full py-5 flex-1 flex flex-col" style="padding-left:50px;padding-right:50px;"
+<div class="w-full py-5 flex-1 flex flex-col pj-gutter" style="padding-left:50px;padding-right:50px;"
      id="wizard-root"
      data-processo-id="{{ processo.pk }}"
      data-fase="{{ fase }}"
@@ -850,7 +850,7 @@
   .btn-colar-data {
     position: absolute; right: 40px; top: 50%; transform: translateY(-50%);
     background: none; border: none; cursor: pointer; padding: 4px 6px;
-    color: #9ca3af; border-radius: 6px; transition: all .15s;
+    color: #6b7280; border-radius: 6px; transition: all .15s;
     display: flex; align-items: center; font-size: 18px;
   }
   .btn-colar-data:hover { color: var(--pj-primary); background: var(--pj-primary-soft); }

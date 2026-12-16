@@ -4,7 +4,7 @@
 
 {% block sub_nav %}
 <div id="folders-bar" class="home-folders-bar" style="overflow:visible;">
-  <div class="pj-mfe-bar" style="padding:8px 50px;overflow:visible;">
+  <div class="pj-mfe-bar pj-gutter" style="padding:8px 50px;overflow:visible;">
     {% for pasta in pastas %}
       {% if pasta.total_processos == 0 %}
       <span class="pj-mfe-ghost">{{ pasta.nome|nome_mes_abrev|lower }}</span>
@@ -96,6 +96,11 @@
   window.addEventListener('resize', placeAll);
   var row = bar.querySelector('.pj-mfe-bar');
   if (row) row.addEventListener('scroll', placeAll);
+  // No celular a barra rola: leva o mês atual para a vista.
+  var atual = bar.querySelector('.pj-mfe-ac.current');
+  if (row && atual && row.scrollWidth > row.clientWidth) {
+    row.scrollLeft = Math.max(0, atual.parentElement.offsetLeft - 16);
+  }
 })();
 </script>
 {% endblock %}
@@ -104,6 +109,7 @@
 <style>
   .home-folders-bar { background: var(--bg-muted); border-bottom: 1px solid var(--border); position: sticky; top: 60px; z-index: 40; }
   .home-wrap { width: 100%; padding: var(--space-5) 50px; flex: 1; display: flex; flex-direction: column; }
+  @media (max-width: 640px) { .home-wrap { padding-left: 16px; padding-right: 16px; } }
   .home-content { display: flex; flex-direction: column; flex: 1; }
   /* Campo de upload do PDF (home) */
   .home-upload { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }

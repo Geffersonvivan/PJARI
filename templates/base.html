@@ -32,7 +32,7 @@
     .progress-seg { background: #e5e7eb; transition: background .3s; }
     .progress-seg.done    { background: #2563eb; }
     .progress-seg.current { background: #93c5fd; }
-    .progress-label { font-size: 11px; font-weight: 500; color: #9ca3af; }
+    .progress-label { font-size: 11px; font-weight: 500; color: #6b7280; }
     .progress-label.active { color: #2563eb; font-weight: 700; }
     .progress-label.done   { color: #6b7280; }
 
@@ -66,11 +66,11 @@
     .adm-pill { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.5px; }
     .adm-pill-sim { background: #fee2e2; color: #dc2626; }
     .adm-pill-nao { background: #dcfce7; color: #16a34a; }
-    .adm-pill-nsa { background: #f3f4f6; color: #9ca3af; }
+    .adm-pill-nsa { background: #f3f4f6; color: #6b7280; }
     .adm-card-body { padding: 0 16px 16px; display: none; }
     .adm-card.open .adm-card-body { display: block; }
     .adm-card.open .adm-caret { transform: rotate(180deg); }
-    .adm-caret { transition: transform .2s; color: #9ca3af; }
+    .adm-caret { transition: transform .2s; color: #6b7280; }
     .adm-auto-result { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #6b7280; background: #f9fafb; border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; }
     .adm-hard-filter { background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; font-size: 13px; color: #991b1b; display: flex; align-items: start; gap: 8px; }
 
@@ -80,7 +80,7 @@
     .radio-card:hover { border-color: #93c5fd; background: #eff6ff; }
     .radio-card.selected { border-color: var(--pj-primary); background: var(--primary-a-soft); }
     .radio-card-label { font-weight: 600; font-size: 13px; color: #374151; }
-    .radio-card-sub { font-size: 11px; color: #9ca3af; }
+    .radio-card-sub { font-size: 11px; color: #6b7280; }
     .radio-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #d1d5db; position: relative; }
     .radio-card.selected .radio-dot { border-color: var(--pj-primary); }
     .radio-card.selected .radio-dot::after { content: ''; position: absolute; top: 3px; left: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--pj-primary); }
@@ -96,7 +96,7 @@
     .adm-fund-details[open] .adm-fund-summary i.ph-caret-down { transform: rotate(180deg); }
     .adm-fund-content { font-size: 12px; color: #4b5563; background: #f9fafb; border: 1px solid #bfdbfe; border-top: none; border-radius: 0 0 8px 8px; padding: 12px; line-height: 1.7; }
     .adm-auto-result { font-size: 12px; color: #6b7280; margin-bottom: 10px; display: flex; align-items: center; gap: 5px; }
-    .adm-auto-result i { color: #9ca3af; }
+    .adm-auto-result i { color: #6b7280; }
     .adm-invertido { border-color: #f59e0b !important; background: #fffbeb; }
     .adm-pill-invertido { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; background: #fef3c7; color: #b45309; text-transform: uppercase; letter-spacing: 0.5px; }
     .adm-aviso-inversao { font-size: 12px; color: #b45309; background: #fef3c7; border: 1px solid #fde68a; border-radius: 8px; padding: 8px 12px; margin-top: 10px; display: flex; align-items: center; gap: 6px; }
@@ -132,16 +132,16 @@
 <!-- ══ NAVBAR ════════════════════════════════════ -->
 {% block navbar %}
 <nav class="bg-white border-b border-gray-100 sticky top-0 z-50">
-  <div class="w-full flex items-center justify-between" style="height:60px;padding-left:50px;padding-right:50px;">
+  <div class="w-full flex items-center justify-between pj-gutter" style="height:60px;padding-left:50px;padding-right:50px;">
     <div class="flex items-center gap-4">
       <a href="{% url 'pareceres:home' %}" class="flex items-center gap-3" style="text-decoration:none;">
         <div class="w-9 h-9 rounded-xl flex items-center justify-center shadow-sm"
              style="background: linear-gradient(135deg, #4ade80, #16a34a);">
           <i class="ph ph-scales text-white" style="font-size:18px;"></i>
         </div>
-        <span class="font-bold text-base tracking-tight" style="color:#16a34a;">P-JARI</span>
+        <span class="font-bold text-base tracking-tight" style="color:#16a34a;white-space:nowrap;">P-JARI</span>
       </a>
-      <div style="display:flex;align-items:center;gap:10px;padding-left:4px;">
+      <div class="pj-hide-xs" style="display:flex;align-items:center;gap:10px;padding-left:4px;">
         <span style="font-size:11px;color:#d1d5db;font-weight:500;">v2.0</span>
       </div>
     </div>
@@ -274,7 +274,7 @@
 <!-- FLOATING WHATSAPP BUTTON -->
 <a href="https://wa.me/554991031516?text=Ol%C3%A1%2C%20preciso%20de%20suporte%20no%20P-JARI."
    target="_blank"
-   class="fixed bottom-6 right-6 z-50 flex items-center justify-center w-14 h-14 bg-[#25D366] text-white rounded-full shadow-[0_4px_20px_rgba(37,211,102,0.4)] hover:bg-[#20bd5a] hover:scale-110 hover:shadow-[0_4px_25px_rgba(37,211,102,0.6)] transition-all duration-300 group"
+   class="pj-fab-wa fixed bottom-6 right-6 z-50 flex items-center justify-center w-14 h-14 bg-[#25D366] text-white rounded-full shadow-[0_4px_20px_rgba(37,211,102,0.4)] hover:bg-[#20bd5a] hover:scale-110 hover:shadow-[0_4px_25px_rgba(37,211,102,0.6)] transition-all duration-300 group"
    aria-label="Suporte via WhatsApp">
   <span class="absolute inset-0 rounded-full bg-[#25D366] animate-ping opacity-20 group-hover:opacity-0 transition-opacity"></span>
   <i class="ph-bold ph-whatsapp-logo text-3xl relative z-10"></i>
@@ -287,7 +287,7 @@
 <!-- ══ AJUDA DA TELA (camada explicativa global) ══ -->
 <button type="button" onclick="(typeof abrirAjudaTela==='function'?abrirAjudaTela:abrirAjudaGlobal)()" title="O que é esta tela?"
         aria-label="Ajuda da tela" data-tour="ajuda"
-        class="fixed right-6 z-50 flex items-center justify-center w-12 h-12 bg-white text-green-700 border border-green-200 rounded-full shadow-[0_4px_18px_rgba(22,163,74,0.18)] hover:bg-green-50 hover:scale-110 transition-all duration-300"
+        class="pj-fab-help fixed right-6 z-50 flex items-center justify-center w-12 h-12 bg-white text-green-700 border border-green-200 rounded-full shadow-[0_4px_18px_rgba(22,163,74,0.18)] hover:bg-green-50 hover:scale-110 transition-all duration-300"
         style="bottom:6rem;">
   <i class="ph-bold ph-question text-2xl"></i>
 </button>

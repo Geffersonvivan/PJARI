@@ -369,3 +369,35 @@ th[aria-sort] .pj-table__sort{color:var(--ink)}
 .pj-nav__icon .pj-icon{width:22px;height:22px}
 .pj-menu__item .pj-icon{width:20px;height:20px}
 .pj-menu__item--danger .pj-ico{width:20px;height:20px}
+
+/* ---- Respiro para os botões flutuantes (WhatsApp e ajuda) ----
+   O conteúdo ganha folga embaixo para que o fim da página (avisos, botões) nunca fique por baixo deles. */
+body{padding-bottom:calc(5.5rem + env(safe-area-inset-bottom,0px))}
+.pj-fab-wa{right:max(1.5rem,env(safe-area-inset-right,0px))}
+
+/* ---- Celular (até 640px) ---- */
+@media (max-width:640px){
+  body{padding-bottom:calc(9rem + env(safe-area-inset-bottom,0px))}
+  .pj-gutter{padding-left:16px!important;padding-right:16px!important}
+  .pj-hide-xs{display:none!important}
+  /* botões flutuantes menores e mais próximos da borda */
+  .pj-fab-wa{width:3rem;height:3rem;bottom:calc(1rem + env(safe-area-inset-bottom,0px));right:1rem}
+  .pj-fab-help{width:2.5rem;height:2.5rem;right:1.25rem;bottom:calc(4.75rem + env(safe-area-inset-bottom,0px))!important}
+  /* stepper: só os 6 nós; o nome do passo já aparece no cabeçalho ("Passo X de 6") */
+  .st .pj-st-ttl,.st .pj-st-dsc{display:none}
+  .pj-st-cell{padding:8px 2px}
+  .pj-st-seg{top:24px}
+  /* barra de 12 meses: rola na horizontal sem alargar a página; o painel do mês abre fixo na largura da tela */
+  .pj-mfe-bar{overflow-x:auto!important;overflow-y:hidden!important;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .pj-mfe-bar::-webkit-scrollbar{display:none}
+  .pj-mf-drop{position:fixed!important;left:8px!important;right:8px!important;top:112px!important;width:auto!important;min-width:0;max-width:none}
+  .pj-mf-cols{flex-direction:column;max-height:60vh}
+  .pj-mf-col{flex:none;border-right:0;border-bottom:1px solid var(--border)}
+  /* passo 2 do wizard: PDF em cima, formulário embaixo */
+  #wizard-content-area{flex-direction:column}
+  #pdf-sidebar{flex:none!important;height:55vh}
+  #pdf-sidebar-strip{display:none!important}
+  #pdf-sidebar-expanded button[title="Recolher"]{display:none}
+  #wizard-panel{padding:16px!important;flex:none}
+  #wizard-panel .grid-cols-2{grid-template-columns:minmax(0,1fr)}
+}

@@ -4,6 +4,7 @@
 {% block content %}
 <style>
   .rm-wrap { width: 100%; padding: var(--space-8) 50px; flex: 1; }
+  @media (max-width: 640px) { .rm-wrap { padding-left: 16px; padding-right: 16px; } }
   .rm-card { margin-bottom: var(--space-6); }
   .rm-row { display: flex; align-items: center; justify-content: space-between; }
   .rm-title { font-size: 1.25rem; font-weight: 700; color: var(--ink); }
@@ -18,12 +19,12 @@
   .rm-chip--on, .rm-chip--on:hover { background: var(--success); color: #fff; border-color: var(--success); }
   .rm-empty { padding: 48px; text-align: center; }
   .rm-empty i { color: #d1d5db; }
-  .rm-empty p { color: #9ca3af; margin-top: var(--space-4); }
+  .rm-empty p { color: #6b7280; margin-top: var(--space-4); }
   .rm-list > * + * { margin-top: var(--space-3); }
   .rm-item { border-radius: var(--radius-lg); padding: var(--space-4) var(--space-6); transition: border-color .15s; }
   .rm-item:hover { border-color: var(--border-strong); }
   .rm-item__head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 4px; }
-  .rm-item__num { font-size: 10px; font-weight: 600; letter-spacing: .03em; color: #9ca3af; }
+  .rm-item__num { font-size: 10px; font-weight: 600; letter-spacing: .03em; color: #6b7280; }
   .rm-item__cab { font-size: .875rem; font-weight: 700; color: var(--ink); }
   .rm-item__meta { display: flex; align-items: center; gap: var(--space-2); }
   .rm-mark { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 500; color: var(--warning); }
