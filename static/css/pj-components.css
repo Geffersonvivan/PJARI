@@ -293,7 +293,7 @@
 .pj-mf-chip.current{border-color:var(--pj-primary)}
 .pj-mf-chip.open{border-color:var(--pj-primary);box-shadow:0 0 0 2px var(--pj-primary-soft)}
 
-.pj-mf-drop{position:absolute;top:calc(100% + 6px);right:0;min-width:300px;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-overlay);z-index:50;overflow:hidden;font-family:var(--font-sans);
+.pj-mf-drop{position:absolute;top:calc(100% + 6px);right:0;min-width:300px;max-width:calc(100vw - 16px);background:var(--bg-card);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-overlay);z-index:50;overflow:hidden;font-family:var(--font-sans);
   opacity:0;visibility:hidden;transform:translateY(-4px);transition:opacity .14s ease, transform .14s ease, visibility 0s linear .14s}
 /* hover-intent: o painel só abre depois de ~350ms de mouse pousado (dwell) */
 .pj-mf-chipwrap:hover .pj-mf-drop{opacity:1;visibility:visible;transform:none;transition:opacity .14s ease .35s, transform .14s ease .35s, visibility 0s linear .35s}

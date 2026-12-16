@@ -67,6 +67,37 @@
     {% endfor %}
   </div>
 </div>
+<script>
+/* Mantém o painel do mês dentro da tela: posiciona o .pj-mf-drop com
+   limite no viewport (senão, num chip da esquerda, os ~542px saem pela borda). */
+(function () {
+  var bar = document.getElementById('folders-bar');
+  if (!bar) return;
+  var MARGIN = 8;
+  var wraps = [].slice.call(bar.querySelectorAll('.pj-mf-chipwrap'));
+  function place(wrap) {
+    var drop = wrap.querySelector('.pj-mf-drop');
+    if (!drop) return;
+    var cr = wrap.getBoundingClientRect();
+    var dw = drop.offsetWidth;
+    var vw = document.documentElement.clientWidth;
+    var left = Math.max(MARGIN, Math.min(cr.left, vw - dw - MARGIN));
+    drop.style.left = (left - cr.left) + 'px';
+    drop.style.right = 'auto';
+  }
+  function placeAll() { wraps.forEach(place); }
+  wraps.forEach(function (wrap) {
+    wrap.addEventListener('mouseenter', function () { place(wrap); });
+    wrap.addEventListener('focusin', function () { place(wrap); });
+  });
+  // Clampa já na carga (o dropdown fica posicionado mesmo escondido, sem sobrar na tela)
+  placeAll();
+  window.addEventListener('load', placeAll);
+  window.addEventListener('resize', placeAll);
+  var row = bar.querySelector('.pj-mfe-bar');
+  if (row) row.addEventListener('scroll', placeAll);
+})();
+</script>
 {% endblock %}
 
 {% block content %}
