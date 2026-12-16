@@ -11,6 +11,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from .estado import FaseProcesso
+from .services.texto_exibicao import limpar_texto_admissibilidade
 from .models import (
     Admissibilidade, BancoTese, ChatMessage, ComentarioForum, Documento,
     Parecer, Pasta, PostForum, Processo, log_audit, log_ia_request,
@@ -640,7 +641,7 @@ def api_admissibilidade_dados(request, pk):
         return JsonResponse({"error": "Admissibilidade não disponível."}, status=404)
 
     return JsonResponse({
-        "texto": adm.texto_resultado,
+        "texto": limpar_texto_admissibilidade(adm.texto_resultado),
         "tabela": adm.tabela_datas_sensiveis,
         "aguardando": processo.fase == FaseProcesso.ADMISSIBILIDADE_AGUARDANDO,
         "flags": {
@@ -657,7 +658,10 @@ def api_admissibilidade_dados(request, pk):
             "intercorrente_bienal": adm.julgador_prescricao_intercorrente_bienal,
             "decadencia": adm.julgador_decadencia,
         },
-        "fundamentacoes": adm.fundamentacoes or {},
+        "fundamentacoes": {
+            k: limpar_texto_admissibilidade(v) if isinstance(v, str) else v
+            for k, v in (adm.fundamentacoes or {}).items()
+        },
     })
 
 

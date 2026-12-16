@@ -302,10 +302,13 @@ def execute(processo) -> ServiceResult:
     if processo.prazo_final and processo.data_protocolo:
         dias_tempestividade = JariMath.calculate_days_diff(processo.prazo_final, processo.data_protocolo)
 
+    def _fmt_br(d):
+        return d.strftime("%d/%m/%Y") if hasattr(d, "strftime") else (d or "N/A")
+
     # ── Fundamentações individuais por critério (para Fase 3 / UI) ────────
     fund_tempestivo = (
         f"Diferença em dias corridos = {dias_tempestividade} dias. "
-        f"Prazo protocolo: {processo.prazo_final}. Data protocolo: {processo.data_protocolo}. "
+        f"Prazo final: {_fmt_br(processo.prazo_final)}. Data do protocolo: {_fmt_br(processo.data_protocolo)}. "
         f"Conclusão: {'RECURSO TEMPESTIVO' if adm.is_tempestivo else 'RECURSO INTEMPESTIVO'}."
     )
 
