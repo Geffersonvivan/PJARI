@@ -281,11 +281,11 @@ async function forumSubmitPost(event) {
             forumCarregarPosts();
         } else {
             const err = await resp.json();
-            alert(err.error || 'Erro ao publicar.');
+            pjToast(err.error || 'Erro ao publicar.');
         }
     } catch (e) {
         console.error(e);
-        alert('Erro de conexao.');
+        pjToast('Erro de conexao.');
     }
     btn.disabled = false;
     btn.textContent = 'Publicar no Mural';
@@ -351,7 +351,7 @@ async function forumComentar(event, postId) {
             const countSpan = document.getElementById(`count-comentarios-${postId}`);
             if (countSpan) countSpan.textContent = parseInt(countSpan.textContent || 0) + 1;
         }
-    } catch (e) { console.error(e); alert('Erro de conexao.'); }
+    } catch (e) { console.error(e); pjToast('Erro de conexao.'); }
 }
 
 // Links do forum abrem em nova aba

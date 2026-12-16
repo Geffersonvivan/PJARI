@@ -288,7 +288,7 @@
             function fmtSize(b){ return b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':(b/1048576).toFixed(1)+' MB'; }
 
             function pick(f){
-              if(!f||!f.name.toLowerCase().endsWith('.pdf')){alert('Apenas arquivos .PDF');return;}
+              if(!f||!f.name.toLowerCase().endsWith('.pdf')){pjToast('Apenas arquivos .PDF');return;}
               _file=f;
               fname.textContent=f.name;
               fsize.textContent=fmtSize(f.size);

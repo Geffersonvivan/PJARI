@@ -351,6 +351,41 @@
 </div>
 
 <script>
+  /* Aviso rápido no estilo pj-* (substitui alert()). pjToast("texto", "ok" | "erro" | "info", ms) */
+  window.pjToast = function (msg, tipo, ms) {
+    tipo = tipo || "erro";
+    var stack = document.getElementById("pj-toast-stack");
+    if (!stack) {
+      stack = document.createElement("div");
+      stack.id = "pj-toast-stack";
+      stack.className = "pj-toast-stack";
+      document.body.appendChild(stack);
+    }
+    var t = document.createElement("div");
+    t.className = "pj-toast pj-toast--" + (tipo === "ok" ? "ok" : "erro");
+    t.setAttribute("role", tipo === "ok" ? "status" : "alert");
+    var ic = document.createElement("i");
+    ic.className = "ph " + (tipo === "ok" ? "ph-check-circle" : "ph-warning-circle");
+    ic.setAttribute("aria-hidden", "true");
+    var body = document.createElement("div");
+    body.className = "pj-toast__body";
+    var tx = document.createElement("span");
+    tx.className = "pj-toast__text";
+    tx.textContent = msg;
+    body.appendChild(tx);
+    var x = document.createElement("button");
+    x.type = "button";
+    x.className = "pj-toast__close";
+    x.setAttribute("aria-label", "Fechar aviso");
+    x.innerHTML = '<i class="ph ph-x" aria-hidden="true"></i>';
+    function fechar() { if (t.parentNode) t.parentNode.removeChild(t); }
+    x.addEventListener("click", fechar);
+    t.appendChild(ic); t.appendChild(body); t.appendChild(x);
+    stack.appendChild(t);
+    setTimeout(fechar, ms || (tipo === "ok" ? 4000 : 7000));
+  };
+</script>
+<script>
   window.PJARI_HELP_KEY = "{{ request.resolver_match.url_name|default:'' }}";
   function abrirAjudaGlobal(){
     var modal = document.getElementById('modal-ajuda-global');

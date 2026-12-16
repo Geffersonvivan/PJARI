@@ -581,6 +581,9 @@ def api_dados_extraidos(request, pk):
 # ── API: Upload de Documentos ────────────────────────────────────────────────
 
 
+MAX_PDF_BYTES = 100 * 1024 * 1024  # limite do PDF consolidado
+
+
 @login_required
 @require_POST
 def api_documentos_upload(request, pk):
@@ -596,6 +599,22 @@ def api_documentos_upload(request, pk):
 
     if not f.name.lower().endswith(".pdf"):
         return JsonResponse({"error": "Apenas arquivos PDF são aceitos."}, status=400)
+
+    if f.size == 0:
+        return JsonResponse({"error": "O arquivo está vazio. Escolha o PDF do processo e tente de novo."}, status=400)
+    if f.size > MAX_PDF_BYTES:
+        mb = f.size / (1024 * 1024)
+        return JsonResponse({
+            "error": f"O arquivo tem {mb:.0f} MB e o limite é {MAX_PDF_BYTES // (1024 * 1024)} MB. "
+                     "Comprima o PDF ou envie apenas o consolidado do processo."
+        }, status=400)
+    cabecalho = f.read(5)
+    f.seek(0)
+    if cabecalho != b"%PDF-":
+        return JsonResponse({
+            "error": "Este arquivo não parece ser um PDF válido (pode estar corrompido ou ser outro tipo de arquivo). "
+                     "Gere o PDF novamente e tente de novo."
+        }, status=400)
 
     Documento.objects.update_or_create(
         processo=processo, tipo="consolidado",

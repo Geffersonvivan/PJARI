@@ -261,7 +261,7 @@
         <p class="hu-loading__t">Enviando e iniciando a análise…</p>
         <p class="hu-loading__s">Não feche esta janela.</p>
       </div>
-      <p id="home-upload-err" class="hu-err" style="display:none"></p>
+      <p id="home-upload-err" class="hu-err" role="alert" style="display:none"></p>
     </div>
   </div>
 
@@ -328,7 +328,7 @@ document.getElementById("btn-confirmar-excluir").addEventListener("click", funct
       location.reload();
       return;
     } else {
-      alert(data.error || "Erro ao excluir.");
+      pjToast(data.error || "Erro ao excluir.");
     }
     fecharModalExcluir();
   });
@@ -352,9 +352,32 @@ document.getElementById("btn-confirmar-excluir").addEventListener("click", funct
     load.style.display = "none";
     zone.style.display = "";
   }
+  var MAX_MB = 100;
+  // Lê a resposta mesmo quando o servidor/proxy devolve HTML (ex.: 413, 502) em vez de JSON.
+  function lerResposta(r) {
+    return r.text().then(function(t) {
+      var j = null;
+      try { j = JSON.parse(t); } catch (e) {}
+      if (!j) {
+        j = { error: r.status === 413
+          ? "O arquivo é grande demais para ser enviado. Envie um PDF de até " + MAX_MB + " MB."
+          : "O servidor não conseguiu receber o arquivo (erro " + r.status + "). Tente de novo em instantes." };
+      }
+      return { ok: r.ok, j: j };
+    });
+  }
   function pick(f) {
-    if (!f || !f.name.toLowerCase().endsWith(".pdf")) {
-      fail("Apenas arquivos .PDF são aceitos.");
+    if (!f) return;
+    if (!f.name.toLowerCase().endsWith(".pdf")) {
+      fail("Esse arquivo não é um PDF. Escolha o PDF do processo (extensão .pdf).");
+      return;
+    }
+    if (f.size === 0) {
+      fail("O arquivo está vazio. Escolha o PDF do processo e tente de novo.");
+      return;
+    }
+    if (f.size > MAX_MB * 1024 * 1024) {
+      fail("O arquivo tem " + Math.round(f.size / 1048576) + " MB e o limite é " + MAX_MB + " MB. Comprima o PDF ou envie apenas o consolidado do processo.");
       return;
     }
     err.style.display = "none";
@@ -363,14 +386,14 @@ document.getElementById("btn-confirmar-excluir").addEventListener("click", funct
 
     // 1) cria o processo e recebe o pk
     fetch("/processo/novo/", { method: "POST", headers: { "X-CSRFToken": csrf() } })
-      .then(function(r) { return r.json().then(function(j) { return { ok: r.ok, j: j }; }); })
+      .then(lerResposta)
       .then(function(res) {
         if (!res.ok || !res.j.pk) {
           if (res.j && res.j.error === "login_required") {
             window.location.href = "/?login_required=1";
             return;
           }
-          throw new Error("create");
+          throw new Error((res.j && res.j.error) || "Não foi possível iniciar o processo. Tente de novo.");
         }
         var pk = res.j.pk;
         // 2) envia o PDF consolidado
@@ -378,9 +401,7 @@ document.getElementById("btn-confirmar-excluir").addEventListener("click", funct
         fd.append("consolidado", f);
         return fetch("/api/processo/" + pk + "/documentos/", {
           method: "POST", headers: { "X-CSRFToken": csrf() }, body: fd
-        }).then(function(r) {
-          return r.json().then(function(j) { return { ok: r.ok, j: j, pk: pk }; });
-        });
+        }).then(lerResposta).then(function(res) { res.pk = pk; return res; });
       })
       .then(function(res) {
         if (!res) return;
@@ -388,10 +409,14 @@ document.getElementById("btn-confirmar-excluir").addEventListener("click", funct
           // 3) entra no wizard (já extraindo)
           window.location.href = "/processo/" + res.pk + "/";
         } else {
-          fail((res.j && res.j.error) || "Erro ao enviar o PDF.");
+          fail((res.j && res.j.error) || "Não foi possível enviar o PDF. Tente de novo.");
         }
       })
-      .catch(function() { fail("Erro de conexão. Tente novamente."); });
+      .catch(function(e) {
+        fail(e && e.message && e.message.indexOf("Failed to fetch") === -1 && e.message.indexOf("Load failed") === -1 && e.message.indexOf("NetworkError") === -1
+          ? e.message
+          : "Sem conexão com o servidor. Confira sua internet e tente de novo.");
+      });
   }
 
   zone.addEventListener("click", function() { inp.click(); });

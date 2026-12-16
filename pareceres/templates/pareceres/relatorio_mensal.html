@@ -196,14 +196,14 @@
         .then(function (r) { return r.json(); })
         .then(function (data) {
           btnSalvar.disabled = false;
-          if (!data.ok) { alert(data.error || "Erro ao salvar."); return; }
+          if (!data.ok) { pjToast(data.error || "Erro ao salvar."); return; }
           // Texto limpo → override removido → recarrega p/ mostrar o gerado.
           if (!data.editado) { window.location.reload(); return; }
           view.textContent = texto;
           marker.classList.remove("hidden");
           fechar();
         })
-        .catch(function () { btnSalvar.disabled = false; alert("Erro de conexão."); });
+        .catch(function () { btnSalvar.disabled = false; pjToast("Erro de conexão."); });
     });
   });
 })();

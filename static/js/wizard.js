@@ -76,7 +76,7 @@
         // virava o erro cru "Unexpected token '<', '<!DOCTYPE'". Agora vira
         // um aviso claro.
         if (r.redirected || (r.ok && !isJson)) {
-          var errSessao = new Error("Sua sessao expirou. Recarregue a pagina (F5) e entre novamente.");
+          var errSessao = new Error("Sua sessão expirou. Recarregue a página (F5) e entre novamente.");
           errSessao.status = 401;
           throw errSessao;
         }
@@ -86,9 +86,9 @@
             var msg;
             try { msg = JSON.parse(body).error; } catch(e) {}
             if (!msg) {
-              if (r.status === 403) msg = "Sessao expirada ou CSRF invalido. Recarregue a pagina.";
-              else if (r.status === 413) msg = "Arquivo muito grande.";
-              else if (!isJson) msg = "O servidor respondeu com um erro (" + r.status + "). Recarregue a pagina e tente novamente.";
+              if (r.status === 403) msg = "Sessão expirada. Recarregue a página e tente novamente.";
+              else if (r.status === 413) msg = "O arquivo é grande demais para ser enviado. Envie um PDF de até 100 MB.";
+              else if (!isJson) msg = "O servidor não conseguiu concluir o envio (erro " + r.status + "). Recarregue a página e tente novamente.";
               else msg = "Erro " + r.status + ": " + (body || "").substring(0, 200);
             }
             var err = new Error(msg);
@@ -215,7 +215,7 @@
     const TIMEOUT_MS = 9 * 60 * 1000; // 9 min — DEVE ser > time_limit da task Celery (480s), senão mostra "timeout" com task ainda viva
     // Fallback por fase: alguns result backends do Celery não persistem
     // SUCCESS/FAILURE e o AsyncResult fica "PENDING" para sempre — a UI travava
-    // no spinner (ex.: extração parada em "FINALIZANDO EXTRACAO..."). Quando
+    // no spinner (ex.: extração parada em "FINALIZANDO EXTRAÇÃO..."). Quando
     // habilitado, também observamos a fase do processo: se ela avançou (ou o
     // auto-recovery do servidor destravou), recarregamos. Só use em fluxos cujo
     // término é uma mudança de fase (não nos encadeados que aguardam via pollFase).
@@ -256,7 +256,7 @@
       if (done) return;
       if (Date.now() - startTime > TIMEOUT_MS) {
         if (loadingId) hideLoading(loadingId);
-        alert("Tempo limite excedido. Recarregue a página e tente novamente.");
+        pjToast("Tempo limite excedido. Recarregue a página e tente novamente.");
         return;
       }
       api(url)
@@ -268,7 +268,7 @@
             finish(() => {
               if (loadingId) hideLoading(loadingId);
               var msg = (data.result && data.result.erro) ? data.result.erro : "Erro no processamento. Tente novamente.";
-              alert(msg);
+              pjToast(msg);
             });
           } else {
             checkFase();
@@ -357,7 +357,7 @@
               [40, "IDENTIFICANDO DATAS..."],
               [60, "VERIFICANDO PRAZOS..."],
               [78, "ANALISANDO CAMPOS..."],
-              [90, "FINALIZANDO EXTRACAO..."],
+              [90, "FINALIZANDO EXTRAÇÃO..."],
             ];
             let msgIdx = 0;
             // Inicializar barra imediatamente
@@ -388,13 +388,13 @@
               transitionReload();
             }, null, true);
           } else {
-            alert(data.error || "Erro no upload.");
-            transitionReload();
+            pjToast(data.error || "Erro no upload.");
+            setTimeout(transitionReload, 3500);
           }
         })
         .catch((e) => {
-          alert(e && e.message ? e.message : "Erro de conexão.");
-          transitionReload();
+          pjToast(e && e.message ? e.message : "Erro de conexão.");
+          setTimeout(transitionReload, 3500);
         });
   }
   window._wizDoUpload = doUpload;
@@ -419,10 +419,10 @@
               btn.querySelector("i").className = "ph ph-clipboard-text";
             }, 1500);
           } else {
-            alert("Texto copiado não é uma data válida (DD/MM/AAAA):\n" + text);
+            pjToast("Texto copiado não é uma data válida (DD/MM/AAAA):\n" + text);
           }
         }).catch(function(e) {
-          alert("Não consegui ler a área de transferência.\nCole a data direto no campo com Ctrl+V — ou libere o acesso ao clipboard no ícone da barra de endereço.");
+          pjToast("Não consegui ler a área de transferência.\nCole a data direto no campo com Ctrl+V — ou libere o acesso ao clipboard no ícone da barra de endereço.");
         });
       });
     });
@@ -627,12 +627,12 @@
               setTimeout(function() { transitionReload(); }, 500);
             } else {
               hideLoading("dados-loading");
-              alert(data.error || "Erro ao confirmar dados.");
+              pjToast(data.error || "Erro ao confirmar dados.");
             }
           })
           .catch(function(e) {
             hideLoading("dados-loading");
-            alert(e && e.message ? e.message : "Erro de conexão.");
+            pjToast(e && e.message ? e.message : "Erro de conexão.");
           });
       }
       enviarConfirmacao(false);
@@ -859,10 +859,10 @@
     btnVoltarDados.addEventListener("click", function() {
       api(urls.avancar, { method: "POST", body: JSON.stringify({ proxima_fase: "documentos_extraidos" }) })
         .then(function(data) {
-          if (data.error) { alert(data.error); return; }
+          if (data.error) { pjToast(data.error); return; }
           transitionReload();
         })
-        .catch(function(e) { alert(e && e.message ? e.message : "Erro de conexão."); });
+        .catch(function(e) { pjToast(e && e.message ? e.message : "Erro de conexão."); });
     });
   }
 
@@ -880,12 +880,12 @@
             }
           } else {
             hideLoading("adm-loading");
-            alert(data.error || "Erro ao recalcular admissibilidade.");
+            pjToast(data.error || "Erro ao recalcular admissibilidade.");
           }
         })
         .catch(function(e) {
           hideLoading("adm-loading");
-          alert(e && e.message ? e.message : "Erro de conexão.");
+          pjToast(e && e.message ? e.message : "Erro de conexão.");
         });
     });
   }
@@ -937,13 +937,13 @@
           } else {
             hideLoading("adm-loading");
             btnAdm.disabled = false;
-            alert(data.error || "Erro ao confirmar admissibilidade.");
+            pjToast(data.error || "Erro ao confirmar admissibilidade.");
           }
         })
         .catch(function(e) {
           hideLoading("adm-loading");
           btnAdm.disabled = false;
-          alert(e && e.message ? e.message : "Erro de conexão.");
+          pjToast(e && e.message ? e.message : "Erro de conexão.");
         });
       }
       enviarAdm(false);
@@ -1068,13 +1068,13 @@
             } else {
               hideLoading("tese-loading");
               btnTeses.disabled = false;
-              alert(data.error || "Erro ao confirmar teses.");
+              pjToast(data.error || "Erro ao confirmar teses.");
             }
           })
           .catch(function(e) {
             hideLoading("tese-loading");
             btnTeses.disabled = false;
-            alert(e && e.message ? e.message : "Erro de conexão.");
+            pjToast(e && e.message ? e.message : "Erro de conexão.");
           });
       }
       enviarTeses(false);
@@ -1102,12 +1102,12 @@
             }, "tese-loading");
           } else {
             hideLoading("tese-loading");
-            alert(data.error || "Erro ao reextrair teses.");
+            pjToast(data.error || "Erro ao reextrair teses.");
           }
         })
         .catch(function(e) {
           hideLoading("tese-loading");
-          alert(e && e.message ? e.message : "Erro de conexão.");
+          pjToast(e && e.message ? e.message : "Erro de conexão.");
         });
     });
   }
@@ -1361,18 +1361,20 @@
               }
               pollTask(data.task_id, function(result) {
                 if (result && result.erro) {
-                  alert(result.erro);
+                  pjToast(result.erro);
+                  setTimeout(transitionReload, 3500);
+                  return;
                 }
                 transitionReload();
               }, "audit-loading");
             } else {
               hideLoading("audit-loading");
-              alert(data.error || "Erro ao iniciar auditoria.");
+              pjToast(data.error || "Erro ao iniciar auditoria.");
             }
           })
           .catch(function(e) {
             hideLoading("audit-loading");
-            alert(e && e.message ? e.message : "Erro de conexão.");
+            pjToast(e && e.message ? e.message : "Erro de conexão.");
           });
       }
 
@@ -1383,12 +1385,12 @@
               dispararAuditoria();
             } else {
               hideLoading("audit-loading");
-              alert(saveData.error || "Erro ao salvar edições do parecer.");
+              pjToast(saveData.error || "Erro ao salvar edições do parecer.");
             }
           })
           .catch(function(e) {
             hideLoading("audit-loading");
-            alert("Erro ao salvar edições.");
+            pjToast("Erro ao salvar edições.");
           });
       } else {
         dispararAuditoria();
@@ -1430,10 +1432,10 @@
             document.getElementById("parecer-editor-final-wrap").classList.add("hidden");
             document.getElementById("btn-toggle-editor-final").classList.remove("hidden");
           } else {
-            alert(data.error || "Erro ao salvar.");
+            pjToast(data.error || "Erro ao salvar.");
           }
         })
-        .catch(function(e) { alert(e && e.message ? e.message : "Erro de conexão."); });
+        .catch(function(e) { pjToast(e && e.message ? e.message : "Erro de conexão."); });
     });
   }
 
@@ -1485,7 +1487,11 @@
                 .then(function(r) {
                   if (r.ok && r.task_id && r.task_id !== "sync") {
                     pollTask(r.task_id, function(res) {
-                      if (res && res.erro) alert(res.erro);
+                      if (res && res.erro) {
+                        pjToast(res.erro);
+                        setTimeout(transitionReload, 3500);
+                        return;
+                      }
                       transitionReload();
                     }, "audit-loading");
                   } else { transitionReload(); }
@@ -1613,7 +1619,7 @@
           .then(function(data) {
             var pasta = data.pastas.find(function(p) { return p.nome === pastaNome; });
             if (!pasta) {
-              alert("Pasta não encontrada. Recarregue a página.");
+              pjToast("Pasta não encontrada. Recarregue a página.");
               return;
             }
             return api(urls.processoMover, {

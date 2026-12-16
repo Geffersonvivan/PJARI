@@ -196,7 +196,7 @@ async function teseCriar() {
     const conteudo = document.getElementById('tese-novo-conteudo').value.trim();
     const isPublic = document.getElementById('tese-novo-public').checked;
 
-    if (!titulo || !conteudo) { alert('Titulo e conteudo sao obrigatorios.'); return; }
+    if (!titulo || !conteudo) { pjToast('Titulo e conteudo sao obrigatorios.'); return; }
 
     try {
         const resp = await fetch('/api/teses-banco/criar/', {
@@ -211,9 +211,9 @@ async function teseCriar() {
             teseCarregar();
         } else {
             const err = await resp.json();
-            alert(err.error || 'Erro ao criar tese.');
+            pjToast(err.error || 'Erro ao criar tese.');
         }
-    } catch (e) { console.error(e); alert('Erro de conexao.'); }
+    } catch (e) { console.error(e); pjToast('Erro de conexao.'); }
 }
 
 async function teseExcluir(id) {
@@ -234,7 +234,7 @@ async function teseImportar(id) {
             headers: {'Content-Type': 'application/json', 'X-CSRFToken': _teseCSRF()},
         });
         if (resp.ok) {
-            alert('Tese importada para seu banco!');
+            pjToast('Tese importada para seu banco!', 'ok');
         }
     } catch (e) { console.error(e); }
 }
