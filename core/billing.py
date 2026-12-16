@@ -310,6 +310,9 @@ def planos_view(request):
     """Página de planos e preços."""
     user_credits = None
     user_is_pro = False
+    plano_atual = None  # "basic" ou "pro" (família do plano ativo), se identificável
+    plano_atual_nome = ""
+    indicacao = None
 
     if request.user.is_authenticated:
         try:
@@ -317,6 +320,14 @@ def planos_view(request):
             user_is_pro = request.user.profile.is_pro
         except UserProfile.DoesNotExist:
             pass
+        if user_is_pro:
+            sub = request.user.subscriptions.filter(is_active=True).first()
+            if sub:
+                plano_atual = "pro" if sub.plano.startswith("pro") else "basic"
+                plano_atual_nome = sub.get_plano_display()
+        from core.views import dados_indicacao
+
+        indicacao = dados_indicacao(request.user, request)
 
     return render(request, "core/planos.html", {
         "plans": PLANS,
@@ -324,4 +335,7 @@ def planos_view(request):
         "cancel": request.GET.get("cancel") == "1",
         "user_credits": user_credits,
         "user_is_pro": user_is_pro,
+        "plano_atual": plano_atual,
+        "plano_atual_nome": plano_atual_nome,
+        "indicacao": indicacao,
     })

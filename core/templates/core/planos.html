@@ -35,6 +35,17 @@
   .pl-cta { margin-top: var(--space-6); }
   .pl-trial { display: block; text-align: center; font-size: 12px; color: #6b7280; margin-top: var(--space-3); text-decoration: none; }
   .pl-trial:hover { text-decoration: underline; }
+  .pl-upsell { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; background: var(--pj-primary-soft); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: var(--space-4) var(--space-5); margin-bottom: var(--space-6); }
+  .pl-upsell b { display: block; color: var(--ink); font-size: 1rem; }
+  .pl-upsell span { color: var(--ink-muted); font-size: .875rem; }
+  .pl-atual { display: flex; align-items: center; justify-content: center; gap: var(--space-2); margin-top: var(--space-6); padding: 10px 16px; border-radius: var(--radius-lg); background: var(--pj-primary-soft); color: var(--pj-primary); font-weight: 600; font-size: .9375rem; }
+  .pl-outro { margin-top: var(--space-6); text-align: center; font-size: .875rem; color: var(--ink-muted); }
+  .pl-outro a { color: var(--pj-primary); text-decoration: underline; }
+  .pl-ref { margin-top: var(--space-8); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: var(--space-5); }
+  .pl-ref h2 { font-size: 1.125rem; font-weight: 700; color: var(--ink); }
+  .pl-ref p { color: var(--ink-muted); font-size: .875rem; margin-top: 4px; }
+  .pl-ref__row { display: flex; gap: var(--space-2); margin-top: var(--space-3); flex-wrap: wrap; }
+  .pl-ref__row input { flex: 1 1 240px; min-width: 0; padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-md); font-size: .875rem; color: var(--ink); background: var(--bg-muted); }
   .pl-foot { text-align: center; font-size: 12px; color: #6b7280; margin-top: var(--space-8); }
 </style>
 <div class="pl-wrap" id="planos-root">
@@ -59,6 +70,23 @@
     {% endif %}
   </div>
 
+  {% if user_credits is not None and not user_is_pro %}
+  <div class="pl-upsell">
+    <div>
+      <b>Você está no período de teste</b>
+      <span>Com um plano, você segue julgando sem se preocupar com o saldo de créditos: 1 processo completo usa 1 crédito.</span>
+    </div>
+    <a href="#planos-grid" class="pj-btn pj-btn--primary">Ver planos</a>
+  </div>
+  {% elif user_is_pro %}
+  <div class="pl-upsell">
+    <div>
+      <b>Você é assinante{% if plano_atual_nome %}: {{ plano_atual_nome }}{% endif %}</b>
+      <span>Seus créditos são renovados pelo plano. Você pode acompanhar o saldo no menu da sua conta.</span>
+    </div>
+  </div>
+  {% endif %}
+
   <!-- Toggle Mensal / Semestral -->
   <div class="pl-toggle-wrap">
     <div class="pl-toggle">
@@ -69,7 +97,7 @@
     </div>
   </div>
 
-  <div class="pl-grid">
+  <div class="pl-grid" id="planos-grid">
 
     <!-- Básico -->
     <div class="pj-card pl-card">
@@ -86,6 +114,13 @@
         <li class="pl-feat"><i class="ph ph-check-circle" style="color:var(--success)"></i> Suporte por WhatsApp, de segunda a quinta, 24 horas</li>
         <li class="pl-feat"><i class="ph ph-check-circle" style="color:var(--success)"></i> 1 processo completo = 1 crédito</li>
       </ul>
+      {% if user_is_pro %}
+        {% if plano_atual == "basic" %}
+        <div class="pl-atual"><i class="ph ph-check-circle"></i> Seu plano atual</div>
+        {% else %}
+        <p class="pl-outro">Para trocar de plano, <a href="https://wa.me/554991031516?text=Ol%C3%A1%2C%20quero%20trocar%20de%20plano%20no%20P-JARI." target="_blank" rel="noopener noreferrer">fale com o suporte</a>.</p>
+        {% endif %}
+      {% else %}
       {% if user %}
       <a href="{% url 'checkout' %}?plan=basic" class="ciclo-mensal pj-btn pj-btn--primary pl-cta" style="width:100%">Assinar</a>
       <a href="{% url 'checkout' %}?plan=basic_sem" class="ciclo-sem hidden pj-btn pj-btn--primary pl-cta" style="width:100%">Assinar</a>
@@ -93,6 +128,7 @@
       <a href="{% url 'pareceres:home' %}" class="pj-btn pj-btn--primary pl-cta" style="width:100%">Entrar para assinar</a>
       {% endif %}
       <a href="{% url 'pareceres:home' %}" class="pl-trial">Testar grátis com um processo real</a>
+      {% endif %}
     </div>
 
     <!-- Profissional -->
@@ -111,6 +147,13 @@
         <li class="pl-feat"><i class="ph ph-check-circle" style="color:var(--success)"></i> Suporte por WhatsApp, de segunda a quinta, 24 horas</li>
         <li class="pl-feat"><i class="ph ph-check-circle" style="color:var(--success)"></i> 1 processo completo = 1 crédito</li>
       </ul>
+      {% if user_is_pro %}
+        {% if plano_atual == "pro" %}
+        <div class="pl-atual"><i class="ph ph-check-circle"></i> Seu plano atual</div>
+        {% else %}
+        <p class="pl-outro">Para trocar de plano, <a href="https://wa.me/554991031516?text=Ol%C3%A1%2C%20quero%20trocar%20de%20plano%20no%20P-JARI." target="_blank" rel="noopener noreferrer">fale com o suporte</a>.</p>
+        {% endif %}
+      {% else %}
       {% if user %}
       <a href="{% url 'checkout' %}?plan=pro" class="ciclo-mensal pj-btn pj-btn--primary pl-cta" style="width:100%">Assinar agora</a>
       <a href="{% url 'checkout' %}?plan=pro_sem" class="ciclo-sem hidden pj-btn pj-btn--primary pl-cta" style="width:100%">Assinar agora</a>
@@ -118,9 +161,22 @@
       <a href="{% url 'pareceres:home' %}" class="pj-btn pj-btn--primary pl-cta" style="width:100%">Entrar para assinar</a>
       {% endif %}
       <a href="{% url 'pareceres:home' %}" class="pl-trial">Testar grátis com um processo real</a>
+      {% endif %}
     </div>
 
   </div>
+
+  {% if indicacao.desbloqueado %}
+  <section class="pl-ref" id="indicacao">
+    <h2>Indique um colega e ganhe créditos</h2>
+    <p>Quando ele se cadastrar pelo seu link, vocês dois ganham +{{ indicacao.credito_indicador }} créditos (até {{ indicacao.teto }} indicações premiadas para você).</p>
+    <div class="pl-ref__row">
+      <input type="text" readonly value="{{ indicacao.link }}" id="ref-link" aria-label="Seu link de indicação">
+      <button type="button" class="pj-btn pj-btn--secondary" onclick="copiarLinkIndicacao(this)">Copiar link</button>
+    </div>
+    <p>{{ indicacao.convertidas }} cadastro{{ indicacao.convertidas|pluralize }} pelo seu link · {{ indicacao.premiadas }} de {{ indicacao.teto }} premiad{{ indicacao.premiadas|pluralize:"a,as" }}</p>
+  </section>
+  {% endif %}
 
   <p class="pl-foot">
     Pagamentos processados com segurança via Stripe. Cancelamento a qualquer momento.
@@ -136,5 +192,11 @@
     document.getElementById('toggle-semestral').classList.toggle('ciclo-active', sem);
   }
   setCiclo('mensal');
+  function copiarLinkIndicacao(btn) {
+    var el = document.getElementById("ref-link");
+    el.select();
+    (navigator.clipboard ? navigator.clipboard.writeText(el.value) : Promise.resolve(document.execCommand("copy")))
+      .then(function(){ btn.textContent = "Copiado!"; setTimeout(function(){ btn.textContent = "Copiar link"; }, 2000); });
+  }
 </script>
 {% endblock %}
