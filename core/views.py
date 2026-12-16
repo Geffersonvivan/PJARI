@@ -189,6 +189,7 @@ def dados_indicacao(user, request=None):
         ).count(),
         "credito_indicador": svc.CREDITOS_INDICADOR,
         "credito_indicado": svc.CREDITOS_INDICADO,
+        "extrato": svc.extrato_indicacoes(user),
     }
     if desbloqueado:
         convite = svc.obter_convite(user)

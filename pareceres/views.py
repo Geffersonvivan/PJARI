@@ -50,6 +50,17 @@ def _garantir_pastas_mensais(user):
 def home(request):
     """Página inicial — 12 pastas mensais com processos finalizados."""
     _garantir_pastas_mensais(request.user)
+
+    # Guia rápido (onboarding): abre sozinho no 1º acesso de quem ainda não tem processo.
+    try:
+        perfil = request.user.profile
+    except Exception:
+        perfil = None
+    tem_processo = request.user.processos.exists()
+    if perfil is not None and not perfil.guia_visto and not tem_processo:
+        perfil.guia_visto = True
+        perfil.save(update_fields=["guia_visto"])
+        return redirect("pareceres:simulacao")
     pastas = (
         request.user.pastas
         .prefetch_related("processos")
@@ -67,7 +78,80 @@ def home(request):
     ctx = {"pastas": pastas}
     ctx.update(_painel_advogado(request.user))
     ctx.update(_onboarding(request))
+    # Banner de boas-vindas do convidado recém-indicado (mostrado uma vez).
+    ctx["boas_vindas_indicacao"] = request.session.pop("indicacao_boas_vindas", False)
+    # Aviso do guia rápido: fica até o usuário concluir o guia ou marcar "ocultar aviso".
+    ctx["tem_processo"] = tem_processo
+    ctx["guia_visto"] = bool(perfil and perfil.guia_visto)
+    ctx["mostrar_aviso_guia"] = (
+        perfil is not None and not perfil.guia_aviso_oculto and not perfil.guia_concluido
+    )
     return render(request, "pareceres/home.html", ctx)
+
+
+@login_required
+def simulacao(request):
+    """Simulação guiada do fluxo (6 passos) com um caso de exemplo fake.
+
+    Nada é salvo e não gasta crédito: é só uma demonstração. A data da sessão de
+    julgamento é sempre a próxima sexta-feira do calendário do usuário, e as datas
+    do caso de exemplo derivam dela, para ficar sempre atual.
+    """
+    import datetime as _dt
+    hoje = timezone.localdate()
+    delta = (4 - hoje.weekday()) % 7 or 7  # 4 = sexta-feira; sempre uma sexta futura
+    data_sessao = hoje + _dt.timedelta(days=delta)
+    data_infracao = data_sessao - _dt.timedelta(days=150)
+    data_notificacao = data_infracao + _dt.timedelta(days=55)
+    prazo_final = data_notificacao + _dt.timedelta(days=30)
+    data_recurso = data_notificacao + _dt.timedelta(days=12)
+
+    # Marca que o usuário já viu o guia (controla o auto-abrir no 1º acesso).
+    try:
+        perfil = request.user.profile
+    except Exception:
+        perfil = None
+    if perfil is not None and not perfil.guia_visto:
+        perfil.guia_visto = True
+        perfil.save(update_fields=["guia_visto"])
+
+    ctx = {
+        "data_sessao": data_sessao,
+        "data_infracao": data_infracao,
+        "data_notificacao": data_notificacao,
+        "prazo_final": prazo_final,
+        "data_recurso": data_recurso,
+        "tem_processo": request.user.processos.exists(),
+    }
+    return render(request, "pareceres/simulacao.html", ctx)
+
+
+@login_required
+@require_POST
+def guia_concluir(request):
+    """Marca o guia rápido como concluído (chamado quando o usuário chega ao fim)."""
+    try:
+        perfil = request.user.profile
+    except Exception:
+        perfil = None
+    if perfil is not None and not perfil.guia_concluido:
+        perfil.guia_concluido = True
+        perfil.save(update_fields=["guia_concluido"])
+    return JsonResponse({"ok": True})
+
+
+@login_required
+@require_POST
+def guia_aviso_ocultar(request):
+    """Oculta de vez o aviso do guia rápido na home."""
+    try:
+        perfil = request.user.profile
+    except Exception:
+        perfil = None
+    if perfil is not None and not perfil.guia_aviso_oculto:
+        perfil.guia_aviso_oculto = True
+        perfil.save(update_fields=["guia_aviso_oculto"])
+    return redirect("pareceres:home")
 
 
 def _onboarding(request):

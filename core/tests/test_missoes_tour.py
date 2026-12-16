@@ -45,6 +45,8 @@ class MissoesTest(TestCase):
 class HomeOnboardingTest(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(username="adv", password="x")
+        self.user.profile.guia_visto = True  # evita o auto-abrir do guia nas telas de home
+        self.user.profile.save(update_fields=["guia_visto"])
         self.client.login(username="adv", password="x")
 
     def test_checklist_aparece_durante_o_trial_e_convive_com_painel(self):
@@ -64,11 +66,11 @@ class HomeOnboardingTest(TestCase):
         self.assertContains(r, 'id="ref-link"')
         self.assertContains(r, "/convite/")
 
-    def test_missoes_sao_widget_flutuante_sem_teto(self):
+    def test_missoes_sao_etiqueta_lateral_sem_teto(self):
         r = self.client.get("/app/")
         self.assertContains(r, 'class="ms-widget"')
-        self.assertContains(r, 'id="ms-pill"')  # botão que recolhe/expande
-        self.assertContains(r, "pjari.missoes.v1")  # posição/estado no localStorage
+        self.assertContains(r, 'id="ms-pill"')  # etiqueta que recolhe/expande
+        self.assertContains(r, "pjari.missoes.v2")  # estado (aberto/recolhido) no localStorage
         self.assertNotContains(r, "ms-card")
         for _ in range(2):
             Processo.objects.create(user=self.user, resultado_final="DEFERIDO")

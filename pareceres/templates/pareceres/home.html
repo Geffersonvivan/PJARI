@@ -110,6 +110,10 @@
   .home-folders-bar { background: var(--bg-muted); border-bottom: 1px solid var(--border); position: sticky; top: 60px; z-index: 40; }
   .home-wrap { width: 100%; padding: var(--space-5) 50px; flex: 1; display: flex; flex-direction: column; }
   @media (max-width: 640px) { .home-wrap { padding-left: 16px; padding-right: 16px; } }
+  .pj-welcome-indic{display:flex;align-items:center;gap:var(--space-3);background:#f0fdf4;border:1px solid #bbf7d0;border-left:4px solid var(--success,#15803d);border-radius:var(--radius-md,12px);padding:var(--space-4);margin-bottom:var(--space-5)}
+  .pj-welcome-indic > svg{width:26px;height:26px;flex:none}
+  .pj-welcome-indic__tx{display:flex;flex-direction:column;gap:2px;flex:1;font-size:14px;line-height:1.45}
+  .pj-welcome-indic__x{background:none;border:none;cursor:pointer;color:#64748b;font-size:15px;line-height:1;padding:6px}
   .home-content { display: flex; flex-direction: column; flex: 1; }
   /* Campo de upload do PDF (home) */
   .home-upload { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
@@ -129,22 +133,37 @@
   .pa-card__n--txt { font-size: 1.125rem; }
   .pa-card__l { font-size: .8125rem; color: var(--ink-subtle); margin-top: 2px; }
   .pa-welcome { background: var(--pj-primary-soft); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); font-size: .9375rem; color: var(--ink); }
+  .pj-guia-aviso { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; background: var(--pj-primary-soft); border: 1px solid #bbf7d0; border-radius: var(--radius-xl); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); }
+  .pj-guia-aviso__tx { display: flex; flex-direction: column; gap: 2px; }
+  .pj-guia-aviso__tx b { color: #15803d; font-size: .95rem; }
+  .pj-guia-aviso__tx span { color: var(--ink-subtle); font-size: .85rem; }
+  .pj-guia-aviso__acoes { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .pj-guia-aviso__x { background: none; border: 0; color: var(--ink-subtle); font-size: .8rem; cursor: pointer; text-decoration: underline; padding: 4px; }
+  .pj-guia-aviso__x:hover { color: var(--ink); }
+  .ms-extrato { margin-top: 8px; border-top: 1px solid var(--border); padding-top: 8px; }
+  .ms-extrato__top { font-size: .8rem; color: var(--ink); margin-bottom: 6px; }
+  .ms-extrato__top b { color: #15803d; }
+  .ms-extrato__list { list-style: none; margin: 0; padding: 0; max-height: 160px; overflow-y: auto; }
+  .ms-extrato__list li { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: .8rem; border-top: 1px solid var(--border); }
+  .ms-extrato__list li:first-child { border-top: 0; }
+  .ms-extrato__nome { flex: 1; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ms-extrato__data { color: var(--ink-subtle); font-size: .72rem; white-space: nowrap; }
+  .ms-extrato__cred { color: #15803d; font-weight: 700; white-space: nowrap; }
   .pa-comm { font-size: .8125rem; color: var(--ink-subtle); margin-bottom: var(--space-4); }
   .pa-comm b { color: var(--ink); font-weight: 600; }
-  /* Missões (onboarding): widget flutuante, recolhível e arrastável */
-  .ms-widget { position: fixed; left: 20px; bottom: 20px; z-index: 45; width: 300px; max-width: calc(100vw - 24px); font-family: inherit; }
-  .ms-panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: 0 8px 28px rgba(0,0,0,.14); overflow: hidden; }
+  /* Missões (onboarding): etiqueta fixa na lateral direita, que expande ao clicar */
+  .ms-widget { position: fixed; right: 0; top: 50%; transform: translateY(-50%); z-index: 45; font-family: inherit; display: flex; justify-content: flex-end; align-items: center; }
+  .ms-panel { background: var(--bg-card); border: 1px solid var(--border); border-right: 0; border-radius: var(--radius-xl) 0 0 var(--radius-xl); box-shadow: -8px 10px 30px rgba(0,0,0,.16); overflow: hidden; width: 320px; max-width: calc(100vw - 20px); }
   .ms-widget.is-collapsed .ms-panel { display: none; }
   .ms-widget:not(.is-collapsed) .ms-pill { display: none; }
-  .ms-pill { display: inline-flex; align-items: center; gap: var(--space-2); background: var(--pj-primary); color: #fff; border: 0; border-radius: 9999px; padding: 10px 16px; font-size: .875rem; font-weight: 600; cursor: grab; box-shadow: 0 6px 20px rgba(0,0,0,.18); touch-action: none; user-select: none; }
+  .ms-pill { writing-mode: vertical-rl; transform: rotate(180deg); display: inline-flex; align-items: center; gap: var(--space-2); background: var(--pj-primary); color: #fff; border: 0; border-radius: 10px 0 0 10px; padding: 16px 9px; font-size: .8125rem; font-weight: 600; letter-spacing: .02em; cursor: pointer; box-shadow: -4px 2px 16px rgba(0,0,0,.20); }
   .ms-pill:focus-visible, .ms-min:focus-visible { outline: 2px solid var(--pj-primary); outline-offset: 2px; }
-  .ms-pill i { font-style: normal; background: rgba(255,255,255,.22); border-radius: 9999px; padding: 1px 8px; font-size: .8125rem; }
-  .ms-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4) var(--space-2); cursor: grab; touch-action: none; user-select: none; }
-  .ms-widget.is-dragging .ms-head, .ms-widget.is-dragging .ms-pill { cursor: grabbing; }
+  .ms-pill i { font-style: normal; background: rgba(255,255,255,.22); border-radius: 9999px; padding: 2px 7px; font-size: .75rem; }
+  .ms-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4) var(--space-2); }
   .ms-head b { color: var(--ink); font-size: .9375rem; display: block; }
   .ms-head span { font-size: .8125rem; color: var(--ink-subtle); }
   .ms-min { flex: none; width: 28px; height: 28px; border: 0; border-radius: 9999px; background: var(--bg-muted); color: var(--ink); font-size: 18px; line-height: 1; cursor: pointer; }
-  .ms-body { padding: 0 var(--space-4) var(--space-4); max-height: min(60vh, 420px); overflow-y: auto; }
+  .ms-body { padding: 0 var(--space-4) var(--space-4); max-height: min(70vh, 460px); overflow-y: auto; }
   .ms-bar { height: 6px; border-radius: 9999px; background: var(--pj-primary-soft); overflow: hidden; margin-bottom: var(--space-3); }
   .ms-bar i { display: block; height: 100%; background: var(--pj-primary); border-radius: 9999px; }
   .ms-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
@@ -156,10 +175,10 @@
   .ms-ref__row { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
   .ms-ref__row input { flex: 1; min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-lg, 8px); padding: 6px 10px; font-size: .8125rem; background: var(--bg-muted); color: var(--ink); }
   @media (max-width: 640px) {
-    /* No celular fica colado no rodapé, sem arrastar, para não cobrir ações */
-    .ms-widget { left: 12px !important; right: 12px !important; top: auto !important; bottom: 12px !important; width: auto; max-width: none; }
-    .ms-widget.is-collapsed { right: auto !important; }
-    .ms-head, .ms-pill { cursor: pointer; }
+    /* No celular vira uma aba no rodapé, sem cobrir as ações */
+    .ms-widget { right: 0; left: 0; top: auto; bottom: 0; transform: none; justify-content: center; }
+    .ms-pill { writing-mode: horizontal-tb; transform: none; border-radius: 12px 12px 0 0; padding: 10px 18px; }
+    .ms-panel { width: 100%; max-width: none; border-right: 1px solid var(--border); border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
     .ms-body { max-height: 45vh; }
   }
   /* Tour do 1º acesso */
@@ -187,6 +206,32 @@
   .me-btn--danger:hover { background: var(--danger-soft); }
 </style>
 <div class="home-wrap">
+  {% if boas_vindas_indicacao %}
+  <div class="pj-welcome-indic" role="status">
+    <svg class="pj-icon pj-icon--green" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path class="d" d="M8 12.5l3 3 5-6.5"/></svg>
+    <div class="pj-welcome-indic__tx">
+      <b>Bem-vindo ao P-JARI!</b>
+      <span>Você ganhou <b>+5 créditos</b> de boas-vindas pela indicação. Bons pareceres!</span>
+    </div>
+    <button type="button" class="pj-welcome-indic__x" aria-label="Dispensar" onclick="this.closest('.pj-welcome-indic').remove()">✕</button>
+  </div>
+  {% endif %}
+
+  <!-- ── GUIA RÁPIDO: aviso (fica até concluir ou ocultar) ── -->
+  {% if mostrar_aviso_guia %}
+  <div class="pj-guia-aviso">
+    <div class="pj-guia-aviso__tx">
+      <b>Tenha mais sucesso com o P-JARI</b>
+      <span>Veja os 6 passos com um caso de exemplo — leva uns 2 minutos e não gasta crédito.</span>
+    </div>
+    <div class="pj-guia-aviso__acoes">
+      <a href="{% url 'pareceres:simulacao' %}" class="pj-btn pj-btn--primary pj-btn--sm" style="text-decoration:none">{% if guia_visto %}Continuar o guia rápido{% else %}Ver o guia rápido{% endif %}</a>
+      <form method="post" action="{% url 'pareceres:guia_aviso_ocultar' %}" style="margin:0">{% csrf_token %}
+        <button type="submit" class="pj-guia-aviso__x">Ocultar aviso</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
 
   <!-- ── PAINEL DO ADVOGADO ───────────────────────────────── -->
   {% if painel_resolvidos %}
@@ -219,13 +264,13 @@
   {% endif %}
 
   {% if missoes_visivel %}
-  <!-- ── MISSÕES: widget flutuante (fixo, não empurra o conteúdo) ── -->
+  <!-- ── MISSÕES: etiqueta fixa na lateral (expande ao clicar) ── -->
   <aside class="ms-widget" id="missoes" aria-label="Missões de boas-vindas">
     <button type="button" class="ms-pill" id="ms-pill" aria-expanded="false" aria-controls="ms-panel">Missões <i>{{ missoes.feitas }}/{{ missoes.total }}</i></button>
     <div class="ms-panel" id="ms-panel">
       <div class="ms-head" id="ms-handle">
         <div><b>Suas missões</b><span>{{ missoes.feitas }} de {{ missoes.total }} concluídas</span></div>
-        <button type="button" class="ms-min" id="ms-min" aria-label="Recolher missões" title="Recolher">&minus;</button>
+        <button type="button" class="ms-min" id="ms-min" aria-label="Recolher missões" title="Recolher para a lateral">&rsaquo;</button>
       </div>
       <div class="ms-body">
         <div class="ms-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ missoes.percentual }}"><i style="width:{{ missoes.percentual }}%"></i></div>
@@ -242,6 +287,16 @@
             <button type="button" class="pj-btn pj-btn--secondary" onclick="copiarLinkIndicacao(this)">Copiar link</button>
           </div>
           <div style="margin-top:6px">{{ indicacao.convertidas }} cadastro{{ indicacao.convertidas|pluralize }} pelo seu link · {{ indicacao.premiadas }} indicaç{{ indicacao.premiadas|pluralize:"ão premiada,ões premiadas" }}</div>
+          {% if indicacao.extrato.itens %}
+          <div class="ms-extrato">
+            <div class="ms-extrato__top">Extrato — você já ganhou <b>+{{ indicacao.extrato.total_creditos }} crédito{{ indicacao.extrato.total_creditos|pluralize }}</b> com indicações</div>
+            <ul class="ms-extrato__list">
+              {% for item in indicacao.extrato.itens %}
+              <li><span class="ms-extrato__nome">{{ item.nome }}</span><span class="ms-extrato__data">{{ item.data|date:"d/m/Y" }}</span><span class="ms-extrato__cred">+{{ item.creditos }}</span></li>
+              {% endfor %}
+            </ul>
+          </div>
+          {% endif %}
           {% else %}
           A indicação libera com {{ indicacao.necessarios }} processos resolvidos ({{ indicacao.processos }}/{{ indicacao.necessarios }}). Aí vocês dois ganham +{{ indicacao.credito_indicador }} créditos por colega que se cadastrar.
           {% endif %}
@@ -467,63 +522,23 @@ function copiarLinkIndicacao(btn) {
     .then(function(){ btn.textContent = "Copiado!"; setTimeout(function(){ btn.textContent = "Copiar link"; }, 2000); });
 }
 (function() {
-  // Widget de missões: recolher/expandir e arrastar; posição e estado ficam no localStorage.
-  var w = document.getElementById("missoes"), KEY = "pjari.missoes.v1";
+  // Missões: etiqueta lateral que expande/recolhe; só o estado fica no localStorage.
+  var w = document.getElementById("missoes"), KEY = "pjari.missoes.v2";
   if (!w) return;
-  var pill = document.getElementById("ms-pill"), handle = document.getElementById("ms-handle"), min = document.getElementById("ms-min");
-  var mobile = function() { return window.matchMedia("(max-width: 640px)").matches; };
+  var pill = document.getElementById("ms-pill"), min = document.getElementById("ms-min");
   var st = {};
   try { st = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
   function salvar() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
-  function clamp() {
-    if (mobile() || st.x == null) { w.style.left = w.style.top = w.style.right = w.style.bottom = ""; return; }
-    var r = w.getBoundingClientRect();
-    var x = Math.min(Math.max(0, st.x), Math.max(0, window.innerWidth - r.width));
-    var y = Math.min(Math.max(0, st.y), Math.max(0, window.innerHeight - r.height));
-    w.style.left = x + "px"; w.style.top = y + "px"; w.style.bottom = "auto"; w.style.right = "auto";
-  }
   function recolher(sim) {
     st.collapsed = !!sim;
     w.classList.toggle("is-collapsed", st.collapsed);
     pill.setAttribute("aria-expanded", st.collapsed ? "false" : "true");
-    salvar(); clamp();
+    salvar();
   }
-  // Primeira visita: aberto no desktop, recolhido no celular.
-  recolher(st.collapsed == null ? mobile() : st.collapsed);
+  // Começa como etiqueta recolhida; depois lembra a escolha.
+  recolher(st.collapsed == null ? true : st.collapsed);
+  pill.addEventListener("click", function() { recolher(false); });
   min.addEventListener("click", function(e) { e.stopPropagation(); recolher(true); });
-
-  var drag = null;
-  function inicio(e) {
-    if (e.target.closest("button.ms-min") || mobile()) return;
-    var r = w.getBoundingClientRect();
-    drag = {dx: e.clientX - r.left, dy: e.clientY - r.top, x0: e.clientX, y0: e.clientY, moveu: false};
-    e.currentTarget.setPointerCapture(e.pointerId);
-  }
-  function mover(e) {
-    if (!drag) return;
-    if (!drag.moveu && Math.abs(e.clientX - drag.x0) + Math.abs(e.clientY - drag.y0) < 5) return;
-    drag.moveu = true; w.classList.add("is-dragging");
-    st.x = e.clientX - drag.dx; st.y = e.clientY - drag.dy;
-    clamp();
-  }
-  function fim(e) {
-    if (!drag) return;
-    var moveu = drag.moveu; drag = null; w.classList.remove("is-dragging");
-    if (moveu) { var r = w.getBoundingClientRect(); st.x = r.left; st.y = r.top; salvar(); }
-    else if (e.currentTarget === pill) recolher(false);
-  }
-  [pill, handle].forEach(function(el) {
-    el.addEventListener("pointerdown", inicio);
-    el.addEventListener("pointermove", mover);
-    el.addEventListener("pointerup", fim);
-    el.addEventListener("pointercancel", fim);
-  });
-  // Teclado: Enter/Espaço na pílula abre (o clique sintético não passa por pointerup).
-  pill.addEventListener("keydown", function(e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); recolher(false); } });
-  // No celular, tocar no cabeçalho também recolhe.
-  handle.addEventListener("click", function(e) { if (mobile() && !e.target.closest("button")) recolher(true); });
-  pill.addEventListener("click", function(e) { if (mobile() && e.detail > 0 && w.classList.contains("is-collapsed")) recolher(false); });
-  window.addEventListener("resize", clamp);
 })();
 </script>
 {% endif %}

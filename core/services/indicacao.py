@@ -34,6 +34,31 @@ def pode_indicar(user):
     return processos_resolvidos(user) >= PROCESSOS_PARA_DESTRAVAR
 
 
+def extrato_indicacoes(user):
+    """Extrato das indicações que converteram (quem se cadastrou pelo link).
+
+    Retorna a lista de cadastros (mais recentes primeiro) e o total de créditos
+    que o indicador já ganhou com eles.
+    """
+    qs = (
+        Indicacao.objects.filter(indicador=user, status=Indicacao.STATUS_CONVERTIDO)
+        .select_related("indicado")
+        .order_by("-converted_at", "-created_at")
+    )
+    itens = []
+    total = 0
+    for ind in qs:
+        creditos = CREDITOS_INDICADOR if ind.creditos_indicador_concedidos else 0
+        total += creditos
+        nome = (ind.indicado.get_full_name().strip() if ind.indicado_id else "") or "Um colega"
+        itens.append({
+            "nome": nome,
+            "data": ind.converted_at or ind.created_at,
+            "creditos": creditos,
+        })
+    return {"itens": itens, "total_creditos": total}
+
+
 def _gerar_codigo():
     for _ in range(10):
         codigo = secrets.token_urlsafe(6).replace("_", "x").replace("-", "y").lower()

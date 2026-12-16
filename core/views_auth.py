@@ -2,19 +2,37 @@ from django.conf import settings as django_settings
 from django.contrib.auth import logout as auth_logout
 from django.shortcuts import redirect, render
 
-from .middleware_indicacao import gravar_cookie_ref, sanear_codigo
+from .middleware_indicacao import COOKIE_REF, gravar_cookie_ref, sanear_codigo
+from .services.indicacao import buscar_convite_por_codigo
+
+
+def _nome_indicador(codigo):
+    """Nome de quem convidou, a partir de um código de convite pendente.
+
+    Devolve '' quando não há convite válido (código inválido, inexistente ou já
+    usado), para a landing não mostrar o banner de convite.
+    """
+    if not codigo:
+        return ""
+    convite = buscar_convite_por_codigo(codigo)
+    if convite is None or not convite.indicador_id:
+        return ""
+    return convite.indicador.get_full_name().strip() or "Um colega"
 
 
 def landing_view(request):
     """Landing page pública. Autenticados vão direto para o app."""
     if request.user.is_authenticated:
         return redirect("pareceres:home")
+    # O código chega na URL (?ref=) ou no cookie gravado por /convite/<codigo>/.
+    codigo_url = sanear_codigo(request.GET.get("ref"))
+    codigo = codigo_url or sanear_codigo(request.COOKIES.get(COOKIE_REF))
     response = render(request, "landing.html", {
         "CLERK_PUBLISHABLE_KEY": getattr(django_settings, "CLERK_PUBLISHABLE_KEY", ""),
+        "convite_indicador": _nome_indicador(codigo),
     })
-    codigo = sanear_codigo(request.GET.get("ref"))
-    if codigo:
-        gravar_cookie_ref(response, codigo)
+    if codigo_url:
+        gravar_cookie_ref(response, codigo_url)
     return response
 
 

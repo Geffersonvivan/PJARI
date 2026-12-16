@@ -1,5 +1,6 @@
 from django.contrib.auth.models import User
 from django.db import IntegrityError, transaction
+from django.urls import reverse
 from django.test import TestCase
 
 from core.models import Indicacao
@@ -12,6 +13,8 @@ from pareceres.models import Processo
 
 def _usuario(nome, processos=0, resolvidos=0):
     u = User.objects.create_user(username=nome, password="x")
+    u.profile.guia_visto = True  # evita o auto-abrir do guia ao acessar /app/
+    u.profile.save(update_fields=["guia_visto"])
     for _ in range(processos):
         Processo.objects.create(user=u)
     for i in range(resolvidos):
@@ -181,3 +184,89 @@ class ApiIndicacaoTest(TestCase):
         self.assertTrue(d["desbloqueado"])
         self.assertIn("/convite/", d["link"])
         self.assertEqual(d["link"], self.client.get("/api/indicacao/").json()["link"])
+
+
+class ConviteLandingTest(TestCase):
+    """A landing mostra quem convidou + o bônus quando chega um código válido."""
+
+    def setUp(self):
+        self.indicador = _usuario("peterson", resolvidos=2)
+        self.indicador.first_name = "Peterson"
+        self.indicador.save()
+        self.convite = obter_convite(self.indicador)
+
+    def test_ref_valido_mostra_nome_e_bonus(self):
+        resp = self.client.get(reverse("landing"), {"ref": self.convite.codigo})
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "Peterson")
+        self.assertContains(resp, "+5 créditos")
+
+    def test_sem_ref_nao_mostra_convite(self):
+        resp = self.client.get(reverse("landing"))
+        self.assertNotContains(resp, "convidou você para o P-JARI")
+
+    def test_ref_invalido_nao_mostra_convite(self):
+        resp = self.client.get(reverse("landing"), {"ref": "naoexiste"})
+        self.assertNotContains(resp, "convidou você para o P-JARI")
+
+    def test_convite_view_grava_cookie_e_landing_le_do_cookie(self):
+        resp = self.client.get(reverse("convite", args=[self.convite.codigo]))
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn("pjari_ref", resp.cookies)
+        resp2 = self.client.get(reverse("landing"))
+        self.assertContains(resp2, "Peterson")
+
+
+class BoasVindasBannerTest(TestCase):
+    """O convidado recém-convertido vê o banner de boas-vindas uma única vez."""
+
+    def setUp(self):
+        self.indicador = _usuario("ind", resolvidos=2)
+        self.convite = obter_convite(self.indicador)
+        self.novo = _usuario("convidado")
+
+    def test_banner_aparece_uma_vez_apos_conversao(self):
+        self.client.force_login(self.novo)
+        self.client.cookies["pjari_ref"] = self.convite.codigo
+        resp = self.client.get(reverse("pareceres:home"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "boas-vindas pela indicação")
+        self.assertEqual(_creditos(self.novo), 10)
+        self.assertEqual(_creditos(self.indicador), 10)
+        # segunda visita: cookie já consumido, flag já exibida -> sem banner
+        resp2 = self.client.get(reverse("pareceres:home"))
+        self.assertNotContains(resp2, "boas-vindas pela indicação")
+
+    def test_sem_cookie_nao_mostra_banner(self):
+        self.client.force_login(self.novo)
+        resp = self.client.get(reverse("pareceres:home"))
+        self.assertNotContains(resp, "boas-vindas pela indicação")
+
+
+class ExtratoIndicacaoTest(TestCase):
+    def test_lista_quem_se_cadastrou_e_total_de_creditos(self):
+        from core.services.indicacao import (
+            converter_indicacao,
+            extrato_indicacoes,
+            obter_convite,
+        )
+
+        indicador = _usuario("ind", resolvidos=2)
+        convite = obter_convite(indicador)
+        ana = _usuario("colega_ana"); ana.first_name = "Ana"; ana.save()
+        bruno = _usuario("colega_bruno"); bruno.first_name = "Bruno"; bruno.save()
+        converter_indicacao(convite, ana)
+        converter_indicacao(convite, bruno)
+
+        ext = extrato_indicacoes(indicador)
+        self.assertEqual(len(ext["itens"]), 2)
+        self.assertEqual(ext["total_creditos"], 10)
+        self.assertEqual({i["nome"] for i in ext["itens"]}, {"Ana", "Bruno"})
+        self.assertTrue(all(i["creditos"] == 5 and i["data"] for i in ext["itens"]))
+
+    def test_sem_conversoes_extrato_vazio(self):
+        from core.services.indicacao import extrato_indicacoes
+
+        ext = extrato_indicacoes(_usuario("sozinho"))
+        self.assertEqual(ext["itens"], [])
+        self.assertEqual(ext["total_creditos"], 0)

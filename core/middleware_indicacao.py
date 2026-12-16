@@ -52,10 +52,17 @@ class IndicacaoRefMiddleware:
     def __call__(self, request):
         codigo = sanear_codigo(request.COOKIES.get(COOKIE_REF))
         consumir = False
+        premiou = False
         user = getattr(request, "user", None)
         if codigo and user is not None and user.is_authenticated:
             consumir = True  # autenticado: usa (ou descarta) o código, nunca repete
-            self._tentar_converter(user, codigo)
+            premiou = self._tentar_converter(user, codigo)
+        if premiou:
+            # Sinaliza para a home mostrar o banner de boas-vindas uma única vez.
+            try:
+                request.session["indicacao_boas_vindas"] = True
+            except Exception:
+                pass
         response = self.get_response(request)
         if consumir or (request.COOKIES.get(COOKIE_REF) and not codigo):
             response.delete_cookie(COOKIE_REF)
@@ -63,13 +70,18 @@ class IndicacaoRefMiddleware:
 
     @staticmethod
     def _tentar_converter(user, codigo):
+        """Converte a indicação. Devolve True só quando premia AGORA (1ª vez)."""
         try:
             if user.date_joined < timezone.now() - JANELA_NOVO_USUARIO:
-                return
+                return False
             convite = buscar_convite_por_codigo(codigo)
             if convite is None:
-                return
-            converter_indicacao(convite, user)
+                return False
+            from .models import Indicacao
+            ja_era_indicado = Indicacao.objects.filter(indicado=user).exists()
+            conv = converter_indicacao(convite, user)
+            return bool(conv) and conv.indicado_id == user.pk and not ja_era_indicado
         except Exception:
             # Indicação nunca pode derrubar a requisição do usuário.
             _log.exception("Falha ao converter indicação (código=%s)", codigo)
+            return False

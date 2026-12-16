@@ -1,0 +1,302 @@
+{% extends "base.html" %}
+{% load pareceres_tags %}
+{% block title %}Simulação guiada — P-JARI{% endblock %}
+
+{% block content %}
+<style>
+  .sim-wrap { max-width: 900px; margin: 0 auto; padding: var(--space-6) 24px var(--space-8); }
+  @media (max-width: 640px) { .sim-wrap { padding-left: 16px; padding-right: 16px; } }
+  .sim-intro { display: flex; align-items: flex-start; gap: var(--space-3); background: #f0fdf4; border: 1px solid #bbf7d0; border-left: 4px solid var(--success, #15803d); border-radius: var(--radius-md, 12px); padding: var(--space-4); margin-bottom: var(--space-4); }
+  .sim-intro svg { width: 26px; height: 26px; flex: none; }
+  .sim-intro h1 { font-size: 1.15rem; margin: 0 0 2px; color: var(--ink); }
+  .sim-intro p { margin: 0; font-size: .875rem; color: var(--ink-subtle); line-height: 1.45; }
+  .sim-intro b { color: var(--ink); }
+
+  /* Divisão do trabalho: o que é do usuário x o que é do sistema */
+  .sim-split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-bottom: var(--space-6); }
+  @media (max-width: 640px) { .sim-split { grid-template-columns: 1fr; } }
+  .sim-split__col { border: 1px solid var(--border); border-radius: var(--radius-lg, 12px); padding: var(--space-4); }
+  .sim-split__col--you { background: #fffbeb; border-color: #fde68a; }
+  .sim-split__col--sys { background: #f0f9ff; border-color: #bae6fd; }
+  .sim-split__h { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 700; }
+  .sim-split__col--you .sim-split__h { color: #92400e; }
+  .sim-split__col--sys .sim-split__h { color: #075985; }
+  .sim-split ul { margin: 10px 0 0; padding-left: 18px; }
+  .sim-split li { font-size: .85rem; color: var(--ink); line-height: 1.6; }
+
+  /* Etiquetas de "você preenche" x "automático" */
+  .sim-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 var(--space-4); }
+  .sim-chip { display: inline-flex; align-items: center; gap: 5px; font-size: .75rem; font-weight: 600; padding: 3px 10px; border-radius: 9999px; line-height: 1.3; }
+  .sim-chip--you { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+  .sim-chip--sys { background: #e0f2fe; color: #075985; border: 1px solid #bae6fd; }
+  .sim-mark { color: #92400e; font-weight: 700; font-size: .72rem; background: #fef3c7; border: 1px solid #fde68a; border-radius: 6px; padding: 1px 6px; margin-left: 6px; white-space: nowrap; }
+
+  /* Controle de decisão do julgador (aprovar / não aprovar, confirmar / afastar) */
+  .sim-decide { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; background: #fffbeb; border: 1px solid #fde68a; border-radius: var(--radius-lg, 12px); padding: var(--space-3) var(--space-4); margin: var(--space-3) 0 var(--space-4); }
+  .sim-decide b { color: var(--ink); font-size: .95rem; }
+  .sim-decide small { display: block; font-size: .8rem; color: #92400e; margin-top: 2px; }
+  .sim-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 9999px; overflow: hidden; background: #fff; flex: none; }
+  .sim-seg span { font-size: .8rem; font-weight: 600; padding: 6px 15px; color: var(--ink-subtle); }
+  .sim-seg span.on { background: var(--pj-primary-soft, #dcfce7); color: #15803d; }
+  .sim-seg span.on-no { background: #fee2e2; color: #b91c1c; }
+
+  .sim-h2 { font-size: 1.05rem; color: var(--ink); margin: 0 0 4px; }
+  .sim-muted { color: var(--ink-subtle); font-size: .9rem; line-height: 1.5; margin: 0 0 var(--space-4); }
+  .sim-panel { display: none; }
+  .sim-panel.is-on { display: block; animation: simfade .25s ease; }
+  @keyframes simfade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .sim-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--space-6); }
+  @media (max-width: 640px) { .sim-grid { grid-template-columns: 1fr; } }
+  .sim-field { display: flex; flex-direction: column; gap: 3px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .sim-field .k { font-size: .72rem; color: var(--ink-subtle); text-transform: uppercase; letter-spacing: .03em; }
+  .sim-field .v { font-size: .95rem; color: var(--ink); font-weight: 500; }
+  .sim-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .sim-row:last-child { border-bottom: 0; }
+  .sim-row small { display: block; font-size: .8125rem; color: var(--ink-subtle); margin-top: 2px; }
+  .sim-doc { display: flex; align-items: center; gap: var(--space-2); padding: 9px 0; font-size: .9rem; color: var(--ink); border-bottom: 1px solid var(--border); }
+  .sim-doc:last-child { border-bottom: 0; }
+  .sim-doc svg { width: 18px; height: 18px; flex: none; }
+  .sim-tese { padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg, 10px); margin-top: var(--space-3); }
+  .sim-tese b { color: var(--ink); }
+  .sim-tese p { margin: 4px 0 10px; font-size: .85rem; color: var(--ink-subtle); line-height: 1.5; }
+  .sim-tese__foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .sim-parecer { font-size: .9rem; line-height: 1.65; color: var(--ink); white-space: pre-line; }
+  .sim-sessao { display: inline-flex; align-items: center; gap: 8px; background: var(--pj-primary-soft, #dcfce7); color: #15803d; border-radius: 9999px; padding: 6px 14px; font-weight: 600; font-size: .875rem; }
+  .sim-nav { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-5); }
+  .sim-note { font-size: .8125rem; color: var(--ink-subtle); margin: var(--space-4) 0 0; }
+  .sim-cta { margin-top: var(--space-5); display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+</style>
+
+<div class="sim-wrap">
+
+  <div class="sim-intro">
+    <svg class="pj-icon pj-icon--green" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path class="d" d="M10 8.5l5 3.5-5 3.5z"/></svg>
+    <div>
+      <h1 class="sim-intro-h">Simulação guiada</h1>
+      <p>Veja os 6 passos do P-JARI com um caso de exemplo. <b>Nada é salvo e não gasta crédito.</b> No fim, você faz o mesmo com o seu processo real.</p>
+    </div>
+  </div>
+
+  <!-- Divisão do trabalho (deixa claro desde o começo o que é manual) -->
+  <div class="sim-split">
+    <div class="sim-split__col sim-split__col--you">
+      <span class="sim-split__h">✎ Você preenche e decide</span>
+      <ul>
+        <li>Anexa o PDF do processo</li>
+        <li>Confere e corrige os dados lidos</li>
+        <li>Escolhe a data da sessão de julgamento</li>
+        <li><b>Admite ou não admite</b> o recurso</li>
+        <li><b>Confirma ou afasta</b> cada tese</li>
+        <li>Revisa e edita o parecer antes de salvar</li>
+      </ul>
+    </div>
+    <div class="sim-split__col sim-split__col--sys">
+      <span class="sim-split__h">⚙ O sistema faz sozinho</span>
+      <ul>
+        <li>Lê os dados do PDF do processo</li>
+        <li>Separa e reconhece os documentos</li>
+        <li>Calcula prazo, prescrição e decadência</li>
+        <li>Organiza as teses do caso</li>
+        <li>Monta o rascunho do parecer</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Stepper -->
+  <div class="pj-card" style="padding:var(--space-5);margin-bottom:var(--space-6)">
+    <div class="pj-st-head"><b id="sim-passo">Passo 1 de 6</b></div>
+    <div class="st" id="sim-stepper">
+      {% with items="Identificação|Recorrente e auto,Documentos|Anexos do processo,Admissibilidade|Requisitos de admissão,Tese|Análise do mérito,Parecer|Voto e fundamentação,Finalizar|Revisar e salvar" %}
+      {% for item in items|split:"," %}{% with parts=item|split:"|" %}
+      <div class="pj-st-cell" data-cell="{{ forloop.counter }}">
+        <span class="pj-st-seg"></span>
+        <span class="pj-st-node">{{ forloop.counter }}</span>
+        <span class="pj-st-ttl">{{ parts.0 }}</span>
+        <span class="pj-st-dsc">{{ parts.1 }}</span>
+      </div>
+      {% endwith %}{% endfor %}
+      {% endwith %}
+    </div>
+  </div>
+
+  <!-- Painéis -->
+  <div class="pj-card" style="padding:var(--space-6)">
+
+    <!-- Passo 1 — Identificação -->
+    <section class="sim-panel is-on" data-step="1">
+      <h2 class="sim-h2">Passo 1 — Identificação</h2>
+      <div class="sim-chips">
+        <span class="sim-chip sim-chip--sys">⚙ O sistema lê do PDF</span>
+        <span class="sim-chip sim-chip--you">✎ Você confere e corrige</span>
+      </div>
+      <p class="sim-muted">O sistema lê estes dados do PDF do processo. Os campos marcados com <span class="sim-mark">✎ você confere</span> são seus para revisar e corrigir — nada é enviado sem a sua conferência.</p>
+      <div class="sim-grid">
+        <div class="sim-field"><span class="k">Recorrente <span class="sim-mark">✎ você confere</span></span><span class="v">João Pedro Martins</span></div>
+        <div class="sim-field"><span class="k">CPF <span class="sim-mark">✎ você confere</span></span><span class="v">123.456.789-00</span></div>
+        <div class="sim-field"><span class="k">Auto de infração</span><span class="v">AIT nº SC-2026/0048917</span></div>
+        <div class="sim-field"><span class="k">Órgão autuador</span><span class="v">DEINFRA/SC</span></div>
+        <div class="sim-field"><span class="k">Enquadramento <span class="sim-mark">✎ você confere</span></span><span class="v">Art. 218, II do CTB — velocidade acima de 20% até 50%</span></div>
+        <div class="sim-field"><span class="k">Data da infração <span class="sim-mark">✎ você confere</span></span><span class="v">{{ data_infracao|date:"d/m/Y" }}</span></div>
+        <div class="sim-field"><span class="k">Local</span><span class="v">Rodovia SC-390, km 42 — Orleans/SC</span></div>
+        <div class="sim-field"><span class="k">Recurso protocolado em <span class="sim-mark">✎ você confere</span></span><span class="v">{{ data_recurso|date:"d/m/Y" }}</span></div>
+      </div>
+      <p class="sim-note"><span class="pj-badge pj-badge--neutral">exemplo</span>&nbsp; No seu processo real, estes campos vêm do PDF que você anexar — e você ajusta qualquer um antes de avançar.</p>
+    </section>
+
+    <!-- Passo 2 — Documentos -->
+    <section class="sim-panel" data-step="2">
+      <h2 class="sim-h2">Passo 2 — Documentos</h2>
+      <div class="sim-chips">
+        <span class="sim-chip sim-chip--you">✎ Você anexa o PDF</span>
+        <span class="sim-chip sim-chip--sys">⚙ O sistema separa os documentos</span>
+      </div>
+      <p class="sim-muted"><b>Este é o único arquivo que você precisa enviar:</b> o PDF consolidado do processo. A partir dele, o sistema reconhece cada documento abaixo.</p>
+      <div>
+        <div class="sim-doc"><svg class="pj-icon pj-icon--green" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path class="d" d="M8 12.5l3 3 5-6.5"/></svg> Auto de Infração de Trânsito (AIT)</div>
+        <div class="sim-doc"><svg class="pj-icon pj-icon--green" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path class="d" d="M8 12.5l3 3 5-6.5"/></svg> Notificação da Autuação</div>
+        <div class="sim-doc"><svg class="pj-icon pj-icon--green" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path class="d" d="M8 12.5l3 3 5-6.5"/></svg> Notificação da Penalidade</div>
+        <div class="sim-doc"><svg class="pj-icon pj-icon--green" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path class="d" d="M8 12.5l3 3 5-6.5"/></svg> Recurso apresentado pelo condutor</div>
+        <div class="sim-doc"><svg class="pj-icon pj-icon--green" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path class="d" d="M8 12.5l3 3 5-6.5"/></svg> Procuração</div>
+      </div>
+      <p class="sim-note">Você só anexa o PDF — o reconhecimento dos documentos é automático.</p>
+    </section>
+
+    <!-- Passo 3 — Admissibilidade -->
+    <section class="sim-panel" data-step="3">
+      <h2 class="sim-h2">Passo 3 — Admissibilidade</h2>
+      <div class="sim-chips">
+        <span class="sim-chip sim-chip--sys">⚙ O sistema calcula os prazos</span>
+        <span class="sim-chip sim-chip--you">✎ Você escolhe a data e admite ou não</span>
+      </div>
+      <p class="sim-sessao">
+        <svg class="pj-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9h18M8 2.5v4M16 2.5v4"/></svg>
+        Sessão de julgamento: {{ data_sessao|date:"l, d/m/Y" }}
+      </p>
+      <span class="sim-mark" style="margin-left:0;margin-top:8px;display:inline-block">✎ você escolhe esta data</span>
+      <p class="sim-muted" style="margin-top:12px">A partir da data da sessão, o sistema calcula os prazos por regra fixa (a IA não calcula datas). O resultado abaixo é uma <b>sugestão</b>.</p>
+      <div>
+        <div class="sim-row"><div><b>Tempestividade</b><small>Recurso protocolado em {{ data_recurso|date:"d/m/Y" }}, dentro do prazo até {{ prazo_final|date:"d/m/Y" }}.</small></div><span class="pj-badge pj-badge--success">Calculado</span></div>
+        <div class="sim-row"><div><b>Prescrição</b><small>Sem prescrição da pretensão punitiva no caso.</small></div><span class="pj-badge pj-badge--success">Calculado</span></div>
+        <div class="sim-row"><div><b>Decadência</b><small>Penalidade aplicada dentro do prazo legal.</small></div><span class="pj-badge pj-badge--success">Calculado</span></div>
+      </div>
+      <div class="sim-decide">
+        <div><b>Você admite o recurso?</b><small>A decisão é sua — vale mais que o cálculo do sistema.</small></div>
+        <div class="sim-seg"><span class="on">Admitir ✓</span><span>Não admitir</span></div>
+      </div>
+    </section>
+
+    <!-- Passo 4 — Tese -->
+    <section class="sim-panel" data-step="4">
+      <h2 class="sim-h2">Passo 4 — Tese</h2>
+      <div class="sim-chips">
+        <span class="sim-chip sim-chip--sys">⚙ O sistema organiza as teses</span>
+        <span class="sim-chip sim-chip--you">✎ Você confirma ou afasta cada uma</span>
+      </div>
+      <p class="sim-muted">O sistema organiza as teses do caso. <b>Em cada uma, você decide:</b> confirmar ou afastar.</p>
+      <div class="sim-tese">
+        <b>Tese 1 — Ausência de dupla notificação</b>
+        <p>Não há comprovação da notificação da autuação em momento anterior à notificação da penalidade.</p>
+        <div class="sim-tese__foot">
+          <div class="sim-seg"><span class="on">Confirmar ✓</span><span>Afastar</span></div>
+          <span class="sim-mark">✎ você decide</span>
+        </div>
+      </div>
+      <div class="sim-tese">
+        <b>Tese 2 — Cerceamento de defesa</b>
+        <p>Alegação genérica, sem elementos no processo que a sustentem.</p>
+        <div class="sim-tese__foot">
+          <div class="sim-seg"><span>Confirmar</span><span class="on-no">Afastar ✓</span></div>
+          <span class="sim-mark">✎ você decide</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Passo 5 — Parecer -->
+    <section class="sim-panel" data-step="5">
+      <h2 class="sim-h2">Passo 5 — Parecer</h2>
+      <div class="sim-chips">
+        <span class="sim-chip sim-chip--sys">⚙ Rascunho montado pelo sistema</span>
+        <span class="sim-chip sim-chip--you">✎ Você edita qualquer trecho</span>
+      </div>
+      <p class="sim-muted">Rascunho gerado a partir das suas escolhas, em estrutura uniforme. Você pode editar qualquer trecho antes de salvar.</p>
+      <div class="pj-card" style="padding:var(--space-4)">
+        <div class="sim-parecer">Trata-se de recurso interposto por João Pedro Martins contra a penalidade decorrente do Auto de Infração nº SC-2026/0048917, por conduzir veículo em velocidade superior à máxima permitida (art. 218, II, do CTB).
+
+Presentes os requisitos de admissibilidade: o recurso é tempestivo, não havendo prescrição nem decadência a reconhecer.
+
+No mérito, acolhe-se a tese de ausência de dupla notificação, uma vez que não há nos autos comprovação da notificação da autuação em momento anterior à da penalidade, em afronta ao art. 282 do CTB e à Súmula 312 do STJ. Afasta-se a alegação de cerceamento de defesa, por genérica.
+
+Ante o exposto, VOTO pelo CONHECIMENTO e DEFERIMENTO do recurso, para cancelar a penalidade aplicada.</div>
+      </div>
+      <p class="sim-note">No seu processo real, este rascunho sai a partir das teses que você confirmar — e o texto final é o que você editar.</p>
+    </section>
+
+    <!-- Passo 6 — Finalizar -->
+    <section class="sim-panel" data-step="6">
+      <h2 class="sim-h2">Passo 6 — Finalizar</h2>
+      <div class="sim-chips">
+        <span class="sim-chip sim-chip--you">✎ Você revisa e salva</span>
+      </div>
+      <p class="sim-muted">Revise e arquive. É aqui que o processo fica pronto para a sessão.</p>
+      <div class="pj-card" style="padding:var(--space-4)">
+        <div class="sim-field"><span class="k">Recorrente</span><span class="v">João Pedro Martins</span></div>
+        <div class="sim-field"><span class="k">Resultado</span><span class="v">Deferido</span></div>
+        <div class="sim-field" style="border-bottom:0"><span class="k">Sessão de julgamento</span><span class="v">{{ data_sessao|date:"l, d/m/Y" }}</span></div>
+      </div>
+      <p class="sim-note">No processo real, aqui você baixa o PDF do parecer e arquiva na pasta do mês.</p>
+      <div class="sim-cta">
+        {% if not tem_processo %}
+        <a href="{% url 'pareceres:processo_novo' %}" class="pj-btn pj-btn--primary pj-btn--pill" style="text-decoration:none">Agora com o seu processo real</a>
+        <a href="{% url 'pareceres:home' %}" class="pj-btn pj-btn--ghost" style="text-decoration:none">Voltar ao início</a>
+        {% else %}
+        <a href="{% url 'pareceres:home' %}" class="pj-btn pj-btn--primary pj-btn--pill" style="text-decoration:none">Voltar ao início</a>
+        {% endif %}
+      </div>
+    </section>
+
+  </div>
+
+  <div class="sim-nav">
+    <button type="button" class="pj-btn pj-btn--secondary" id="sim-prev" style="visibility:hidden">Anterior</button>
+    <button type="button" class="pj-btn pj-btn--primary" id="sim-next">Próximo</button>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  var TOTAL = 6, cur = 1;
+  var panels = document.querySelectorAll(".sim-panel");
+  var cells = document.querySelectorAll("#sim-stepper .pj-st-cell");
+  var prev = document.getElementById("sim-prev");
+  var next = document.getElementById("sim-next");
+  var passoLbl = document.getElementById("sim-passo");
+  var CSRF = "{{ csrf_token }}", concluido = false;
+  function marcarConcluido() {
+    if (concluido) return; concluido = true;
+    fetch("{% url 'pareceres:guia_concluir' %}", { method: "POST", headers: { "X-CSRFToken": CSRF } }).catch(function () {});
+  }
+  function render() {
+    panels.forEach(function (p) { p.classList.toggle("is-on", +p.dataset.step === cur); });
+    cells.forEach(function (c, i) {
+      var idx = i + 1;
+      var node = c.querySelector(".pj-st-node"), ttl = c.querySelector(".pj-st-ttl"),
+          dsc = c.querySelector(".pj-st-dsc"), seg = c.querySelector(".pj-st-seg");
+      c.classList.toggle("cur", idx === cur);
+      node.classList.toggle("done", idx < cur); node.classList.toggle("cur", idx === cur);
+      ttl.classList.toggle("done", idx < cur); ttl.classList.toggle("cur", idx === cur);
+      dsc.classList.toggle("cur", idx === cur);
+      seg.classList.toggle("done", idx <= cur && cur > 1);
+    });
+    passoLbl.textContent = "Passo " + cur + " de " + TOTAL;
+    prev.style.visibility = cur > 1 ? "visible" : "hidden";
+    next.style.display = cur < TOTAL ? "" : "none";
+    if (cur === TOTAL) marcarConcluido();
+  }
+  function go(n) { cur = Math.min(Math.max(1, n), TOTAL); render(); }
+  prev.addEventListener("click", function () { go(cur - 1); });
+  next.addEventListener("click", function () { go(cur + 1); });
+  render();
+})();
+</script>
+{% endblock %}

@@ -14,6 +14,9 @@ urlpatterns = [
     # Wizard principal
     path("app/", views.home, name="home"),
     path("processo/novo/", views.processo_novo, name="processo_novo"),
+    path("simulacao/", views.simulacao, name="simulacao"),
+    path("guia/concluir/", views.guia_concluir, name="guia_concluir"),
+    path("guia/ocultar-aviso/", views.guia_aviso_ocultar, name="guia_aviso_ocultar"),
     path("processo/<int:pk>/", views.processo_wizard, name="processo_wizard"),
 
     # API: Estado e Tasks
