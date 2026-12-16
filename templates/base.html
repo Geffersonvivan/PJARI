@@ -250,6 +250,10 @@
                 <i class="ph ph-trend-up" style="color:#6ee7b7;font-size:18px;"></i>
                 <span style="font-size:14px;color:#f3f4f6;">Estatística Geral</span>
               </a>
+              <a href="{% url 'core:gestao_usuarios' %}" class="flex items-center gap-3 px-4 py-2.5 pj-admin-item" style="text-decoration:none;color:#f3f4f6;">
+                <i class="ph ph-users-three" style="color:#6ee7b7;font-size:18px;"></i>
+                <span style="font-size:14px;color:#f3f4f6;">Gestão de usuários</span>
+              </a>
               {% if user.is_superuser %}
               <a href="{% url 'core:banco' %}" class="flex items-center gap-3 px-4 py-2.5 pj-admin-item" style="text-decoration:none;color:#f3f4f6;">
                 <i class="ph ph-database" style="color:#6ee7b7;font-size:18px;"></i>
