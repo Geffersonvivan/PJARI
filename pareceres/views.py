@@ -11,6 +11,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from .estado import FaseProcesso
+from .services.falhas import limpar_falha
 from .services.texto_exibicao import limpar_texto_admissibilidade
 from .models import (
     Admissibilidade, BancoTese, ChatMessage, ComentarioForum, Documento,
@@ -383,6 +384,7 @@ def processo_wizard(request, pk):
                       pk, processo.fase)
             try:
                 from .tasks import gerar_parecer_task
+                limpar_falha(processo.id)
                 gerar_parecer_task.delay(processo.id)
             except Exception as e:
                 _log.error("[RECOVERY] Falha ao re-disparar parecer processo=%s: %s", pk, e)
@@ -457,11 +459,22 @@ def api_fase_atual(request, pk):
             _log.info("[RECOVERY] Processo %s travado em DOCUMENTOS_EXTRAINDO há >540s — avançando", pk)
             processo.fase = FaseProcesso.DOCUMENTOS_EXTRAIDOS
             processo.save(update_fields=["fase"])
+            from .services.falhas import registrar_falha
+            registrar_falha(
+                processo, "extrair_documentos_task",
+                "A leitura automática do PDF não terminou. Confira os campos e "
+                "preencha à mão o que estiver vazio.",
+            )
+
+    from .services.falhas import falha_atual
+    falha = falha_atual(processo.id)
 
     return JsonResponse({
         "fase": processo.fase,
         "passo": FaseProcesso.passo_wizard(processo.fase),
         "label": FaseProcesso.label(processo.fase),
+        "erro": falha["mensagem"] if falha else "",
+        "erro_etapa": falha["etapa"] if falha else "",
     })
 
 
@@ -664,6 +677,7 @@ def api_confirmar_dados(request, pk):
     # Disparar cálculo de admissibilidade
     from .tasks import calcular_admissibilidade_task
     try:
+        limpar_falha(processo.id)
         task = calcular_admissibilidade_task.delay(processo.id)
         return JsonResponse({"ok": True, "task_id": task.id, "fase": processo.fase,
                              "passo": FaseProcesso.passo_wizard(processo.fase)})
@@ -780,6 +794,7 @@ def api_documentos_upload(request, pk):
 
     from .tasks import extrair_documentos_task
     try:
+        limpar_falha(processo.id)
         task = extrair_documentos_task.delay(processo.id)
         return JsonResponse({"ok": True, "task_id": task.id, "fase": processo.fase})
     except Exception:
@@ -849,6 +864,7 @@ def api_admissibilidade_recalcular(request, pk):
 
     from .tasks import calcular_admissibilidade_task
     try:
+        limpar_falha(processo.id)
         task = calcular_admissibilidade_task.delay(processo.id)
         return JsonResponse({"ok": True, "task_id": task.id})
     except Exception:
@@ -945,6 +961,7 @@ def api_admissibilidade_confirmar(request, pk):
         processo.avancar_fase(FaseProcesso.PARECER)
         from .tasks import gerar_parecer_task
         try:
+            limpar_falha(processo.id)
             task = gerar_parecer_task.delay(processo.id)
             return JsonResponse({
                 "ok": True, "rota": rota, "task_id": task.id, "skip_teses": True,
@@ -968,6 +985,7 @@ def api_admissibilidade_confirmar(request, pk):
         processo.avancar_fase(FaseProcesso.TESE)
         from .tasks import extrair_teses_task
         try:
+            limpar_falha(processo.id)
             task = extrair_teses_task.delay(processo.id)
             return JsonResponse({
                 "ok": True, "rota": "D", "task_id": task.id, "skip_teses": False,
@@ -1022,6 +1040,7 @@ def api_teses_reextrair(request, pk):
 
     from .tasks import extrair_teses_task
     try:
+        limpar_falha(processo.id)
         task = extrair_teses_task.delay(processo.id)
         return JsonResponse({"ok": True, "task_id": task.id})
     except Exception:
@@ -1069,6 +1088,7 @@ def api_teses_confirmar(request, pk):
 
     from .tasks import gerar_parecer_task
     try:
+        limpar_falha(processo.id)
         task = gerar_parecer_task.delay(processo.id)
         return JsonResponse({"ok": True, "task_id": task.id})
     except Exception:
@@ -1209,6 +1229,7 @@ def api_auditoria_finalizar(request, pk):
     from .tasks import auditar_parecer_task
     _log.info("[AUDITORIA] Disparando task processo=%s fase=%s", processo.id, processo.fase)
     try:
+        limpar_falha(processo.id)
         task = auditar_parecer_task.delay(processo.id)
         _log.info("[AUDITORIA] Task enviada task_id=%s processo=%s", task.id, processo.id)
         return JsonResponse({"ok": True, "task_id": task.id})

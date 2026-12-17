@@ -54,7 +54,10 @@ SYSTEM_INSTRUCTION_TEMPLATE = (
     "'Desnecessária a análise das teses defensivas — extinção da pretensão punitiva "
     "ou inadmissibilidade recursal.'\n"
     "Caso contrário (Rota D), analisar cada tese isoladamente conforme Fase 4.\n"
-    "Máximo 10 linhas.\n\n"
+    "Máximo 10 linhas.\n"
+    "EXCEÇÃO — FORMA RESUMIDA: se o prompt do usuário trouxer o bloco "
+    "'TESES DEFENSIVAS — FORMA RESUMIDA (INDEFERIMENTO)', siga aquele bloco no lugar "
+    "da análise tese a tese.\n\n"
     "**PRESCRIÇÃO E DECADÊNCIA**\n"
     "REGRA CRÍTICA: Esta seção é fornecida PRONTA no prompt do usuário sob o título "
     "'SEÇÃO PRESCRIÇÃO E DECADÊNCIA (TEXTO PRONTO — COPIE IPSIS LITERIS, NÃO ALTERE)'. "
@@ -84,3 +87,29 @@ SYSTEM_INSTRUCTION_TEMPLATE = (
 def build_system_instruction(relator_name: str) -> str:
     """Injeta o nome do relator no template."""
     return SYSTEM_INSTRUCTION_TEMPLATE.format(relator_name=relator_name)
+
+
+# Indeferimento na Rota D: nenhuma tese foi acolhida, então a seção de teses
+# vem resumida. Antes o parecer repetia a análise de cada tese por extenso
+# (até 700 palavras com 5 teses), apesar do "máximo 10 linhas".
+INSTRUCAO_TESES_RESUMIDAS = (
+    "TESES DEFENSIVAS — FORMA RESUMIDA (INDEFERIMENTO):\n"
+    "O julgador NÃO acolheu nenhuma das teses. Na seção **TESES DEFENSIVAS**, redija "
+    "UM ÚNICO parágrafo, com no máximo 8 linhas, que: (i) enumere as teses alegadas, "
+    "uma oração curta para cada; (ii) apresente em conjunto o motivo do não acolhimento, "
+    "com o fundamento normativo principal. PROIBIDO abrir um parágrafo por tese. "
+    "PROIBIDO transcrever a análise individual de cada tese. PROIBIDO omitir alguma "
+    "tese da enumeração. NÃO INOVE: use apenas o que consta da análise de teses e do RAG."
+)
+
+
+# Rota D: o parecer recebe, tese a tese, o que o julgador decidiu na Fase 4.
+# Antes ele só recebia os títulos e tinha de deduzir a decisão pelo resultado.
+INSTRUCAO_DECISOES_TESES = (
+    "DECISÃO DO JULGADOR POR TESE (Fase 4 — VINCULANTE, NÃO ALTERE):\n"
+    "{decisoes}\n"
+    "RESULTADO DETERMINADO PELAS DECISÕES ACIMA: {resultado}.\n"
+    "Redija a seção TESES DEFENSIVAS de acordo com essas decisões: para tese ACOLHIDA, "
+    "use a Alternativa (a) da análise; para tese NÃO ACOLHIDA, a Alternativa (b). "
+    "PROIBIDO tratar como acolhida uma tese marcada como NÃO ACOLHIDA, e vice-versa."
+)

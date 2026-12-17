@@ -11,9 +11,12 @@ import concurrent.futures
 import logging
 import re
 
+from django.db import transaction
+
 from pareceres.estado import FaseProcesso
 from pareceres.models import Parecer, log_audit
 from . import ServiceResult
+from .falhas import MSG_BASE_NORMATIVA_FORA, resultado_util
 
 _log = logging.getLogger(__name__)
 
@@ -61,6 +64,27 @@ def _trunc(texto: str, max_chars: int) -> str:
     return texto[:max_chars] + f"\n... [truncado: {len(texto) - max_chars} chars omitidos]"
 
 
+def determinar_resultado(adm, teses) -> str:
+    """Resultado final, DETERMINÍSTICO pelas flags do julgador.
+
+    DEFERIDO se prescrição (punitiva, trienal, bienal) ou decadência SIM, ou se
+    ao menos uma tese foi acolhida na Fase 4. Intempestivo sem prescrição nem
+    decadência é NAO_CONHECIDO. INDEFERIDO nos demais casos.
+    """
+    if any([
+        adm.flag_prescricao_punitiva,
+        adm.flag_prescricao_intercorrente,
+        adm.flag_prescricao_intercorrente_bienal,
+        adm.flag_decadencia,
+    ]):
+        return "DEFERIDO"
+    if adm.flag_tempestivo is False:
+        return "NAO_CONHECIDO"
+    if teses and any(t.acolhida for t in teses):
+        return "DEFERIDO"
+    return "INDEFERIDO"
+
+
 def execute(processo) -> ServiceResult:
     """
     Gera o parecer técnico final.
@@ -72,7 +96,11 @@ def execute(processo) -> ServiceResult:
     from pareceres.integrations.anthropic import AnthropicClient, SONNET_MODEL
     from pareceres.integrations.vertex import VertexRAGClient
     from pareceres.integrations.perplexity import PerplexityClient
-    from pareceres.prompts.phase_5 import build_system_instruction
+    from pareceres.prompts.phase_5 import (
+        INSTRUCAO_DECISOES_TESES,
+        INSTRUCAO_TESES_RESUMIDAS,
+        build_system_instruction,
+    )
 
     _log.info("[PARECER] START processo=%s", processo.id)
     t0 = _time.time()
@@ -112,6 +140,12 @@ def execute(processo) -> ServiceResult:
         tese_texto = "\n".join(f"Tese {t.ordem}: {t.titulo}" for t in teses) if teses else "Sem teses."
         vertex_result = teses[0].vertex_resultado if teses else ""
         perplexity_result = teses[0].perplexity_resultado if teses else ""
+        # Processos antigos podem ter guardado a frase de indisponibilidade
+        # como se fosse resultado: descarta e busca de novo.
+        if not resultado_util(vertex_result):
+            vertex_result = ""
+        if not resultado_util(perplexity_result):
+            perplexity_result = ""
 
         # Buscar RAG se ainda não temos
         if not vertex_result or not perplexity_result:
@@ -125,20 +159,37 @@ def execute(processo) -> ServiceResult:
                 if v_future:
                     try:
                         vertex_result = v_future.result(timeout=90)
-                    except Exception:
-                        vertex_result = "Vertex AI indisponível."
+                    except Exception as e:
+                        _log.error("[PARECER] Base normativa erro/timeout: %s — processo=%s", e, processo.id)
+                        vertex_result = ""
                 if p_future:
                     try:
                         perplexity_result = p_future.result(timeout=90)
-                    except Exception:
-                        perplexity_result = "Perplexity indisponível."
+                    except Exception as e:
+                        _log.warning("[PARECER] Jurisprudência erro/timeout: %s — processo=%s", e, processo.id)
+                        perplexity_result = ""
             finally:
                 executor.shutdown(wait=False)
 
+            if not resultado_util(vertex_result):
+                vertex_result = ""
+            if not resultado_util(perplexity_result):
+                perplexity_result = ""
+
+        # Com tese de mérito a analisar e sem base normativa, o parecer não é
+        # gerado: a spec manda pausar e avisar o julgador.
+        if teses and not vertex_result:
+            _log.error("[PARECER] Base normativa sem resposta — processo=%s", processo.id)
+            processo.fase = FaseProcesso.PARECER
+            processo.save(update_fields=["fase"])
+            return ServiceResult.falha(MSG_BASE_NORMATIVA_FORA)
+
     # Buscar análise de teses (se existir)
-    analise_tese_texto = ""
-    if teses and teses[0].fundamentacao:
-        analise_tese_texto = teses[0].fundamentacao
+    # Todas as teses, não só a primeira: sem isto o parecer escrevia sobre as
+    # teses 2 em diante conhecendo apenas o título delas.
+    analise_tese_texto = "\n\n".join(
+        t.fundamentacao.strip() for t in teses if (t.fundamentacao or "").strip()
+    )
 
     # Nome do relator (usuário logado)
     relator_name = ""
@@ -164,6 +215,20 @@ def execute(processo) -> ServiceResult:
     if adm.fundamentacoes and adm.fundamentacoes.get("texto_prescricao_decadencia"):
         _texto_prescricao = adm.fundamentacoes["texto_prescricao_decadencia"]
 
+    # ── Resultado e forma da seção de teses ─────────────────────────────
+    resultado_final = determinar_resultado(adm, teses)
+    _bloco_teses = ""
+    if _rota == "D" and teses:
+        _decisoes = "\n".join(
+            f"- Tese {t.ordem} ({t.titulo}): {'ACOLHIDA' if t.acolhida else 'NÃO ACOLHIDA'}"
+            for t in teses
+        )
+        _bloco_teses = INSTRUCAO_DECISOES_TESES.format(
+            decisoes=_decisoes, resultado=resultado_final
+        ) + "\n\n"
+        if resultado_final == "INDEFERIDO":
+            _bloco_teses += f"{INSTRUCAO_TESES_RESUMIDAS}\n\n"
+
     # ── Montar prompt ─────────────────────────────────────────────────────
     prompt_user = (
         f"DADOS DO PROCESSO:\n"
@@ -180,8 +245,9 @@ def execute(processo) -> ServiceResult:
         f"{_texto_prescricao}\n\n"
         f"TESE DA DEFESA:\n{_trunc(tese_texto, 3_000)}\n\n"
         f"ANÁLISE DE TESES:\n{_trunc(analise_tese_texto, 12_000)}\n\n"
-        f"RESULTADO RAG NORMATIVO (Vertex):\n{_trunc(vertex_result, 6_000)}\n\n"
-        f"PESQUISA JURISPRUDENCIAL (Perplexity):\n{_trunc(perplexity_result, 6_000)}\n\n"
+        f"RESULTADO RAG NORMATIVO (Vertex):\n{_trunc(vertex_result, 6_000) or 'Não disponível.'}\n\n"
+        f"PESQUISA JURISPRUDENCIAL (Perplexity):\n{_trunc(perplexity_result, 6_000) or 'Não disponível.'}\n\n"
+        f"{_bloco_teses}"
         f"Gere o PARECER TÉCNICO FINAL conforme as regras do SYSTEM."
     )
 
@@ -237,34 +303,17 @@ def execute(processo) -> ServiceResult:
         dossie = parecer_text[match_start.end():match_end.start()].strip()
         parecer_text = parecer_text[:match_start.start()].rstrip().rstrip("-").rstrip()
 
-    # ── Salvar parecer ────────────────────────────────────────────────────
-    parecer_obj, _ = Parecer.objects.get_or_create(processo=processo)
-    parecer_obj.texto_ia = parecer_text
-    parecer_obj.provider = "Anthropic"
-    parecer_obj.save()
+    processo.resultado_final = resultado_final
 
-    # Determinar resultado final — DETERMINÍSTICO pelas FLAGS do julgador
-    # DEFERIDO se: prescrição punitiva, trienal, bienal ou decadência SIM,
-    #              OU ao menos uma tese acolhida na Fase 4.
-    # INDEFERIDO caso contrário.
-    if any([
-        adm.flag_prescricao_punitiva,
-        adm.flag_prescricao_intercorrente,
-        adm.flag_prescricao_intercorrente_bienal,
-        adm.flag_decadencia,
-    ]):
-        processo.resultado_final = "DEFERIDO"
-    elif adm.flag_tempestivo is False:
-        # Intempestivo → NÃO CONHECIDO (mérito prejudicado)
-        processo.resultado_final = "NAO_CONHECIDO"
-    elif teses and any(t.acolhida for t in teses):
-        processo.resultado_final = "DEFERIDO"
-    else:
-        processo.resultado_final = "INDEFERIDO"
+    # Texto do parecer, resultado e fase entram juntos ou não entram.
+    with transaction.atomic():
+        parecer_obj, _ = Parecer.objects.get_or_create(processo=processo)
+        parecer_obj.texto_ia = parecer_text
+        parecer_obj.provider = "Anthropic"
+        parecer_obj.save()
 
-    # Avançar fase
-    processo.fase = FaseProcesso.AUDITORIA
-    processo.save(update_fields=["fase", "resultado_final"])
+        processo.fase = FaseProcesso.AUDITORIA
+        processo.save(update_fields=["fase", "resultado_final"])
 
     log_audit("fase", processo=processo, fase="parecer_gerado", dados={
         "provider": "Anthropic",

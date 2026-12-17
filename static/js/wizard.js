@@ -245,6 +245,10 @@
       api(urls.fase)
         .then((d) => {
           if (done || !d) return;
+          if (d.erro && !_faseEstavelParaReload(d)) {
+            finish(() => mostrarFalha(d.erro));
+            return;
+          }
           if (_faseEstavelParaReload(d)) {
             finish(() => { if (loadingId) hideLoading(loadingId); transitionReload(); });
           }
@@ -280,6 +284,43 @@
     poll();
   }
 
+  // ── Falha de etapa: aviso fixo com "Tentar novamente" ────────────────────
+  // O servidor devolve `erro` em urls.fase quando uma etapa de fundo falhou.
+  // Sem isto a tela girava até o tempo limite, ou recarregava sem explicar.
+  function mostrarFalha(msg, semBotao) {
+    document.querySelectorAll('[id$="-loading"]').forEach(function(el) { el.classList.add("hidden"); });
+    var antigo = document.getElementById("wizard-falha");
+    if (antigo) antigo.remove();
+    var alvo = document.querySelector('.wizard-step[data-step="' + currentPasso + '"]') || root;
+    var box = document.createElement("div");
+    box.id = "wizard-falha";
+    box.className = "pj-alert pj-alert--danger";
+    box.setAttribute("role", "alert");
+    box.style.cssText = "max-width:48rem;margin:0 auto 16px";
+    var corpo = document.createElement("div");
+    corpo.className = "flex-1";
+    var titulo = document.createElement("span");
+    titulo.className = "pj-alert__title";
+    titulo.textContent = "Esta etapa não foi concluída";
+    var texto = document.createElement("p");
+    texto.style.margin = "2px 0 12px";
+    texto.textContent = msg;
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "pj-btn pj-btn--sm pj-btn--secondary";
+    btn.textContent = "Tentar novamente";
+    btn.addEventListener("click", function() {
+      box.remove();
+      var reextrair = document.getElementById("btn-reextrair-teses");
+      if (currentPasso === 4 && reextrair) { reextrair.click(); return; }
+      transitionReload();
+    });
+    corpo.appendChild(titulo); corpo.appendChild(texto);
+    if (semBotao) texto.style.margin = "2px 0 0"; else corpo.appendChild(btn);
+    box.appendChild(corpo);
+    alvo.insertBefore(box, alvo.firstChild);
+  }
+
   function pollFase(faseEsperada, onDone, loadingId) {
     var startTime = Date.now();
     var TIMEOUT_MS = 9 * 60 * 1000; // 9 min — alinhado com o time_limit das tasks Celery
@@ -294,6 +335,8 @@
           if (data.fase === faseEsperada) {
             if (loadingId) hideLoading(loadingId);
             onDone();
+          } else if (data.erro) {
+            mostrarFalha(data.erro);
           } else {
             setTimeout(check, 3000);
           }
@@ -956,6 +999,8 @@
         .then((data) => {
           if (data.passo > expectedPasso || data.fase.includes("aguardando")) {
             onReady(data);
+          } else if (data.erro) {
+            mostrarFalha(data.erro);
           } else {
             setTimeout(check, 3000);
           }
@@ -1586,6 +1631,12 @@
   }
 
   // ── Init: carregar dados do passo atual ─────────────────────────────────
+
+  // Falha registrada numa tentativa anterior: mostra ao abrir a tela. Nas fases
+  // em andamento ("extraindo", "gerando") quem trata é o polling mais abaixo.
+  if (urls.fase && currentFase !== "documentos_extraindo" && currentFase !== "parecer_gerando") {
+    api(urls.fase).then(function(d) { if (d && d.erro) mostrarFalha(d.erro, d.erro_etapa === "extrair_documentos_task" && d.passo === 2); }).catch(function() {});
+  }
 
   if (currentPasso === 2) loadDadosExtraidos();
   if (currentPasso === 3) loadAdmissibilidade();

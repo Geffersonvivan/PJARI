@@ -15,10 +15,12 @@ import re
 import tempfile
 
 from django.core.files.storage import default_storage
+from django.db import transaction
 
 from pareceres.estado import FaseProcesso
 from pareceres.models import AnaliseTese, CacheTese, log_audit
 from . import ServiceResult
+from .falhas import MSG_BASE_NORMATIVA_FORA, resultado_util
 
 _log = logging.getLogger(__name__)
 
@@ -406,8 +408,11 @@ def execute_analise(processo) -> ServiceResult:
     chave = f"tese_{nucleo}"
     cache_entry = CacheTese.objects.filter(cache_key=chave).first()
     if cache_entry:
-        vertex_result = cache_entry.vertex_resultado
-        perplexity_result = cache_entry.perplexity_resultado
+        # Entradas antigas podem ter guardado a frase de indisponibilidade.
+        vertex_result = cache_entry.vertex_resultado if resultado_util(cache_entry.vertex_resultado) else None
+        perplexity_result = (
+            cache_entry.perplexity_resultado if resultado_util(cache_entry.perplexity_resultado) else None
+        )
         cache_entry.hit_count += 1
         cache_entry.save(update_fields=["hit_count"])
         _log.info("[TESES-ANALISE] Cache hit: %s — processo=%s", chave, processo.id)
@@ -435,16 +440,34 @@ def execute_analise(processo) -> ServiceResult:
             from django.db import close_old_connections
             close_old_connections()
 
-        # Salvar no cache
+        # Os clientes devolvem uma frase de indisponibilidade em vez de levantar
+        # exceção. Essa frase não é fundamentação: vira vazio aqui.
+        if not resultado_util(vertex_result):
+            vertex_result = ""
+        if not resultado_util(perplexity_result):
+            perplexity_result = ""
+
+        # Salvar no cache só o que é resultado de verdade
         if vertex_result or perplexity_result:
             try:
-                CacheTese.objects.create(
+                CacheTese.objects.update_or_create(
                     cache_key=chave,
-                    vertex_resultado=vertex_result or "",
-                    perplexity_resultado=perplexity_result or "",
+                    defaults={
+                        "vertex_resultado": vertex_result or "",
+                        "perplexity_resultado": perplexity_result or "",
+                    },
                 )
-            except Exception:
-                pass
+            except Exception as e:
+                _log.warning("[TESES-ANALISE] Cache não gravado: %s", e)
+
+    # Sem base normativa não há análise: a spec manda pausar e avisar o julgador,
+    # em vez de fundamentar tese sem norma.
+    if not vertex_result:
+        _log.error("[TESES-ANALISE] Base normativa sem resposta — processo=%s", processo.id)
+        return ServiceResult.falha(MSG_BASE_NORMATIVA_FORA)
+
+    if not perplexity_result:
+        _log.warning("[TESES-ANALISE] Sem pesquisa de jurisprudência — processo=%s", processo.id)
 
     # Salvar resultados RAG nas teses
     for tese in teses:
@@ -489,10 +512,10 @@ def execute_analise(processo) -> ServiceResult:
 
     # Parsear análise por tese e distribuir fundamentação individualmente
     # O Gemini gera blocos "**Tese X – Síntese..." para cada tese
-    _distribuir_fundamentacao(teses, analise_texto)
-
-    # Avançar fase
-    processo.avancar_fase(FaseProcesso.TESE_AGUARDANDO)
+    # Fundamentações e mudança de fase entram juntas ou não entram.
+    with transaction.atomic():
+        _distribuir_fundamentacao(teses, analise_texto)
+        processo.avancar_fase(FaseProcesso.TESE_AGUARDANDO)
 
     log_audit("fase", processo=processo, fase="teses_analisadas", dados={
         "teses_count": len(teses),

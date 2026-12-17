@@ -11,6 +11,8 @@ Responsabilidades:
 import datetime
 import logging
 
+from django.db import transaction
+
 from pareceres.estado import FaseProcesso
 from pareceres.math import JariMath
 from pareceres.models import log_audit
@@ -393,10 +395,10 @@ def execute(processo) -> ServiceResult:
         )
     adm.tabela_datas_sensiveis = "\n".join(_linhas_tabela)
 
-    adm.save()
-
-    # Avançar fase
-    processo.avancar_fase(FaseProcesso.ADMISSIBILIDADE_AGUARDANDO)
+    # Cálculo e mudança de fase entram juntos ou não entram.
+    with transaction.atomic():
+        adm.save()
+        processo.avancar_fase(FaseProcesso.ADMISSIBILIDADE_AGUARDANDO)
 
     log_audit("fase", processo=processo, fase="admissibilidade_calculada", dados={
         "tempestivo": adm.is_tempestivo,

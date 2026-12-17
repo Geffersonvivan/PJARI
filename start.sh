@@ -14,10 +14,22 @@ python3 manage.py migrate --noinput
 echo "Collecting static files..."
 python3 manage.py collectstatic --noinput 2>/dev/null || true
 
-# Celery workers em background (compartilham volume /app/media)
-echo "Starting Celery workers in background..."
-celery -A config worker --loglevel=info --concurrency=${CELERY_FAST_CONCURRENCY:-4} --queues=fast --max-tasks-per-child=100 2>&1 &
-celery -A config worker --loglevel=info --concurrency=${CELERY_HEAVY_CONCURRENCY:-2} --queues=heavy --max-tasks-per-child=20 2>&1 &
+# Celery workers em background (compartilham volume /app/media).
+# Cada worker roda dentro de um laço: se o processo morrer, sobe de novo em 5 s
+# e deixa uma linha [SUPERVISOR] no log. Antes, um worker morto ficava morto até
+# o próximo deploy e os processos travavam em "gerando" sem ninguém saber.
+supervisionar() {
+  local nome="$1"; shift
+  while true; do
+    "$@" 2>&1 || true
+    echo "[SUPERVISOR] ERROR worker ${nome} terminou; reiniciando em 5s"
+    sleep 5
+  done
+}
+
+echo "Starting Celery workers in background (supervisionados)..."
+supervisionar fast celery -A config worker --loglevel=info --concurrency=${CELERY_FAST_CONCURRENCY:-4} --queues=fast --max-tasks-per-child=100 &
+supervisionar heavy celery -A config worker --loglevel=info --concurrency=${CELERY_HEAVY_CONCURRENCY:-2} --queues=heavy --max-tasks-per-child=20 &
 
 echo "Starting gunicorn ASGI (uvicorn worker)..."
 exec gunicorn config.asgi:application \

@@ -22,12 +22,48 @@ def _get_processo(processo_id):
     return Processo.objects.select_related("user").get(id=processo_id)
 
 
-def _handle_result(result, task_self, processo_id):
-    """Trata resultado do service — retry se transitório, senão loga."""
+MSG_ERRO_INESPERADO = (
+    "O processamento desta etapa falhou. Tente novamente; se continuar, fale com o suporte."
+)
+
+
+def _handle_result(result, task_self, processo_id, processo=None, registrar=True):
+    """Trata o resultado do service: falha fica registrada para a tela e gera alerta.
+
+    ``registrar=False`` para recusas que são regra de negócio e que a própria
+    tela já mostra (o bloqueio da auditoria), não defeito do sistema.
+    """
     if result.ok:
         return result.dados
-    _log.error("[TASK] Falha processo=%s: %s", processo_id, result.erro)
+    if registrar:
+        from pareceres.services.falhas import registrar_falha
+
+        registrar_falha(processo or processo_id, task_self.name.rsplit(".", 1)[-1], result.erro)
+    else:
+        _log.warning("[TASK] Recusado processo=%s: %s", processo_id, result.erro)
     return {"erro": result.erro}
+
+
+def _iniciar(task_self, processo_id):
+    """Carrega o processo e apaga a falha anterior (esta é uma nova tentativa)."""
+    from pareceres.services.falhas import limpar_falha
+
+    limpar_falha(processo_id)
+    return _get_processo(processo_id)
+
+
+def _repetir_ou_registrar(task_self, exc, processo_id, countdown):
+    """Nova tentativa se ainda houver; na última, registra a falha e avisa."""
+    if task_self.request.retries >= task_self.max_retries:
+        from pareceres.services.falhas import registrar_falha
+
+        registrar_falha(
+            processo_id, task_self.name.rsplit(".", 1)[-1],
+            MSG_ERRO_INESPERADO,
+        )
+        _log.error("[TASK] %s esgotou as tentativas — processo=%s: %s",
+                   task_self.name, processo_id, exc, exc_info=True)
+    raise task_self.retry(exc=exc, countdown=countdown)
 
 
 @shared_task(bind=True, time_limit=480, soft_time_limit=450, max_retries=1,
@@ -43,12 +79,12 @@ def extrair_documentos_task(self, processo_id):
     from pareceres.services.service_documentos import execute
 
     try:
-        processo = _get_processo(processo_id)
+        processo = _iniciar(self, processo_id)
         result = execute(processo)
-        return _handle_result(result, self, processo_id)
+        return _handle_result(result, self, processo_id, processo)
     except Exception as exc:
         _log.error("[TASK] extrair_documentos erro: %s — processo=%s", exc, processo_id)
-        raise self.retry(exc=exc, countdown=30 * (self.request.retries + 1))
+        _repetir_ou_registrar(self, exc, processo_id, 30 * (self.request.retries + 1))
 
 
 @shared_task(bind=True, time_limit=360, max_retries=3,
@@ -60,17 +96,17 @@ def calcular_admissibilidade_task(self, processo_id):
     _log.info("[TASK] calcular_admissibilidade RECEBIDA processo=%s retry=%s",
               processo_id, self.request.retries)
     try:
-        processo = _get_processo(processo_id)
+        processo = _iniciar(self, processo_id)
         _log.info("[TASK] calcular_admissibilidade fase_atual=%s processo=%s",
                   processo.fase, processo_id)
         result = execute(processo)
         _log.info("[TASK] calcular_admissibilidade resultado ok=%s processo=%s",
                   result.ok, processo_id)
-        return _handle_result(result, self, processo_id)
+        return _handle_result(result, self, processo_id, processo)
     except Exception as exc:
         _log.error("[TASK] calcular_admissibilidade erro: %s — processo=%s", exc, processo_id,
                    exc_info=True)
-        raise self.retry(exc=exc, countdown=20 * (self.request.retries + 1))
+        _repetir_ou_registrar(self, exc, processo_id, 20 * (self.request.retries + 1))
 
 
 @shared_task(bind=True, time_limit=480, max_retries=3,
@@ -80,11 +116,11 @@ def extrair_teses_task(self, processo_id):
     from pareceres.services.service_teses import execute_extracao
 
     try:
-        processo = _get_processo(processo_id)
+        processo = _iniciar(self, processo_id)
         result = execute_extracao(processo)
 
         if not result.ok:
-            return _handle_result(result, self, processo_id)
+            return _handle_result(result, self, processo_id, processo)
 
         # Encadear análise (Vertex RAG + Perplexity + Gemini)
         _log.info("[TASK] Extração OK → disparando análise processo=%s", processo_id)
@@ -93,7 +129,7 @@ def extrair_teses_task(self, processo_id):
 
     except Exception as exc:
         _log.error("[TASK] extrair_teses erro: %s — processo=%s", exc, processo_id)
-        raise self.retry(exc=exc, countdown=30 * (self.request.retries + 1))
+        _repetir_ou_registrar(self, exc, processo_id, 30 * (self.request.retries + 1))
 
 
 @shared_task(bind=True, time_limit=480, max_retries=3,
@@ -103,12 +139,12 @@ def analisar_teses_task(self, processo_id):
     from pareceres.services.service_teses import execute_analise
 
     try:
-        processo = _get_processo(processo_id)
+        processo = _iniciar(self, processo_id)
         result = execute_analise(processo)
-        return _handle_result(result, self, processo_id)
+        return _handle_result(result, self, processo_id, processo)
     except Exception as exc:
         _log.error("[TASK] analisar_teses erro: %s — processo=%s", exc, processo_id)
-        raise self.retry(exc=exc, countdown=30 * (self.request.retries + 1))
+        _repetir_ou_registrar(self, exc, processo_id, 30 * (self.request.retries + 1))
 
 
 @shared_task(bind=True, time_limit=600, max_retries=2, queue="heavy",
@@ -118,12 +154,12 @@ def gerar_parecer_task(self, processo_id):
     from pareceres.services.service_parecer import execute
 
     try:
-        processo = _get_processo(processo_id)
+        processo = _iniciar(self, processo_id)
         result = execute(processo)
-        return _handle_result(result, self, processo_id)
+        return _handle_result(result, self, processo_id, processo)
     except Exception as exc:
         _log.error("[TASK] gerar_parecer erro: %s — processo=%s", exc, processo_id)
-        raise self.retry(exc=exc, countdown=60 * (self.request.retries + 1))
+        _repetir_ou_registrar(self, exc, processo_id, 60 * (self.request.retries + 1))
 
 
 @shared_task(bind=True, time_limit=300, max_retries=2,
@@ -135,17 +171,17 @@ def auditar_parecer_task(self, processo_id):
     _log.info("[TASK] auditar_parecer RECEBIDA processo=%s retry=%s",
               processo_id, self.request.retries)
     try:
-        processo = _get_processo(processo_id)
+        processo = _iniciar(self, processo_id)
         _log.info("[TASK] auditar_parecer fase_atual=%s processo=%s",
                   processo.fase, processo_id)
         result = execute(processo)
         _log.info("[TASK] auditar_parecer resultado ok=%s processo=%s erro=%s",
                   result.ok, processo_id, getattr(result, 'erro', None))
-        return _handle_result(result, self, processo_id)
+        return _handle_result(result, self, processo_id, processo, registrar=False)
     except Exception as exc:
         _log.error("[TASK] auditar_parecer erro: %s — processo=%s", exc, processo_id,
                    exc_info=True)
-        raise self.retry(exc=exc, countdown=20 * (self.request.retries + 1))
+        _repetir_ou_registrar(self, exc, processo_id, 20 * (self.request.retries + 1))
 
 
 @shared_task(queue="fast", ignore_result=True)
