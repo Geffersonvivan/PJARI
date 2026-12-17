@@ -402,27 +402,24 @@ def execute(processo) -> ServiceResult:
             checklist=checklist,
         )
 
+    # Crédito: normalmente já foi debitado quando o parecer foi liberado para
+    # leitura; aqui é a rede de segurança. Idempotente — nunca cobra duas vezes.
+    from .liberacao import SemCredito, liberar_parecer
+    try:
+        liberar_parecer(processo)
+    except SemCredito as exc:
+        _log.warning("[AUDITORIA] Sem crédito para finalizar processo=%s", processo.id)
+        return ServiceResult.falha(
+            str(exc),
+            score=score,
+            tempo=tempo_str,
+            itens_ok=itens_ok,
+            inconsistencias=inconsistencias,
+            advertencias=advertencias,
+        )
+
     # Avançar para FINALIZADO
     processo.avancar_fase(FaseProcesso.FINALIZADO)
-
-    # Consumir crédito (infinitos não consomem)
-    profile = getattr(processo.user, "profile", None)
-    if profile and not profile.creditos_infinitos:
-        from django.db.models import F
-        from core.models import MovimentoCredito, UserProfile
-        n = UserProfile.objects.filter(user=processo.user, credits__gt=0).update(
-            credits=F("credits") - 1
-        )
-        if n:
-            from core.services.creditos import registrar_movimento
-
-            registrar_movimento(
-                processo.user_id,
-                -1,
-                MovimentoCredito.MOTIVO_CONSUMO,
-                f"Processo {processo.recorrente or processo.pk}",
-            )
-        log_audit("credito", processo=processo, fase="credito_consumido")
 
     log_audit("fase", processo=processo, fase="auditoria_concluida", dados={
         "score": score,

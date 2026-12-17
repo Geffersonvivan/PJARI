@@ -8,10 +8,11 @@ import logging
 import markdown
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, redirect
 from django.template.loader import render_to_string
 
 from .models import ConfiguracaoParecer, Parecer, Processo
+from .services.liberacao import SemCredito, liberar_parecer
 
 _log = logging.getLogger(__name__)
 
@@ -28,6 +29,12 @@ def exportar_parecer_pdf(request, pk):
 
     if not parecer.conteudo_final:
         return HttpResponse("Parecer sem conteúdo.", status=404)
+
+    # O PDF só sai de processo que pagou o crédito (cobra aqui se ainda não pagou).
+    try:
+        liberar_parecer(processo)
+    except SemCredito:
+        return redirect("planos")
 
     # Configuração global (cabeçalho/rodapé)
     try:

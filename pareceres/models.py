@@ -85,6 +85,12 @@ class Processo(models.Model):
     # prevalece sobre o texto gerado automaticamente pelo _montar_item.
     relatorio_sintese_editada = models.TextField(blank=True, default="")
 
+    # Momento em que o parecer deste processo foi liberado para leitura/PDF.
+    # É a marca de idempotência do crédito: preenchida na mesma transação do
+    # débito (ou sem débito, para quem tem créditos infinitos). Ver
+    # pareceres/services/liberacao.py.
+    parecer_liberado_em = models.DateTimeField(null=True, blank=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
