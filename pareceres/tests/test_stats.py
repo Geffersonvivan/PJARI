@@ -44,3 +44,76 @@ class PainelUsuarioTest(TestCase):
         r = self.client.get("/estatisticas/")
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, "Tempo poupado (estimado)")
+
+
+class PeriodoPainelUsuarioTest(TestCase):
+    """Filtro de período do painel pessoal: mês, 3/6/12 meses e intervalo livre."""
+
+    def setUp(self):
+        from datetime import datetime
+        from unittest import mock
+
+        from django.utils import timezone
+
+        from pareceres.models import Processo
+
+        self.user = User.objects.create_user("periodo", password="x")
+        self.client.force_login(self.user)
+        tz = timezone.get_current_timezone()
+
+        def criar(ano, mes, dia, resultado="DEFERIDO"):
+            p = Processo.objects.create(user=self.user, resultado_final=resultado)
+            Processo.objects.filter(pk=p.pk).update(
+                created_at=datetime(ano, mes, dia, 12, tzinfo=tz)
+            )
+
+        criar(2026, 12, 10)                  # mês atual
+        criar(2026, 11, 5, "INDEFERIDO")     # 2 meses
+        criar(2026, 8, 20)                   # 5 meses
+        criar(2026, 1, 15)                   # 12 meses
+        criar(2025, 12, 31)                  # fora dos 12 meses
+
+        # "hoje" fixo em 17/12/2026
+        agora = datetime(2026, 12, 17, 15, tzinfo=tz)
+        patcher = mock.patch("pareceres.views_stats.timezone.now", return_value=agora)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def _get(self, **params):
+        r = self.client.get("/estatisticas/", params)
+        self.assertEqual(r.status_code, 200)
+        return r.context
+
+    def test_padrao_e_o_mes_atual(self):
+        c = self._get()
+        self.assertEqual(c["periodo"], "mes")
+        self.assertEqual(c["total_julgados"], 1)
+        self.assertEqual(c["grafico_granularidade"], "dia")
+        self.assertEqual(len(c["grafico_barras"]), 31)
+
+    def test_mes_escolhido(self):
+        c = self._get(periodo="mes", mes=11, ano=2026)
+        self.assertEqual(c["total_julgados"], 1)
+        self.assertEqual(c["indeferidos"], 1)
+
+    def test_ultimos_meses_contam_o_mes_atual(self):
+        self.assertEqual(self._get(periodo="3m")["total_julgados"], 2)   # out–dez
+        self.assertEqual(self._get(periodo="6m")["total_julgados"], 3)   # jul–dez
+        c = self._get(periodo="12m")                                      # jan–dez/2026
+        self.assertEqual(c["total_julgados"], 4)
+        self.assertEqual(c["grafico_granularidade"], "mes")
+        self.assertEqual(len(c["grafico_barras"]), 12)
+        self.assertEqual(c["grafico_barras"][0]["rotulo"], "jan/26")
+        self.assertEqual(c["grafico_barras"][-1]["total"], 1)
+
+    def test_intervalo_livre_inclui_as_pontas_e_aceita_invertido(self):
+        c = self._get(periodo="intervalo", de="2026-11-05", ate="2026-12-10")
+        self.assertEqual(c["total_julgados"], 2)
+        c = self._get(periodo="intervalo", de="2026-12-10", ate="2026-11-05")
+        self.assertEqual(c["total_julgados"], 2)
+        self.assertEqual(str(c["periodo_inicio"]), "2026-11-05")
+
+    def test_intervalo_invalido_cai_no_mes_atual(self):
+        c = self._get(periodo="intervalo", de="xx", ate="2026-12-10")
+        self.assertEqual(c["periodo"], "mes")
+        self.assertEqual(c["total_julgados"], 1)

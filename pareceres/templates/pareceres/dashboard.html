@@ -7,6 +7,17 @@
   .db-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-6); }
   .db-title { font-size: 1.5rem; font-weight: 700; color: var(--ink); }
   .db-filter { display: flex; align-items: center; gap: var(--space-2); }
+  .db-head { flex-wrap: wrap; gap: var(--space-3); }
+  .db-filter { flex-wrap: wrap; }
+  .db-pills { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); overflow: hidden; }
+  .db-pill { padding: 6px 12px; font-size: 13px; color: var(--ink); text-decoration: none; background: var(--bg-card); border: 0; border-left: 1px solid var(--border-strong); cursor: pointer; font-family: inherit; }
+  .db-pill:first-child { border-left: 0; }
+  .db-pill:hover { background: #f3f4f6; }
+  .db-pill--on { background: var(--pj-primary); color: var(--pj-on-primary); }
+  .db-pill--on:hover { background: var(--pj-primary-hover); }
+  .db-range { display: flex; align-items: center; gap: var(--space-2); font-size: 13px; color: var(--ink-subtle); }
+  .db-range[hidden] { display: none; }
+  .db-periodo { font-size: .875rem; color: var(--ink-subtle); margin: calc(-1 * var(--space-4)) 0 var(--space-6); }
   .db-month { border: 1px solid var(--border-strong); border-radius: var(--radius-lg); padding: 6px 12px; font-size: 14px; background: var(--bg-card); color: var(--ink); }
   .db-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-4); margin-bottom: var(--space-6); }
   @media (min-width: 768px) { .db-cards { grid-template-columns: repeat(4, 1fr); } }
@@ -47,14 +58,39 @@
   <!-- Header + Filtro de mês -->
   <div class="db-head">
     <h1 class="db-title">Minhas Estatísticas</h1>
-    <form method="get" class="db-filter">
-      <input type="month" name="mes_ano" value="{{ mes_ano_input }}"
-             class="db-month"
-             onchange="let [a,m]=this.value.split('-'); this.form.querySelector('[name=ano]').value=a; this.form.querySelector('[name=mes]').value=parseInt(m); this.form.submit();">
-      <input type="hidden" name="ano" value="{{ ano_selecionado }}">
-      <input type="hidden" name="mes" value="{{ mes_selecionado }}">
-    </form>
+    <div class="db-filter">
+      <nav class="db-pills" aria-label="Período">
+        <a class="db-pill {% if periodo == 'mes' %}db-pill--on{% endif %}" href="?periodo=mes&mes={{ mes_selecionado }}&ano={{ ano_selecionado }}"{% if periodo == 'mes' %} aria-current="true"{% endif %}>Mês</a>
+        <a class="db-pill {% if periodo == '3m' %}db-pill--on{% endif %}" href="?periodo=3m"{% if periodo == '3m' %} aria-current="true"{% endif %}>3 meses</a>
+        <a class="db-pill {% if periodo == '6m' %}db-pill--on{% endif %}" href="?periodo=6m"{% if periodo == '6m' %} aria-current="true"{% endif %}>6 meses</a>
+        <a class="db-pill {% if periodo == '12m' %}db-pill--on{% endif %}" href="?periodo=12m"{% if periodo == '12m' %} aria-current="true"{% endif %}>12 meses</a>
+        <button type="button" class="db-pill {% if periodo == 'intervalo' %}db-pill--on{% endif %}" aria-controls="db-range" aria-expanded="{% if periodo == 'intervalo' %}true{% else %}false{% endif %}"
+                onclick="const r=document.getElementById('db-range'); r.hidden=!r.hidden; this.setAttribute('aria-expanded', !r.hidden); if(!r.hidden) r.querySelector('input').focus();">Intervalo</button>
+      </nav>
+
+      {% if periodo == 'mes' %}
+      <form method="get">
+        <input type="hidden" name="periodo" value="mes">
+        <input type="month" name="mes_ano" value="{{ mes_ano_input }}" aria-label="Mês"
+               class="db-month"
+               onchange="let [a,m]=this.value.split('-'); this.form.querySelector('[name=ano]').value=a; this.form.querySelector('[name=mes]').value=parseInt(m); this.form.submit();">
+        <input type="hidden" name="ano" value="{{ ano_selecionado }}">
+        <input type="hidden" name="mes" value="{{ mes_selecionado }}">
+      </form>
+      {% endif %}
+
+      <form method="get" id="db-range" class="db-range"{% if periodo != 'intervalo' %} hidden{% endif %}>
+        <input type="hidden" name="periodo" value="intervalo">
+        <label for="db-de">de</label>
+        <input type="date" id="db-de" name="de" value="{{ periodo_inicio|date:'Y-m-d' }}" class="db-month" required>
+        <label for="db-ate">até</label>
+        <input type="date" id="db-ate" name="ate" value="{{ periodo_fim|date:'Y-m-d' }}" class="db-month" required>
+        <button type="submit" class="pj-btn pj-btn--primary pj-btn--sm">Aplicar</button>
+      </form>
+    </div>
   </div>
+
+  <p class="db-periodo">Processos criados em <strong>{{ periodo_rotulo }}</strong>{% if periodo != 'mes' and periodo != 'intervalo' %} (até hoje){% endif %}.</p>
 
   <!-- Cards principais -->
   <div class="db-cards">
@@ -123,18 +159,17 @@
 
   <!-- Timeline -->
   <div class="pj-card db-card-mb">
-    <h3 class="db-h3">Pareceres por Dia</h3>
+    <h3 class="db-h3">Processos por {% if grafico_granularidade == 'mes' %}mês{% else %}dia{% endif %}</h3>
     <div class="db-bars">
-      {% for total in grafico_totais_list %}
+      {% for b in grafico_barras %}
       <div class="db-bar"
-           style="height: {{ total|default:0 }}%; min-height: {% if total %}4px{% else %}1px{% endif %};"
-           title="{{ total }} pareceres"></div>
+           style="height: {{ b.pct }}%; min-height: {% if b.total %}4px{% else %}1px{% endif %};"
+           title="{{ b.rotulo }}: {{ b.total }} processo{{ b.total|pluralize }}"></div>
       {% endfor %}
     </div>
     <div class="db-bars-axis">
-      <span>01</span>
-      <span>15</span>
-      <span>{{ ultimo_dia_mes|default:"31" }}</span>
+      <span>{{ grafico_barras.0.rotulo }}</span>
+      <span>{% with ultimo=grafico_barras|last %}{{ ultimo.rotulo }}{% endwith %}</span>
     </div>
   </div>
 
