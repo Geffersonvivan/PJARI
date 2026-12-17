@@ -90,9 +90,16 @@ def _check_item_2_resultado(processo, adm, parecer_texto, texto_upper):
         if not tem_indeferido:
             return False, "Deveria ser INDEFERIDO (intempestividade configurada)"
     else:
-        # Rota D, sem teses acolhidas
+        # Rota D, sem teses acolhidas: o resultado só pode ser INDEFERIDO.
+        # Vale a linha "RESULTADO:" do parecer; a palavra solta no meio do texto
+        # ("pedido indeferido na defesa prévia") não serve de prova.
         if not tem_indeferido and not tem_deferido:
             return False, "Resultado ausente no parecer"
+        linha = re.search(r'RESULTADO[\s:\*]*\b(INDEFERIDO|DEFERIDO)\b', texto_upper)
+        declarado = linha.group(1) if linha else ("INDEFERIDO" if tem_indeferido else "DEFERIDO")
+        if declarado != "INDEFERIDO":
+            return False, "Deveria ser INDEFERIDO (nenhuma tese acolhida pelo julgador)"
+        return True, "O resultado INDEFERIDO e coerente com as flags de admissibilidade e analise de teses"
 
     resultado = "DEFERIDO" if tem_deferido else "INDEFERIDO"
     return True, f"O resultado {resultado} e coerente com as flags de admissibilidade e analise de teses"

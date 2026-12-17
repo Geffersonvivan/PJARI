@@ -274,3 +274,44 @@ class RegistroDeFalhaTest(_Base):
         with self.assertRaises(RuntimeError):
             tasks._repetir_ou_registrar(fake_task, ValueError("x"), self.processo.pk, 60)
         self.assertIsNone(falha_atual(self.processo.pk))
+
+
+class AuditoriaResultadoRotaDTest(_Base):
+    """Item 2 da auditoria: sem tese acolhida, o parecer tem de dizer INDEFERIDO."""
+
+    def _checar(self, texto):
+        from pareceres.services.service_auditoria import _check_item_2_resultado
+
+        return _check_item_2_resultado(self.processo, self.adm, texto, texto.upper())
+
+    def setUp(self):
+        super().setUp()
+        AnaliseTese.objects.filter(processo=self.processo).update(acolhida=False)
+
+    def test_deferido_sem_tese_acolhida_e_reprovado(self):
+        ok, msg = self._checar("**RESULTADO:** DEFERIDO\n\nvoto pelo DEFERIMENTO")
+        self.assertFalse(ok)
+        self.assertIn("INDEFERIDO", msg)
+
+    def test_palavra_indeferido_solta_nao_salva_resultado_deferido(self):
+        ok, _ = self._checar(
+            "**RESULTADO:** DEFERIDO\n\nO pedido foi indeferido na defesa prévia."
+        )
+        self.assertFalse(ok)
+
+    def test_indeferido_e_aprovado_mesmo_citando_pedido_deferido(self):
+        ok, _ = self._checar(
+            "**RESULTADO:** INDEFERIDO\n\nO efeito suspensivo foi deferido em 2023."
+        )
+        self.assertTrue(ok)
+
+    def test_sem_linha_de_resultado_vale_a_palavra_do_texto(self):
+        self.assertTrue(self._checar("Voto pelo indeferimento. Recurso INDEFERIDO.")[0])
+        self.assertFalse(self._checar("Recurso DEFERIDO.")[0])
+
+    def test_tese_acolhida_continua_exigindo_deferido(self):
+        self.t1.acolhida = True
+        self.t1.save()
+        self.assertTrue(self._checar("**RESULTADO:** DEFERIDO")[0])
+        self.assertFalse(self._checar("**RESULTADO:** INDEFERIDO")[0])
+
