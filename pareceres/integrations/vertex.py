@@ -89,6 +89,20 @@ class VertexRAGClient:
         self.datastore_id = settings.VERTEX_RAG_DATASTORE_ID
 
     def search(self, processo, query: str, top_k: int = 5) -> str:
+        """Busca normativa; registra a consulta e os trechos devolvidos no rastro da IA."""
+        import time as _t
+        inicio = _t.time()
+        resultado = self._search(processo, query, top_k)
+        try:
+            from pareceres.services import rastro
+            rastro.gravar(processo, "Busca normativa (RAG)", provider="RAG",
+                          usuario=query, resposta=resultado, extras={"top_k": top_k},
+                          latency_ms=int((_t.time() - inicio) * 1000))
+        except Exception:
+            pass
+        return resultado
+
+    def _search(self, processo, query: str, top_k: int = 5) -> str:
         """
         Busca no RAG do Inventário Normativo.
         Retorna texto formatado com os resultados ou fallback em caso de erro.

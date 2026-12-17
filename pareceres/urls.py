@@ -6,11 +6,16 @@ from .views_relatorio import (
     relatorio_mensal,
     relatorio_mensal_pdf,
 )
+from .views_rastro import rastro_lista, rastro_processo
 from .views_stats import estatisticas_view, estatisticas_gerais_view
 
 app_name = "pareceres"
 
 urlpatterns = [
+    # Rastro de depuração da IA (só superusuário)
+    path("gestao/rastro/", rastro_lista, name="rastro_lista"),
+    path("gestao/rastro/<int:pk>/", rastro_processo, name="rastro_processo"),
+
     # Wizard principal
     path("app/", views.home, name="home"),
     path("processo/novo/", views.processo_novo, name="processo_novo"),

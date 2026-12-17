@@ -42,6 +42,19 @@ class PerplexityClient:
         self.url = "https://api.perplexity.ai/chat/completions"
 
     def search_tese(self, processo, tese: str) -> str:
+        """Pesquisa jurisprudência e registra consulta e retorno no rastro da IA."""
+        inicio = time.time()
+        resultado = self._search_tese(processo, tese)
+        try:
+            from pareceres.services import rastro
+            rastro.gravar(processo, "Busca jurisprudência", provider="Perplexity",
+                          usuario=tese, resposta=resultado,
+                          latency_ms=int((time.time() - inicio) * 1000))
+        except Exception:
+            pass
+        return resultado
+
+    def _search_tese(self, processo, tese: str) -> str:
         """
         Pesquisa jurisprudência para uma tese defensiva.
         Retorna texto com fundamentação encontrada.

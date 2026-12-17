@@ -609,3 +609,34 @@ class CacheTese(models.Model):
 
     def __str__(self):
         return f"{self.cache_key} (usos: {self.hit_count})"
+
+
+class RastroIA(models.Model):
+    """Rastro de depuração: o que foi enviado a cada IA e o que ela devolveu.
+
+    Só é gravado para processos de usuário com ``profile.rastro_ia`` ligado.
+    Contém dado pessoal do recorrente (o prompt leva o texto do processo), por
+    isso expira: ``expira_em`` e a limpeza em ``services/rastro.py``.
+    """
+
+    processo = models.ForeignKey(Processo, on_delete=models.CASCADE, related_name="rastros_ia")
+    etapa = models.CharField(max_length=80)
+    provider = models.CharField(max_length=40)
+    model_name = models.CharField(max_length=80, blank=True)
+    prompt_sistema = models.TextField(blank=True)
+    prompt_usuario = models.TextField(blank=True)
+    resposta = models.TextField(blank=True)
+    raciocinio = models.TextField(blank=True)
+    erro = models.TextField(blank=True)
+    extras = models.JSONField(default=dict, blank=True)
+    latency_ms = models.IntegerField(default=0)
+    criado_em = models.DateTimeField(auto_now_add=True, db_index=True)
+    expira_em = models.DateTimeField(db_index=True)
+
+    class Meta:
+        ordering = ["criado_em", "id"]
+        verbose_name = "Rastro de IA"
+        verbose_name_plural = "Rastros de IA"
+
+    def __str__(self):
+        return f"{self.etapa} ({self.provider}) processo={self.processo_id}"

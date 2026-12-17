@@ -254,6 +254,7 @@ def _extrair_teses_gemini(processo, doc, paginas, texto_md, prompt_texto, system
             "system_instruction": system_instruction,
         },
         timeout_per_call=90,
+        processo=processo, etapa="Extração Tese F4",
     )
     gemini.log_usage(processo, response, "Extração Tese F4", model_used, t0)
     return (response.text or "").strip()
@@ -503,6 +504,7 @@ def execute_analise(processo) -> ServiceResult:
                 "system_instruction": SYSTEM_INSTRUCTION_ANALYZE,
             },
             timeout_per_call=120,
+            processo=processo, etapa="Análise Tese F4",
         )
         gemini.log_usage(processo, response, "Análise Tese F4", model_used, t0)
         analise_texto = (response.text or "").strip()

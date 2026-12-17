@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Rastro da IA · Processo #{{ processo.id }} — P-JARI{% endblock %}
+
+{% block content %}
+<style>
+  .rs-wrap { max-width: 1000px; margin: 0 auto; padding: var(--space-6) 24px var(--space-8); }
+  .rs-h { font-size: 1.3rem; color: var(--ink); margin: 0 0 4px; }
+  .rs-sub { color: var(--ink-subtle); font-size: .9rem; margin: 0 0 var(--space-5); }
+  .rs-sub a { color: inherit; }
+  .rs-card { border: 1px solid var(--border); border-radius: var(--radius-lg, 12px); margin-bottom: var(--space-4); overflow: hidden; }
+  .rs-card--erro { border-color: #fecaca; }
+  .rs-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; padding: 12px var(--space-4); background: var(--surface-2, #f8fafc); }
+  .rs-head__n { color: var(--ink-subtle); font-size: .8rem; }
+  .rs-head__etapa { font-weight: 700; color: var(--ink); }
+  .rs-head__meta { color: var(--ink-subtle); font-size: .8rem; margin-left: auto; }
+  .rs-sec { border-top: 1px solid var(--border); }
+  .rs-sec > summary { cursor: pointer; padding: 10px var(--space-4); font-size: .85rem; font-weight: 600; color: var(--ink); }
+  .rs-sec > summary span { color: var(--ink-subtle); font-weight: 400; }
+  .rs-pre { margin: 0; padding: 12px var(--space-4) var(--space-4); white-space: pre-wrap; word-break: break-word; font: .8rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); max-height: 520px; overflow: auto; }
+  .rs-erro { color: #b91c1c; }
+  .rs-vazio { color: var(--ink-subtle); padding: var(--space-5); border: 1px dashed var(--border); border-radius: var(--radius-lg, 12px); }
+</style>
+<div class="rs-wrap">
+  <h1 class="rs-h">Rastro da IA · Processo #{{ processo.id }}</h1>
+  <p class="rs-sub">
+    <a href="{% url 'pareceres:rastro_lista' %}">← todos os processos</a> ·
+    fase {{ processo.fase }} · {{ rastros|length }} chamada{{ rastros|length|pluralize }}
+    {% if expira_em %}· apagado a partir de {{ expira_em|date:"d/m/Y" }}{% endif %}
+  </p>
+
+  {% for r in rastros %}
+  <div class="rs-card{% if r.erro %} rs-card--erro{% endif %}">
+    <div class="rs-head">
+      <span class="rs-head__n">{{ forloop.counter }}</span>
+      <span class="rs-head__etapa">{{ r.etapa }}</span>
+      <span class="rs-head__meta">{{ r.provider }}{% if r.model_name %} · {{ r.model_name }}{% endif %} · {{ r.latency_ms }} ms · {{ r.criado_em|date:"d/m H:i:s" }}</span>
+    </div>
+    {% if r.erro %}
+    <details class="rs-sec" open><summary class="rs-erro">Erro</summary><pre class="rs-pre rs-erro">{{ r.erro }}</pre></details>
+    {% endif %}
+    {% if r.prompt_sistema %}
+    <details class="rs-sec"><summary>Instruções (sistema) <span>· {{ r.prompt_sistema|length }} caracteres</span></summary><pre class="rs-pre">{{ r.prompt_sistema }}</pre></details>
+    {% endif %}
+    <details class="rs-sec"><summary>Enviado <span>· {{ r.prompt_usuario|length }} caracteres</span></summary><pre class="rs-pre">{{ r.prompt_usuario }}</pre></details>
+    {% if r.raciocinio %}
+    <details class="rs-sec"><summary>Raciocínio (resumo do modelo) <span>· {{ r.raciocinio|length }} caracteres</span></summary><pre class="rs-pre">{{ r.raciocinio }}</pre></details>
+    {% endif %}
+    <details class="rs-sec" open><summary>Resposta <span>· {{ r.resposta|length }} caracteres{% for k, v in r.extras.items %}{% if v %} · {{ k }}: {{ v }}{% endif %}{% endfor %}</span></summary><pre class="rs-pre">{{ r.resposta|default:"(vazia)" }}</pre></details>
+  </div>
+  {% empty %}
+  <div class="rs-vazio">Nenhuma chamada gravada para este processo. O dono precisa estar com "Rastro da IA" ligado antes de a etapa rodar.</div>
+  {% endfor %}
+</div>
+{% endblock %}

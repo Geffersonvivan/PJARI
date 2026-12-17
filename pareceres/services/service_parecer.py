@@ -270,6 +270,7 @@ def execute(processo) -> ServiceResult:
             config={"temperature": 0.3, "max_output_tokens": 8192,
                     "system_instruction": system_instruction},
             timeout_per_call=120,
+            processo=processo, etapa="Parecer F5 (fallback)",
         )
         g.log_usage(processo, resp, "Parecer F5 (fallback)", model_used, _t0g)
         return (resp.text or "").strip() or None

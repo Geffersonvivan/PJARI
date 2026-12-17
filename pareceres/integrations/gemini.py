@@ -151,11 +151,39 @@ class GeminiClient:
 
     def generate(self, model: str, contents: list, config: dict,
                  fallback_model: str | None = None, max_retries: int = 2,
-                 timeout_per_call: int | None = None) -> tuple:
+                 timeout_per_call: int | None = None,
+                 processo=None, etapa: str = "") -> tuple:
         """
         Chama generate_content com retry + fallback automático.
         Retorna (response, model_used).
+
+        ``processo`` e ``etapa`` servem só ao rastro de depuração da IA.
         """
+        from pareceres.services import rastro
+
+        gravar = bool(processo) and rastro.ativo(processo)
+        if gravar and rastro.raciocinio_ativo(processo) and "thinking_config" not in config:
+            # Só devolve o resumo do raciocínio que o modelo já faz; não muda o teto.
+            config = {**config, "thinking_config": {"include_thoughts": True}}
+        inicio = time.time()
+        try:
+            response, usado = self._generate(model, contents, config, fallback_model,
+                                             max_retries, timeout_per_call)
+        except Exception as e:
+            if gravar:
+                rastro.gravar(processo, etapa or "Gemini", provider="Gemini", model_name=model,
+                              sistema=config.get("system_instruction", ""), usuario=contents,
+                              erro=str(e), latency_ms=int((time.time() - inicio) * 1000))
+            raise
+        if gravar:
+            texto, pensamento, extras = rastro.gemini_partes(response)
+            rastro.gravar(processo, etapa or "Gemini", provider="Gemini", model_name=usado,
+                          sistema=config.get("system_instruction", ""), usuario=contents,
+                          resposta=texto, raciocinio=pensamento, extras=extras,
+                          latency_ms=int((time.time() - inicio) * 1000))
+        return response, usado
+
+    def _generate(self, model, contents, config, fallback_model, max_retries, timeout_per_call):
 
         retry_delays = [3, 8]
         sequence = [model] * (1 + max_retries)

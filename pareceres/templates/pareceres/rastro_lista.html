@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Rastro da IA — P-JARI{% endblock %}
+
+{% block content %}
+<style>
+  .rs-wrap { max-width: 900px; margin: 0 auto; padding: var(--space-6) 24px var(--space-8); }
+  .rs-h { font-size: 1.3rem; color: var(--ink); margin: 0 0 4px; }
+  .rs-sub { color: var(--ink-subtle); font-size: .9rem; margin: 0 0 var(--space-5); }
+  .rs-list { border: 1px solid var(--border); border-radius: var(--radius-lg, 12px); overflow: hidden; }
+  .rs-row { display: flex; gap: var(--space-3); align-items: center; padding: 12px var(--space-4); border-top: 1px solid var(--border); text-decoration: none; color: var(--ink); }
+  .rs-row:first-child { border-top: 0; }
+  .rs-row:hover { background: var(--surface-2, #f8fafc); }
+  .rs-row__main { flex: 1; min-width: 0; }
+  .rs-row__meta { color: var(--ink-subtle); font-size: .8rem; }
+  .rs-vazio { color: var(--ink-subtle); padding: var(--space-5); border: 1px dashed var(--border); border-radius: var(--radius-lg, 12px); }
+</style>
+<div class="rs-wrap">
+  <h1 class="rs-h">Rastro da IA</h1>
+  <p class="rs-sub">Processos com chamadas de IA gravadas. O rastro só é gravado para usuários com "Rastro da IA" ligado no admin, e some depois de 30 dias.</p>
+  {% if processos %}
+  <div class="rs-list">
+    {% for p in processos %}
+    <a class="rs-row" href="{% url 'pareceres:rastro_processo' p.id %}">
+      <div class="rs-row__main">
+        <div>Processo #{{ p.id }}</div>
+        <div class="rs-row__meta">{{ p.user.email|default:p.user.username|default:"sem usuário" }} · fase {{ p.fase }}</div>
+      </div>
+      <div class="rs-row__meta">{{ p.chamadas }} chamada{{ p.chamadas|pluralize }} · {{ p.ultima|date:"d/m H:i" }}</div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="rs-vazio">Nenhuma chamada gravada. Ligue "Rastro da IA" no perfil do usuário de teste (admin → Perfis de Usuários) e rode um processo com ele.</div>
+  {% endif %}
+</div>
+{% endblock %}

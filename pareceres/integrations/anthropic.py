@@ -29,7 +29,28 @@ def _texto_resposta(response):
     """
     if getattr(response, "stop_reason", None) == "refusal" or not response.content:
         return None
+    for bloco in response.content:
+        # Com raciocínio ligado, o 1º bloco é "thinking": o texto vem depois.
+        if getattr(bloco, "type", None) == "text":
+            return getattr(bloco, "text", None)
     return getattr(response.content[0], "text", None)
+
+
+def _rastro(processo, etapa, *, sistema="", usuario="", response=None, erro="", inicio=0.0):
+    """Grava a chamada no rastro de depuração (no-op se desligado)."""
+    try:
+        from pareceres.services import rastro
+        if not rastro.ativo(processo):
+            return
+        texto, pensamento, extras = rastro.anthropic_partes(response) if response is not None else ("", "", {})
+        rastro.gravar(
+            processo, etapa, provider="Anthropic", model_name=SONNET_MODEL,
+            sistema=sistema, usuario=usuario, resposta=texto, raciocinio=pensamento,
+            erro=str(erro or ""), extras=extras,
+            latency_ms=int((time.time() - inicio) * 1000) if inicio else 0,
+        )
+    except Exception as e:
+        _log.error("[RASTRO] Anthropic %s: %s", etapa, e)
 
 _LIMITES = {
     "admissibilidade": 8_000,
@@ -212,12 +233,14 @@ class AnthropicClient:
                 model_name=SONNET_MODEL,
             )
 
+            _rastro(processo, "Extração F2", usuario=content, response=response, inicio=start_time)
             texto = _texto_resposta(response)
             _log.info("[ANTHROPIC] Extração OK processo=%s tokens_in=%d tokens_out=%d latency=%dms",
                       processo.id, response.usage.input_tokens, response.usage.output_tokens, latency_ms)
             return texto
         except Exception as e:
             _log.error("[ANTHROPIC] Erro extração: %s — processo=%s", e, processo.id)
+            _rastro(processo, "Extração F2", usuario=content, erro=e)
             return None
 
     def extract_from_text(self, processo, texto_ocr: str, prompt: str) -> str | None:
@@ -251,12 +274,14 @@ class AnthropicClient:
                 model_name=SONNET_MODEL,
             )
 
+            _rastro(processo, "Extração F2 (OCR text)", usuario=content, response=response, inicio=start_time)
             texto = _texto_resposta(response)
             _log.info("[ANTHROPIC] Extração OCR text OK processo=%s tokens_in=%d latency=%dms",
                       processo.id, response.usage.input_tokens, latency_ms)
             return texto
         except Exception as e:
             _log.error("[ANTHROPIC] Erro extração OCR text: %s — processo=%s", e, processo.id)
+            _rastro(processo, "Extração F2 (OCR text)", usuario=content, erro=e)
             return None
 
     def get_pdf_content(self, file_path) -> dict | None:
@@ -302,13 +327,39 @@ class AnthropicClient:
         if system_prompt:
             kwargs["system"] = system_prompt
 
+        # Raciocínio: só com o rastro de depuração pedindo (conta de teste).
+        # O modelo não aceita temperatura própria junto com o raciocínio, e o
+        # raciocínio consome do teto de tokens — por isso os dois ajustes.
+        kwargs_pensando = None
+        try:
+            from pareceres.services import rastro
+            if rastro.raciocinio_ativo(processo):
+                kwargs_pensando = {k: v for k, v in kwargs.items() if k != "temperature"}
+                kwargs_pensando["thinking"] = {"type": "adaptive"}
+                kwargs_pensando["max_tokens"] = max_tokens + 8000
+        except Exception:
+            kwargs_pensando = None
+
         try:
             start_time = time.time()
 
             def _call():
                 return self.client.messages.create(**kwargs)
 
-            response = _retry_on_rate_limit(_call)
+            response = None
+            if kwargs_pensando:
+                try:
+                    # Pensar leva mais que os 120s padrão; uma tentativa só,
+                    # para não somar esperas antes de cair na chamada normal.
+                    cliente = self.client.with_options(timeout=300.0, max_retries=0)
+                    response = cliente.messages.create(**kwargs_pensando)
+                except Exception as e:
+                    # O modo de depuração nunca pode impedir a geração normal.
+                    _log.warning("[ANTHROPIC] %s com raciocínio falhou (%s); repetindo sem.", fase_label, e)
+                    _rastro(processo, f"{fase_label} (raciocínio falhou)", sistema=system_prompt,
+                            usuario=user_prompt, erro=e)
+            if response is None:
+                response = _retry_on_rate_limit(_call)
             latency_ms = int((time.time() - start_time) * 1000)
 
             from pareceres.models import log_ia_request
@@ -322,6 +373,8 @@ class AnthropicClient:
                 model_name=SONNET_MODEL,
             )
 
+            _rastro(processo, fase_label, sistema=system_prompt, usuario=user_prompt,
+                    response=response, inicio=start_time)
             texto = _texto_resposta(response)
             _log.info("[ANTHROPIC] %s OK processo=%s tokens_in=%d tokens_out=%d latency=%dms",
                       fase_label, processo.id, response.usage.input_tokens,
@@ -329,6 +382,7 @@ class AnthropicClient:
             return texto
         except Exception as e:
             _log.error("[ANTHROPIC] Erro %s: %s — processo=%s", fase_label, e, processo.id)
+            _rastro(processo, fase_label, sistema=system_prompt, usuario=user_prompt, erro=e)
             return None
 
     def audit_parecer(self, processo, parecer_texto: str, admissibilidade_texto: str,
@@ -362,6 +416,7 @@ class AnthropicClient:
             response = _retry_on_rate_limit(_call)
             latency_ms = int((time.time() - start_time) * 1000)
 
+            _rastro(processo, "Auditoria F6", usuario=prompt, response=response, inicio=start_time)
             text = _texto_resposta(response)
             if text is None:
                 _log.error("[ANTHROPIC] Auditoria: resposta vazia/refusal — processo=%s", processo.id)
@@ -387,4 +442,5 @@ class AnthropicClient:
             }
         except Exception as e:
             _log.error("Erro auditoria Anthropic: %s", e)
+            _rastro(processo, "Auditoria F6", usuario=prompt, erro=e)
             return {"score": None, "detalhes": f"Erro: {e}", "checklist": []}

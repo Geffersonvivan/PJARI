@@ -43,6 +43,20 @@ class UserProfile(models.Model):
         verbose_name="Nível de IA",
     )
 
+    # Rastro de depuração da IA (só para contas de teste; carrega dado pessoal)
+    rastro_ia = models.BooleanField(
+        default=False,
+        verbose_name="Rastro da IA",
+        help_text="Guarda prompt e resposta de cada chamada de IA dos processos "
+                  "deste usuário, por 30 dias. Ligar só em conta de teste.",
+    )
+    rastro_ia_raciocinio = models.BooleanField(
+        default=False,
+        verbose_name="Rastro da IA: pedir raciocínio",
+        help_text="Além do rastro, pede ao modelo o resumo do raciocínio. Gasta mais "
+                  "tokens e tempo e pode mudar o texto gerado. Só vale com o rastro ligado.",
+    )
+
     class Meta:
         verbose_name = "Perfil de Usuário"
         verbose_name_plural = "Perfis de Usuários"

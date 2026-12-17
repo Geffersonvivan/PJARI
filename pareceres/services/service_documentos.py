@@ -421,6 +421,7 @@ def _tentar_gemini(processo, docs_dict: dict, texto_ocr: str | None = None) -> s
                 model="gemini-2.5-flash",
                 contents=contents,
                 config={"temperature": 0.1, "max_output_tokens": 1024},
+                processo=processo, etapa="Extração F2",
             )
         else:
             # Fallback: upload PDF nativo
@@ -439,6 +440,7 @@ def _tentar_gemini(processo, docs_dict: dict, texto_ocr: str | None = None) -> s
                 model="gemini-2.5-flash",
                 contents=[uploaded, PROMPT_EXTRACAO_F2],
                 config={"temperature": 0.1, "max_output_tokens": 1024},
+                processo=processo, etapa="Extração F2",
             )
 
         texto = response.text if response else None
