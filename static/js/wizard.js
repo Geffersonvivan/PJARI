@@ -83,8 +83,8 @@
 
         if (!r.ok) {
           return r.text().then(function(body) {
-            var msg;
-            try { msg = JSON.parse(body).error; } catch(e) {}
+            var msg, parsed = null;
+            try { parsed = JSON.parse(body); msg = parsed.error; } catch(e) {}
             if (!msg) {
               if (r.status === 403) msg = "Sessão expirada. Recarregue a página e tente novamente.";
               else if (r.status === 413) msg = "O arquivo é grande demais para ser enviado. Envie um PDF de até 100 MB.";
@@ -93,11 +93,37 @@
             }
             var err = new Error(msg);
             err.status = r.status;
+            // Sem saldo para liberar o parecer: a API manda para onde ir.
+            if (parsed && parsed.sem_credito) {
+              err.semCredito = true;
+              err.planosUrl = parsed.planos_url || "/planos/";
+            }
             throw err;
           });
         }
         return r.json();
       });
+  }
+
+  // Sem crédito: troca o conteúdo do container (quando houver) por um aviso
+  // com o caminho para os planos; sem container, avisa e redireciona.
+  // Retorna true se o erro era de falta de crédito (e já foi tratado).
+  function tratarSemCredito(e, containerId) {
+    if (!e || !e.semCredito) return false;
+    var url = e.planosUrl || "/planos/";
+    var el = containerId ? document.getElementById(containerId) : null;
+    if (el) {
+      el.innerHTML =
+        '<div style="text-align:center;padding:32px 16px;">' +
+        '<p style="font-weight:600;margin-bottom:8px;">Parecer bloqueado: você está sem créditos</p>' +
+        '<p style="margin-bottom:16px;">' + _escVal(e.message) + '</p>' +
+        '<a class="pj-btn pj-btn--primary" style="text-decoration:none;" href="' + encodeURI(url) + '">Ver planos</a>' +
+        '</div>';
+    } else {
+      pjToast(e.message);
+      setTimeout(function() { window.location.href = url; }, 3000);
+    }
+    return true;
   }
 
   // ── Modal de Validação ─────────────────────────────────────────────
@@ -986,6 +1012,7 @@
         .catch(function(e) {
           hideLoading("adm-loading");
           btnAdm.disabled = false;
+          if (tratarSemCredito(e)) return;
           pjToast(e && e.message ? e.message : "Erro de conexão.");
         });
       }
@@ -1119,6 +1146,7 @@
           .catch(function(e) {
             hideLoading("tese-loading");
             btnTeses.disabled = false;
+            if (tratarSemCredito(e)) return;
             pjToast(e && e.message ? e.message : "Erro de conexão.");
           });
       }
@@ -1352,7 +1380,7 @@
           }
         }
       })
-      .catch(function(e) {});
+      .catch(function(e) { tratarSemCredito(e, "parecer-content"); });
   }
 
   // Toggle editor
@@ -1419,6 +1447,7 @@
           })
           .catch(function(e) {
             hideLoading("audit-loading");
+            if (tratarSemCredito(e)) return;
             pjToast(e && e.message ? e.message : "Erro de conexão.");
           });
       }
@@ -1435,6 +1464,7 @@
           })
           .catch(function(e) {
             hideLoading("audit-loading");
+            if (tratarSemCredito(e)) return;
             pjToast("Erro ao salvar edições.");
           });
       } else {
@@ -1541,7 +1571,7 @@
                     }, "audit-loading");
                   } else { transitionReload(); }
                 })
-                .catch(function(e) { hideLoading("audit-loading"); });
+                .catch(function(e) { hideLoading("audit-loading"); tratarSemCredito(e); });
               return;
             }
             colorClass = "bg-gray-50 border-gray-300";
@@ -1627,7 +1657,7 @@
           }
         }
       })
-      .catch(function(e) {});
+      .catch(function(e) { tratarSemCredito(e, "parecer-final"); });
   }
 
   // ── Init: carregar dados do passo atual ─────────────────────────────────

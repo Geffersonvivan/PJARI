@@ -12,6 +12,9 @@ from django.views.decorators.http import require_GET, require_POST
 
 from .estado import FaseProcesso
 from .services.falhas import limpar_falha
+from .services.liberacao import (
+    MSG_SEM_CREDITO, SemCredito, liberar_parecer, pode_liberar,
+)
 from .services.texto_exibicao import limpar_texto_admissibilidade
 from .models import (
     Admissibilidade, BancoTese, ChatMessage, ComentarioForum, Documento,
@@ -499,6 +502,27 @@ def api_avancar_fase(request, pk):
         return JsonResponse({"error": str(e)}, status=400)
 
 
+# O resultado da task de geração carrega o texto integral do parecer. O
+# polling só precisa saber se terminou e se houve erro: o texto sai apenas por
+# api_parecer_dados / PDF, que conferem o crédito do processo.
+_CAMPOS_TEXTO_TASK = ("texto", "dossie")
+
+
+def _resultado_task_seguro(resultado):
+    if isinstance(resultado, dict):
+        return {k: v for k, v in resultado.items() if k not in _CAMPOS_TEXTO_TASK}
+    return resultado
+
+
+def _resposta_sem_credito():
+    """402 padrão: a tela usa `sem_credito`/`planos_url` para levar aos planos."""
+    from django.urls import reverse
+    return JsonResponse(
+        {"error": MSG_SEM_CREDITO, "sem_credito": True, "planos_url": reverse("planos")},
+        status=402,
+    )
+
+
 @login_required
 def api_task_status(request, task_id):
     """Consulta status de uma Celery task (polling)."""
@@ -512,7 +536,7 @@ def api_task_status(request, task_id):
         }
         if result.ready():
             try:
-                data["result"] = result.result
+                data["result"] = _resultado_task_seguro(result.result)
             except Exception:
                 data["result"] = str(result.result)
         return JsonResponse(data)
@@ -538,7 +562,7 @@ def api_task_stream(request, task_id):
 
                 if result.ready():
                     try:
-                        final = result.result
+                        final = _resultado_task_seguro(result.result)
                     except Exception:
                         final = str(result.result)
                     done_data = json.dumps({
@@ -958,6 +982,8 @@ def api_admissibilidade_confirmar(request, pk):
 
     if rota in ("A", "B", "C"):
         # Mérito prejudicado — pular teses, ir direto para parecer
+        if not pode_liberar(processo):
+            return _resposta_sem_credito()
         processo.avancar_fase(FaseProcesso.PARECER)
         from .tasks import gerar_parecer_task
         try:
@@ -1076,6 +1102,10 @@ def api_teses_confirmar(request, pk):
             "erros_ignorados": [e.campo for e in erros],
         })
 
+    # Sem saldo não adianta gerar: o parecer não poderia ser liberado.
+    if not pode_liberar(processo):
+        return _resposta_sem_credito()
+
     # Salvar decisões (tese_id -> true/false)
     for tese in processo.teses.all():
         key = str(tese.id)
@@ -1118,6 +1148,14 @@ def api_parecer_dados(request, pk):
     except Parecer.DoesNotExist:
         return JsonResponse({"error": "Parecer não disponível."}, status=404)
 
+    # O texto só é entregue a processo que pagou o crédito. Primeira entrega
+    # cobra (uma vez por processo); sem saldo, nada do parecer sai daqui.
+    if parecer.conteudo_final:
+        try:
+            liberar_parecer(processo)
+        except SemCredito:
+            return _resposta_sem_credito()
+
     # Tempo de julgamento
     tempo_str = ""
     try:
@@ -1157,6 +1195,11 @@ def api_parecer_editar(request, pk):
         parecer = processo.parecer
     except Parecer.DoesNotExist:
         return JsonResponse({"error": "Parecer não existe."}, status=404)
+
+    try:
+        liberar_parecer(processo)
+    except SemCredito:
+        return _resposta_sem_credito()
 
     body = json.loads(request.body) if request.body else {}
     texto = body.get("texto_editado", "").strip()
@@ -1204,11 +1247,12 @@ def api_auditoria_finalizar(request, pk):
         return JsonResponse({"error": "Processo não está na fase de auditoria."}, status=400)
 
     # ── Gate de créditos ──────────────────────────────────────────────
-    profile = getattr(request.user, "profile", None)
-    if profile and not profile.creditos_infinitos:
-        profile.refresh_from_db()
-        if profile.credits <= 0:
-            return JsonResponse({"error": "Seus créditos acabaram. Entre em contato para adquirir mais."}, status=403)
+    # Cobra aqui se o parecer ainda não foi liberado; se já foi, não cobra de
+    # novo (repetir a auditoria, reabrir a tela e clique duplo são inofensivos).
+    try:
+        liberar_parecer(processo)
+    except SemCredito:
+        return _resposta_sem_credito()
 
     # ── Gate de validação (parecer completo?) ───────────────────────────
     body = json.loads(request.body) if request.body else {}
