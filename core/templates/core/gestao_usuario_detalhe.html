@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}P-JARI — {{ d.user.nome }}{% endblock %}
+
+{% block content %}
+<style>
+  .gu-wrap { max-width: 64rem; margin: 0 auto; padding: var(--space-8) var(--space-4); }
+  .gu-back { font-size: .8125rem; color: var(--ink-subtle); text-decoration: none; }
+  .gu-back:hover { color: var(--ink); }
+  .gu-head { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-3) 0 var(--space-1); flex-wrap: wrap; }
+  .gu-title { font-size: 1.5rem; font-weight: 700; color: var(--ink); }
+  .gu-sub { font-size: .8125rem; color: var(--ink-subtle); margin-bottom: var(--space-6); }
+  .gu-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-4); margin-bottom: var(--space-6); }
+  @media (min-width: 768px) { .gu-cards { grid-template-columns: repeat(4, 1fr); } }
+  .gu-label { font-size: .8125rem; color: var(--ink-subtle); }
+  .gu-value { font-size: 1.5rem; font-weight: 700; color: var(--ink); margin-top: 4px; }
+  .gu-value--green { color: var(--pj-primary); }
+  .gu-value--sm { font-size: 1rem; }
+  .gu-section { margin-bottom: var(--space-6); }
+  .gu-h2 { font-weight: 700; color: var(--ink); font-size: 1.125rem; margin-bottom: var(--space-1); }
+  .gu-note { font-size: .75rem; color: var(--ink-subtle); margin-bottom: var(--space-3); }
+  .gu-num { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .gu-muted { color: var(--ink-subtle); }
+  .gu-scroll { max-height: 28rem; overflow: auto; }
+</style>
+<div class="gu-wrap">
+  <a class="gu-back" href="{% url 'core:gestao_usuarios' %}">← Voltar para usuários</a>
+
+  <div class="gu-head">
+    <span class="gu-title">{{ d.user.nome }}</span>
+    {% if d.user.situacao == "Admin" %}<span class="pj-badge pj-badge--warning">Admin</span>{% elif d.user.situacao == "Assinante" %}<span class="pj-badge pj-badge--success">Assinante</span>{% else %}<span class="pj-badge pj-badge--info">Testador</span>{% endif %}
+  </div>
+  <p class="gu-sub">
+    {{ d.user.email|default:"sem e-mail" }}
+    · entrou em {{ d.user.entrada|date:"d/m/Y" }}
+    · último login {% if d.user.ultimo_login %}{{ d.user.ultimo_login|date:"d/m/Y H:i" }}{% else %}nunca{% endif %}
+    · saldo {% if d.user.creditos_infinitos %}∞{% else %}{{ d.user.creditos }}{% endif %} créditos
+  </p>
+
+  <div class="gu-cards">
+    <div class="pj-card"><div class="gu-label">Processos</div><div class="gu-value">{{ d.kpis.processos }}</div></div>
+    <div class="pj-card"><div class="gu-label">Finalizados</div><div class="gu-value">{{ d.kpis.finalizados }}</div></div>
+    <div class="pj-card"><div class="gu-label">Pareceres gerados</div><div class="gu-value gu-value--green">{{ d.kpis.pareceres }}</div></div>
+    <div class="pj-card"><div class="gu-label">Decisões</div><div class="gu-value">{{ d.kpis.decisoes }}</div></div>
+    <div class="pj-card"><div class="gu-label">Créditos usados</div><div class="gu-value">{{ d.kpis.creditos_consumidos }}</div></div>
+    <div class="pj-card"><div class="gu-label">Chamadas de IA</div><div class="gu-value">{{ d.kpis.ia_chamadas }}</div></div>
+    <div class="pj-card"><div class="gu-label">Tokens de IA</div><div class="gu-value">{{ d.kpis.ia_tokens }}</div></div>
+    <div class="pj-card"><div class="gu-label">Última atividade</div><div class="gu-value gu-value--sm">{% if d.kpis.ultima_atividade %}{{ d.kpis.ultima_atividade|date:"d/m/Y H:i" }}{% else %}—{% endif %}</div></div>
+  </div>
+
+  <section class="gu-section">
+    <h2 class="gu-h2">Onboarding {% if d.onboarding.completo %}<span class="pj-badge pj-badge--success">completo</span>{% endif %}</h2>
+    <p class="gu-note">O que a pessoa concluiu do nosso onboarding.</p>
+    <div class="pj-card">
+      <div style="display:flex;gap:var(--space-5);flex-wrap:wrap;margin-bottom:var(--space-3);font-weight:600">
+        <span style="color:{% if d.onboarding.tour %}var(--pj-primary){% else %}var(--ink-subtle){% endif %}">{% if d.onboarding.tour %}✓{% else %}○{% endif %} Viu o tour de boas-vindas</span>
+        <span style="color:{% if d.onboarding.guia %}var(--pj-primary){% else %}var(--ink-subtle){% endif %}">{% if d.onboarding.guia %}✓{% else %}○{% endif %} Concluiu o guia (simulação)</span>
+        <span style="color:{% if d.onboarding.feitas == d.onboarding.total %}var(--pj-primary){% else %}var(--ink){% endif %}">Missões: {{ d.onboarding.feitas }}/{{ d.onboarding.total }}</span>
+      </div>
+      <table class="pj-table">
+        <tbody>
+        {% for m in d.onboarding.missoes %}
+          <tr>
+            <td style="width:2rem;color:{% if m.feita %}var(--pj-primary){% else %}var(--ink-subtle){% endif %}">{% if m.feita %}✓{% else %}○{% endif %}</td>
+            <td{% if not m.feita %} class="gu-muted"{% endif %}>{{ m.titulo }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="gu-section">
+    <h2 class="gu-h2">Processos ({{ d.processos|length }})</h2>
+    <div class="pj-table-wrap gu-scroll">
+      <table class="pj-table">
+        <thead><tr><th>Referência</th><th>Fase</th><th>Resultado</th><th>Criado</th><th>Atualizado</th></tr></thead>
+        <tbody>
+        {% for p in d.processos %}
+          <tr>
+            <td>{{ p.ref }}</td>
+            <td>{{ p.fase }}</td>
+            <td>{% if p.resultado %}{{ p.resultado }}{% else %}<span class="gu-muted">—</span>{% endif %}</td>
+            <td>{{ p.criado|date:"d/m/Y" }}</td>
+            <td>{{ p.atualizado|date:"d/m/Y H:i" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="gu-muted">Nenhum processo.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="gu-section">
+    <h2 class="gu-h2">Atividade recente</h2>
+    <p class="gu-note">Últimos 50 eventos registrados.</p>
+    <div class="pj-table-wrap gu-scroll">
+      <table class="pj-table">
+        <thead><tr><th>Quando</th><th>Evento</th><th>Fase</th><th>Processo</th></tr></thead>
+        <tbody>
+        {% for e in d.timeline %}
+          <tr>
+            <td>{{ e.quando|date:"d/m/Y H:i" }}</td>
+            <td>{{ e.categoria }}</td>
+            <td class="gu-muted">{{ e.fase|default:"—" }}</td>
+            <td>{% if e.processo_id %}#{{ e.processo_id }}{% else %}<span class="gu-muted">—</span>{% endif %}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4" class="gu-muted">Sem atividade registrada.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -89,6 +89,73 @@ class GestaoUsuariosTest(TestCase):
         self.assertEqual(f["etapas"][0]["n"], 0)
         self.assertEqual(f["etapas"][-1]["titulo"], "Completou as 5 missões")
 
+    def test_saude_produto(self):
+        proc = Processo.objects.get(user=self.tester)
+        AuditLog.objects.create(categoria="fase", fase="parecer_gerado",
+                                user=self.tester, processo=proc)
+        s = g.saude_produto()
+        self.assertGreaterEqual(s["ativos_7d"], 1)
+        self.assertEqual(s["pareceres_7d"], 1)
+        etapas = {e["titulo"]: e["n"] for e in s["funil"]}
+        self.assertEqual(etapas["Cadastraram"], 5)            # 5 não-superusuários
+        self.assertEqual(etapas["Criaram o 1º processo"], 1)  # só o tester tem processo
+        self.assertEqual(etapas["Geraram o 1º parecer"], 1)
+        self.assertGreaterEqual(etapas["Ativos nos últimos 7 dias"], 1)
+
+    def test_atividade_usuarios(self):
+        proc = Processo.objects.get(user=self.tester)
+        AuditLog.objects.create(categoria="fase", fase="parecer_gerado",
+                                user=self.tester, processo=proc)
+        AuditLog.objects.create(categoria="decisao", fase="admissibilidade_confirmada",
+                                user=self.tester, processo=proc)
+        AuditLog.objects.create(categoria="credito", fase="credito_consumido",
+                                user=self.tester, processo=proc)
+        AuditLog.objects.create(categoria="ia_request", fase="parecer", user=self.tester,
+                                processo=proc, input_tokens=100, output_tokens=50)
+        linhas = g.atividade_usuarios()
+        self.assertIn("admin", [l["nome"] for l in linhas])  # inclui superusuário (todos)
+        row = next(l for l in linhas if l["id"] == self.tester.id)
+        self.assertEqual(row["situacao"], "Testador")
+        self.assertEqual(row["processos"], 1)
+        self.assertEqual(row["pareceres"], 1)
+        self.assertEqual(row["decisoes"], 1)
+        self.assertEqual(row["creditos_consumidos"], 1)
+        self.assertEqual(row["ia_chamadas"], 1)
+        self.assertEqual(row["ia_tokens"], 150)
+        self.assertFalse(row["frio"])  # atividade registrada agora
+        self.assertEqual([l["nome"] for l in g.atividade_usuarios("Ana")], ["Ana Teste"])
+        # onboarding por usuário
+        self.assertEqual(row["missoes_total"], 5)
+        self.assertFalse(row["tour"])
+        self.tester.profile.has_seen_tour = True
+        self.tester.profile.guia_concluido = True
+        self.tester.profile.save()
+        row2 = next(l for l in g.atividade_usuarios() if l["id"] == self.tester.id)
+        self.assertTrue(row2["tour"])
+        self.assertTrue(row2["guia"])
+
+    def test_detalhe_usuario_e_view(self):
+        proc = Processo.objects.get(user=self.tester)
+        AuditLog.objects.create(categoria="fase", fase="parecer_gerado",
+                                user=self.tester, processo=proc)
+        d = g.detalhe_usuario(self.tester.id)
+        self.assertEqual(d["user"]["nome"], "Ana Teste")
+        self.assertEqual(d["kpis"]["processos"], 1)
+        self.assertEqual(d["kpis"]["pareceres"], 1)
+        self.assertEqual(len(d["onboarding"]["missoes"]), 5)
+        self.assertEqual(d["onboarding"]["total"], 5)
+        self.assertIsNone(g.detalhe_usuario(99999999))
+
+        url = f"/gestao/usuarios/{self.tester.id}/"
+        c = Client(); c.login(username="admin", password="x")
+        r = c.get(url)
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("Ana Teste", r.content.decode())
+        self.assertEqual(c.get("/gestao/usuarios/99999999/").status_code, 404)
+        c2 = Client(); c2.login(username="comum", password="x")
+        self.assertEqual(c2.get(url).status_code, 403)
+        self.assertEqual(Client().get(url).status_code, 302)
+
     def test_visao_empresa(self):
         e = g.visao_empresa()
         self.assertEqual(e["total_usuarios"], 5)      # 5 não-superusuários

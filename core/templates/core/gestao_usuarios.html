@@ -34,6 +34,35 @@
   </div>
   <p class="gu-sub">Visão de negócio: trial, assinantes, onboarding, indicações e tempo de geração. Superusuários não entram nas contagens.</p>
 
+  <!-- Saúde do produto -->
+  <section class="gu-section">
+    <h2 class="gu-h2">Saúde do produto</h2>
+    <p class="gu-note">Uso real da plataforma nos últimos dias. "Ativo" = registrou algum evento no período (não é presença online).</p>
+    <div class="gu-cards">
+      <div class="pj-card">
+        <div class="gu-label">Ativos (7 dias)</div>
+        <div class="gu-value">{{ saude.ativos_7d }}{% if saude.ativos_7d_delta %} <span style="font-size:.95rem;font-weight:600;color:{% if saude.ativos_7d_delta > 0 %}var(--pj-primary){% else %}#dc2626{% endif %}">{% if saude.ativos_7d_delta > 0 %}▲{% else %}▼{% endif %}{{ saude.ativos_7d_delta }}</span>{% endif %}</div>
+      </div>
+      <div class="pj-card">
+        <div class="gu-label">Ativos (30 dias)</div>
+        <div class="gu-value">{{ saude.ativos_30d }}{% if saude.ativos_30d_delta %} <span style="font-size:.95rem;font-weight:600;color:{% if saude.ativos_30d_delta > 0 %}var(--pj-primary){% else %}#dc2626{% endif %}">{% if saude.ativos_30d_delta > 0 %}▲{% else %}▼{% endif %}{{ saude.ativos_30d_delta }}</span>{% endif %}</div>
+      </div>
+      <div class="pj-card"><div class="gu-label">Processos (7 dias)</div><div class="gu-value">{{ saude.processos_7d }}</div></div>
+      <div class="pj-card"><div class="gu-label">Pareceres gerados (7 dias)</div><div class="gu-value gu-value--green">{{ saude.pareceres_7d }}</div></div>
+    </div>
+    <div class="pj-card">
+      <h2 class="gu-h2" style="margin-top:0">Funil de ativação</h2>
+      <p class="gu-note">Do cadastro ao uso recorrente. Base: usuários que não são administradores.</p>
+      {% for et in saude.funil %}
+      <div style="display:flex;align-items:center;gap:var(--space-3);margin-bottom:var(--space-2)">
+        <span style="flex:1;min-width:11rem">{{ et.titulo }}</span>
+        <div class="gu-bar" style="flex:1"><span style="width:{{ et.pct }}%"></span></div>
+        <span class="gu-num" style="flex:0 0 6rem">{{ et.n }} · {{ et.pct }}%</span>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
   <!-- 0. Visão da empresa (saúde do negócio) -->
   <section class="gu-section">
     <h2 class="gu-h2">Visão da empresa</h2>
@@ -100,10 +129,10 @@
     <div class="pj-card"><div class="gu-label">Tempo médio de geração</div><div class="gu-value">{% if latencia.media_s is not None %}{{ latencia.media_s }}s{% else %}—{% endif %}</div></div>
   </div>
 
-  <!-- Todos os usuários -->
+  <!-- Atividade por usuário -->
   <section class="gu-section">
-    <h2 class="gu-h2">Todos os usuários ({{ usuarios|length }})</h2>
-    <p class="gu-note">Todos os cadastros, administradores incluídos. Créditos = saldo atual.</p>
+    <h2 class="gu-h2">Atividade por usuário ({{ usuarios|length }})</h2>
+    <p class="gu-note">Todos os cadastros e o que cada um fez. Clique no nome para o detalhe. "Última atividade" é o evento mais recente, não presença online.</p>
     <form method="get" class="gu-filter">
       <input class="pj-input" type="search" name="q" value="{{ q }}" placeholder="Buscar por nome ou e-mail">
       <button class="pj-btn pj-btn--primary pj-btn--sm" type="submit">Filtrar</button>
@@ -111,20 +140,37 @@
     </form>
     <div class="pj-table-wrap gu-scroll">
       <table class="pj-table">
-        <thead><tr><th>Nome</th><th>E-mail</th><th>Situação</th><th class="gu-num">Créditos</th><th>Entrou em</th><th>Último acesso</th><th class="gu-num">Processos</th></tr></thead>
+        <thead><tr>
+          <th>Usuário</th><th>Situação</th><th>Última atividade</th><th>Onboarding</th>
+          <th class="gu-num">Processos</th><th class="gu-num">Finalizados</th>
+          <th class="gu-num">Pareceres</th><th class="gu-num">Decisões</th>
+          <th class="gu-num">Créditos usados</th><th class="gu-num">IA (chamadas)</th>
+          <th class="gu-num">Saldo</th>
+        </tr></thead>
         <tbody>
         {% for u in usuarios %}
           <tr>
-            <td>{{ u.nome }}</td>
-            <td class="gu-muted">{{ u.email|default:"—" }}</td>
+            <td>
+              <a href="{% url 'core:gestao_usuario_detalhe' u.id %}" style="font-weight:600;color:var(--pj-primary);text-decoration:none">{{ u.nome }}</a>
+              <div class="gu-muted" style="font-size:.75rem">{{ u.email|default:"—" }}</div>
+            </td>
             <td>{% if u.situacao == "Admin" %}<span class="pj-badge pj-badge--warning">Admin</span>{% elif u.situacao == "Assinante" %}<span class="pj-badge pj-badge--success">Assinante</span>{% else %}<span class="pj-badge pj-badge--info">Testador</span>{% endif %}</td>
-            <td class="gu-num">{% if u.creditos_infinitos %}ilimitados{% else %}{{ u.creditos }}{% endif %}</td>
-            <td>{{ u.entrada|date:"d/m/Y" }}</td>
-            <td>{% if u.ultimo_acesso %}{{ u.ultimo_acesso|date:"d/m/Y H:i" }}{% else %}<span class="gu-muted">nunca</span>{% endif %}</td>
+            <td>{% if u.ultima_atividade %}{{ u.ultima_atividade|date:"d/m/Y H:i" }}{% if u.frio %} <span class="pj-badge pj-badge--danger">frio</span>{% endif %}{% else %}<span class="gu-muted">nunca</span>{% endif %}</td>
+            <td style="white-space:nowrap;font-size:.8125rem">
+              <span style="color:{% if u.tour %}var(--pj-primary){% else %}var(--ink-subtle){% endif %}">{% if u.tour %}✓{% else %}○{% endif %} Tour</span>
+              <span style="color:{% if u.guia %}var(--pj-primary){% else %}var(--ink-subtle){% endif %}"> · {% if u.guia %}✓{% else %}○{% endif %} Guia</span>
+              <span style="color:{% if u.missoes_feitas == u.missoes_total %}var(--pj-primary){% else %}var(--ink-subtle){% endif %}"> · {{ u.missoes_feitas }}/{{ u.missoes_total }} missões</span>
+            </td>
             <td class="gu-num">{{ u.processos }}</td>
+            <td class="gu-num">{{ u.finalizados }}</td>
+            <td class="gu-num">{{ u.pareceres }}</td>
+            <td class="gu-num">{{ u.decisoes }}</td>
+            <td class="gu-num">{{ u.creditos_consumidos }}</td>
+            <td class="gu-num">{{ u.ia_chamadas }}</td>
+            <td class="gu-num">{% if u.creditos_infinitos %}∞{% else %}{{ u.creditos }}{% endif %}</td>
           </tr>
         {% empty %}
-          <tr><td colspan="7" class="gu-muted">Nenhum usuário encontrado.</td></tr>
+          <tr><td colspan="11" class="gu-muted">Nenhum usuário encontrado.</td></tr>
         {% endfor %}
         </tbody>
       </table>
