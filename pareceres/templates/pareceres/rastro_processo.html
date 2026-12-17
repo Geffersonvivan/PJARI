@@ -48,7 +48,7 @@
     <details class="rs-sec" open><summary>Resposta <span>· {{ r.resposta|length }} caracteres{% for k, v in r.extras.items %}{% if v %} · {{ k }}: {{ v }}{% endif %}{% endfor %}</span></summary><pre class="rs-pre">{{ r.resposta|default:"(vazia)" }}</pre></details>
   </div>
   {% empty %}
-  <div class="rs-vazio">Nenhuma chamada gravada para este processo. O dono precisa estar com "Rastro da IA" ligado antes de a etapa rodar.</div>
+  <div class="rs-vazio">Nenhuma chamada gravada para este processo. O rastro precisa estar ligado para o dono do processo antes de a etapa rodar.</div>
   {% endfor %}
 </div>
 {% endblock %}

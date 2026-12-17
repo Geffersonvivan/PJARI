@@ -184,3 +184,29 @@ class TelaTest(Base):
         detalhe = c.get(f"/gestao/rastro/{self.processo.id}/")
         for trecho in ("REGRAS-XYZ", "DADOS-XYZ", "SAIDA-XYZ", "PENSEI-XYZ", "Parecer F5"):
             self.assertContains(detalhe, trecho)
+
+
+class ChaveTest(Base):
+    def test_superusuario_liga_pede_raciocinio_e_desliga(self):
+        admin = User.objects.create_superuser("adm", "a@example.com", "x")
+        c = Client()
+        c.force_login(admin)
+        url = f"/gestao/rastro/usuario/{self.user.id}/"
+        self.assertContains(c.get("/gestao/rastro/"), "t@example.com")
+
+        c.post(url, {"rastro": "1"})
+        self.perfil.refresh_from_db()
+        self.assertEqual((self.perfil.rastro_ia, self.perfil.rastro_ia_raciocinio), (True, False))
+        c.post(url, {"rastro": "1", "raciocinio": "1"})
+        self.perfil.refresh_from_db()
+        self.assertEqual((self.perfil.rastro_ia, self.perfil.rastro_ia_raciocinio), (True, True))
+        c.post(url, {})
+        self.perfil.refresh_from_db()
+        self.assertEqual((self.perfil.rastro_ia, self.perfil.rastro_ia_raciocinio), (False, False))
+
+    def test_usuario_comum_nao_liga(self):
+        c = Client()
+        c.force_login(self.user)
+        self.assertEqual(c.post(f"/gestao/rastro/usuario/{self.user.id}/", {"rastro": "1"}).status_code, 403)
+        self.perfil.refresh_from_db()
+        self.assertFalse(self.perfil.rastro_ia)

@@ -12,11 +12,50 @@
   .rs-row:hover { background: var(--surface-2, #f8fafc); }
   .rs-row__main { flex: 1; min-width: 0; }
   .rs-row__meta { color: var(--ink-subtle); font-size: .8rem; }
+  .rs-h2 { font-size: 1rem; color: var(--ink); margin: var(--space-6) 0 var(--space-3); }
+  .rs-user { display: flex; flex-wrap: wrap; gap: 8px var(--space-3); align-items: center; padding: 10px var(--space-4); border-top: 1px solid var(--border); }
+  .rs-user:first-child { border-top: 0; }
+  .rs-user__nome { flex: 1; min-width: 180px; color: var(--ink); font-size: .9rem; }
+  .rs-user__estado { font-size: .8rem; color: var(--ink-subtle); }
+  .rs-user__estado.on { color: #15803d; font-weight: 600; }
+  .rs-user form { display: flex; gap: 6px; margin: 0; }
+  .rs-btn { font-size: .8rem; font-weight: 600; padding: 5px 12px; border-radius: 9999px; border: 1px solid var(--border); background: #fff; color: var(--ink); cursor: pointer; }
+  .rs-btn--on { background: #15803d; border-color: #15803d; color: #fff; }
   .rs-vazio { color: var(--ink-subtle); padding: var(--space-5); border: 1px dashed var(--border); border-radius: var(--radius-lg, 12px); }
 </style>
 <div class="rs-wrap">
   <h1 class="rs-h">Rastro da IA</h1>
-  <p class="rs-sub">Processos com chamadas de IA gravadas. O rastro só é gravado para usuários com "Rastro da IA" ligado no admin, e some depois de 30 dias.</p>
+  <p class="rs-sub">Processos com chamadas de IA gravadas. O que cada IA recebeu e devolveu, por processo. Só grava para quem estiver ligado abaixo, e some depois de 30 dias.</p>
+  <h2 class="rs-h2" style="margin-top:0">Quem está com o rastro ligado</h2>
+  <div class="rs-list">
+    {% for u in usuarios %}
+    <div class="rs-user">
+      <div class="rs-user__nome">{{ u.email|default:u.username }}</div>
+      <div class="rs-user__estado{% if u.profile.rastro_ia %} on{% endif %}">
+        {% if u.profile.rastro_ia and u.profile.rastro_ia_raciocinio %}Ligado, com raciocínio{% elif u.profile.rastro_ia %}Ligado{% else %}Desligado{% endif %}
+      </div>
+      <form method="post" action="{% url 'pareceres:rastro_chave' u.id %}">
+        {% csrf_token %}
+        {% if u.profile.rastro_ia %}
+          {% if u.profile.rastro_ia_raciocinio %}
+          <button class="rs-btn" name="rastro" value="1">Tirar o raciocínio</button>
+          {% else %}
+          <input type="hidden" name="rastro" value="1">
+          <button class="rs-btn" name="raciocinio" value="1">Pedir raciocínio</button>
+          {% endif %}
+        {% else %}
+        <button class="rs-btn rs-btn--on" name="rastro" value="1">Ligar</button>
+        {% endif %}
+      </form>
+      {% if u.profile.rastro_ia %}
+      <form method="post" action="{% url 'pareceres:rastro_chave' u.id %}">{% csrf_token %}<button class="rs-btn">Desligar</button></form>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <p class="rs-sub" style="margin-top:8px">Pedir raciocínio gasta mais tokens e tempo e pode mudar o texto que o modelo gera. Use só em processo de teste.</p>
+
+  <h2 class="rs-h2">Processos com rastro</h2>
   {% if processos %}
   <div class="rs-list">
     {% for p in processos %}
@@ -30,7 +69,7 @@
     {% endfor %}
   </div>
   {% else %}
-  <div class="rs-vazio">Nenhuma chamada gravada. Ligue "Rastro da IA" no perfil do usuário de teste (admin → Perfis de Usuários) e rode um processo com ele.</div>
+  <div class="rs-vazio">Nenhuma chamada gravada ainda. Ligue o rastro para um usuário acima e rode um processo com ele.</div>
   {% endif %}
 </div>
 {% endblock %}
