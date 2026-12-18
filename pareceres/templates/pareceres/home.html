@@ -217,6 +217,8 @@
   </div>
   {% endif %}
 
+  <!-- Dashboard (banner + números): escondido ao enviar o PDF para o usuário focar no processo -->
+  <div id="home-dash">
   <!-- ── GUIA RÁPIDO: aviso (fica até concluir ou ocultar) ── -->
   {% if mostrar_aviso_guia %}
   <div class="pj-guia-aviso">
@@ -262,6 +264,7 @@
   {% if comunidade_fato %}
   <p class="pa-comm">{{ comunidade_fato.antes }}<b>{{ comunidade_fato.destaque }}</b>{{ comunidade_fato.depois }}</p>
   {% endif %}
+  </div><!-- /#home-dash -->
 
   {% if missoes_visivel %}
   <!-- ── MISSÕES: etiqueta fixa na lateral (expande ao clicar) ── -->
@@ -419,6 +422,7 @@ document.getElementById("btn-confirmar-excluir").addEventListener("click", funct
   var zone = document.getElementById("home-dropzone");
   var load = document.getElementById("home-upload-loading");
   var err  = document.getElementById("home-upload-err");
+  var dash = document.getElementById("home-dash");
   if (!zone) return;
 
   function csrf() {
@@ -430,6 +434,7 @@ document.getElementById("btn-confirmar-excluir").addEventListener("click", funct
     err.style.display = "";
     load.style.display = "none";
     zone.style.display = "";
+    if (dash) dash.style.display = "";   // falhou: traz o dashboard de volta
   }
   var MAX_MB = 100;
   // Lê a resposta mesmo quando o servidor/proxy devolve HTML (ex.: 413, 502) em vez de JSON.
@@ -462,6 +467,7 @@ document.getElementById("btn-confirmar-excluir").addEventListener("click", funct
     err.style.display = "none";
     zone.style.display = "none";
     load.style.display = "";
+    if (dash) dash.style.display = "none";  // enviou: esconde o dashboard, foco no processo
 
     // 1) cria o processo e recebe o pk
     fetch("/processo/novo/", { method: "POST", headers: { "X-CSRFToken": csrf() } })

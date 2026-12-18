@@ -399,6 +399,47 @@
   //    O template chama window._wizDoUpload() quando o botão é clicado.
   //    O arquivo selecionado fica em window._wizSelectedFile.
 
+  // Animação da barra de extração: a barra sobe de 5→95% e as mensagens vão
+  // girando, passando a sensação de que a IA está trabalhando no caso. Usada
+  // tanto no upload pelo modal quanto no carregamento vindo da home (onde antes
+  // a barra ficava congelada em 1% até a tela trocar). Retorna { stop }.
+  function startDocProgress() {
+    var pct = 5;
+    var bar   = document.getElementById("doc-progress-bar");
+    var pctEl = document.getElementById("doc-progress-pct");
+    var msgEl = document.getElementById("doc-progress-msg");
+    var messages = [
+      [5,  "LENDO O PDF DO PROCESSO..."],
+      [22, "EXTRAINDO O TEXTO DAS PEÇAS..."],
+      [40, "IDENTIFICANDO O RECORRENTE E O AUTO..."],
+      [58, "RECONHECENDO AS DATAS DO PROCESSO..."],
+      [75, "CALCULANDO OS PRAZOS..."],
+      [90, "ORGANIZANDO OS DADOS DO RECURSO..."],
+    ];
+    var msgIdx = 1;
+    if (bar)   bar.style.width = "5%";
+    if (pctEl) pctEl.textContent = "5%";
+    if (msgEl) msgEl.textContent = messages[0][1];
+
+    var interval = setInterval(function() {
+      if (pct >= 95) return;
+      // Incremento maior no início, desacelera ao final.
+      var step = pct < 30 ? (Math.random() * 5 + 3) :
+                 pct < 70 ? (Math.random() * 3 + 1.5) :
+                            (Math.random() * 1.5 + 0.3);
+      pct += step;
+      if (pct > 95) pct = 95;
+      if (bar)   bar.style.width = Math.floor(pct) + "%";
+      if (pctEl) pctEl.textContent = Math.floor(pct) + "%";
+      if (msgEl && msgIdx < messages.length && pct >= messages[msgIdx][0]) {
+        msgEl.textContent = messages[msgIdx][1];
+        msgIdx++;
+      }
+    }, 600);
+
+    return { stop: function() { clearInterval(interval); } };
+  }
+
   function doUpload() {
     var selectedFile = window._wizSelectedFile;
     console.log("[WIZARD] doUpload chamado, file=", selectedFile);
@@ -422,45 +463,11 @@
               return;
             }
 
-            // Simular progresso enquanto extrai
-            let pct = 5;
-            const progressBar = document.getElementById("doc-progress-bar");
-            const progressPct = document.getElementById("doc-progress-pct");
-            const progressMsg = document.getElementById("doc-progress-msg");
-            const messages = [
-              [5,  "ENVIANDO DOCUMENTO..."],
-              [20, "EXTRAINDO TEXTO DO PDF..."],
-              [40, "IDENTIFICANDO DATAS..."],
-              [60, "VERIFICANDO PRAZOS..."],
-              [78, "ANALISANDO CAMPOS..."],
-              [90, "FINALIZANDO EXTRAÇÃO..."],
-            ];
-            let msgIdx = 0;
-            // Inicializar barra imediatamente
-            progressBar.style.width = "5%";
-            progressPct.textContent = "5%";
-            progressMsg.textContent = messages[0][1];
-            msgIdx = 1;
-
-            const progressInterval = setInterval(() => {
-              if (pct < 95) {
-                // Incremento maior no início, desacelera ao final
-                var step = pct < 30 ? (Math.random() * 5 + 3) :
-                           pct < 70 ? (Math.random() * 3 + 1.5) :
-                                      (Math.random() * 1.5 + 0.3);
-                pct += step;
-                if (pct > 95) pct = 95;
-                progressBar.style.width = Math.floor(pct) + "%";
-                progressPct.textContent = Math.floor(pct) + "%";
-                if (msgIdx < messages.length && pct >= messages[msgIdx][0]) {
-                  progressMsg.textContent = messages[msgIdx][1];
-                  msgIdx++;
-                }
-              }
-            }, 600);
+            // Barra de extração animada (barra sobe + mensagens girando)
+            const prog = startDocProgress();
 
             pollTask(data.task_id, () => {
-              clearInterval(progressInterval);
+              prog.stop();
               transitionReload();
             }, null, true);
           } else {
@@ -1736,7 +1743,10 @@
     var modal = document.getElementById("modal-documentos");
     if (modal) modal.classList.add("hidden");
     showLoading("doc-loading");
-    pollFaseChange(1, function() { transitionReload(); });
+    // Anima a barra também aqui (ex.: ao chegar da home já extraindo), senão
+    // ela ficaria parada no estado inicial até a tela trocar.
+    var prog = startDocProgress();
+    pollFaseChange(1, function() { prog.stop(); transitionReload(); });
   }
   if (currentFase === "parecer_gerando") {
     showStep(5);
