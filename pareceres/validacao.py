@@ -171,7 +171,7 @@ def validar_admissibilidade(processo, body: dict | None = None) -> list[ErroVali
                     "Decadência não pode ser reconhecida para infrações "
                     "anteriores a 12/04/2021 (Parecer CETRAN/SC 381/2022)."
                 ),
-                solucao="Corrija a decisão de Decadência para NÃO.",
+                solucao="No card Decadência, escolha 'Confirmar' (mantém NÃO), não 'Afastar'.",
                 bloqueante=True,
             ))
 
@@ -184,7 +184,7 @@ def validar_admissibilidade(processo, body: dict | None = None) -> list[ErroVali
                     "Decadência não se aplica a penalidades de suspensão/cassação "
                     "no período de 12/04/2021 a 21/10/2021 (Nota CETRAN/SC 02/03/2023)."
                 ),
-                solucao="Corrija a decisão de Decadência para NÃO.",
+                solucao="No card Decadência, escolha 'Confirmar' (mantém NÃO), não 'Afastar'.",
                 bloqueante=True,
             ))
 
