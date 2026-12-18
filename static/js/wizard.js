@@ -146,7 +146,16 @@
     var body  = document.getElementById("modal-validacao-body");
     var btnForcar = document.getElementById("modal-validacao-forcar");
     var btnFechar = document.getElementById("modal-validacao-fechar");
-    if (!modal || !body) return false;
+    // Defensivo: se o modal não estiver no DOM, não deixar o erro silencioso —
+    // mostra as mensagens de validação por toast. (Antes retornava false e o
+    // chamador ignorava, fazendo o 422 "não acontecer nada".)
+    if (!modal || !body) {
+      var _msgs = (data.validation_errors || []).map(function(e) {
+        return "• " + e.mensagem + (e.solucao ? "\n  " + e.solucao : "");
+      }).join("\n");
+      if (_msgs) pjToast(_msgs);
+      return false;
+    }
 
     // Renderizar erros
     var html = '<ul class="space-y-3">';

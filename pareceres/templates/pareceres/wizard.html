@@ -828,6 +828,30 @@
   </div><!-- /.wizard-content-area -->
 
 </div>
+
+<!-- Modal de Validação (reutilizável) — dentro do bloco content p/ renderizar em todos os passos -->
+<div id="modal-validacao" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40">
+  <div class="mx-4 overflow-hidden pj-modal" style="max-width:32rem">
+    <div class="pj-modal__head" style="background:var(--warning-soft)">
+      <h3 class="pj-modal__title" style="font-size:16px">
+        <i class="ph ph-warning" style="color:var(--warning);font-size:24px"></i>
+        Dados incompletos para avancar
+      </h3>
+    </div>
+    <div id="modal-validacao-body" class="px-6 py-4 max-h-80 overflow-y-auto">
+      <!-- Erros são injetados aqui via JS -->
+    </div>
+    <div class="pj-modal__foot" style="background:var(--bg-muted)">
+      <button id="modal-validacao-fechar" class="pj-btn pj-btn--secondary">
+        Corrigir
+      </button>
+      <button id="modal-validacao-forcar"
+        class="hidden pj-btn" style="background:var(--warning);color:#fff">
+        <i class="ph ph-arrow-right mr-1"></i> Forcar Avanco
+      </button>
+    </div>
+  </div>
+</div>
 {% endblock %}
 
 {% block extra_css %}
@@ -953,30 +977,6 @@
   .jari-pulse-red { animation: jari-fadein .5s ease-out, jari-pulse-r 2s ease-in-out 3; }
 </style>
 {% endblock %}
-
-<!-- Modal de Validação (reutilizável) -->
-<div id="modal-validacao" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40">
-  <div class="mx-4 overflow-hidden pj-modal" style="max-width:32rem">
-    <div class="pj-modal__head" style="background:var(--warning-soft)">
-      <h3 class="pj-modal__title" style="font-size:16px">
-        <i class="ph ph-warning" style="color:var(--warning);font-size:24px"></i>
-        Dados incompletos para avancar
-      </h3>
-    </div>
-    <div id="modal-validacao-body" class="px-6 py-4 max-h-80 overflow-y-auto">
-      <!-- Erros são injetados aqui via JS -->
-    </div>
-    <div class="pj-modal__foot" style="background:var(--bg-muted)">
-      <button id="modal-validacao-fechar" class="pj-btn pj-btn--secondary">
-        Corrigir
-      </button>
-      <button id="modal-validacao-forcar"
-        class="hidden pj-btn" style="background:var(--warning);color:#fff">
-        <i class="ph ph-arrow-right mr-1"></i> Forcar Avanco
-      </button>
-    </div>
-  </div>
-</div>
 
 {% block extra_js %}
 <script src="{% static 'js/wizard.js' %}?v=20261217a"></script>
