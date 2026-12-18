@@ -260,7 +260,7 @@
 
           <!-- Body (loading — hidden by default) -->
           <div id="modal-body-loading" style="display:none;" class="px-6 py-12 text-center">
-            <div class="spinner mb-4 mx-auto" style="width:40px;height:40px;border-width:4px"></div>
+            <div class="spinner spinner--lg mb-4 mx-auto"></div>
             <p class="text-gray-700 font-semibold">Enviando documentos...</p>
             <p class="text-gray-400 text-sm mt-1">Não feche esta janela.</p>
           </div>
@@ -513,7 +513,7 @@
           </div>
 
           <!-- Botão confirmar -->
-          <div class="pt-4">
+          <div class="wizard-footer">
             <button type="submit" id="btn-confirmar-dados"
                     class="pj-btn pj-btn--primary pj-btn--lg" style="width:100%">
               <i class="ph ph-check"></i>
@@ -528,7 +528,7 @@
       </div>
 
       <div id="dados-loading" class="hidden absolute inset-0 bg-white/90 flex flex-col items-center justify-center rounded-2xl">
-        <div class="spinner mb-4" style="width:40px;height:40px;border-width:4px"></div>
+        <div class="spinner spinner--lg mb-4"></div>
         <p class="text-gray-600 font-medium">Calculando admissibilidade...</p>
       </div>
     </div>
@@ -593,7 +593,7 @@
         <!-- Aviso: cálculo em andamento -->
         <div id="adm-calculando" class="mb-4">
           <div class="pj-alert pj-alert--warning">
-            <div class="spinner" style="width:20px;height:20px;border-width:3px;border-color:var(--warning) transparent var(--warning) transparent"></div>
+            <div class="spinner spinner--sm spinner--warning"></div>
             <div>
               <span class="pj-alert__title">Calculando admissibilidade...</span>
               Aguarde a conclusão do cálculo antes de confirmar.
@@ -601,14 +601,16 @@
           </div>
         </div>
 
-        <button id="btn-confirmar-adm"
-                class="pj-btn pj-btn--primary pj-btn--lg" style="width:100%"
-                disabled>
-          Confirmar e Avançar
-        </button>
+        <div class="wizard-footer">
+          <button id="btn-confirmar-adm"
+                  class="pj-btn pj-btn--primary pj-btn--lg" style="width:100%"
+                  disabled>
+            Confirmar e Avançar
+          </button>
+        </div>
       </div>
       <div id="adm-loading" class="hidden absolute inset-0 bg-white/90 backdrop-blur-sm flex flex-col items-center justify-center rounded-2xl z-10">
-        <div class="spinner mb-4" style="width:44px;height:44px;border-width:4px"></div>
+        <div class="spinner spinner--lg mb-4"></div>
         <p class="text-gray-600 font-medium text-sm" style="animation: pulse 2s ease-in-out infinite;">Processando decisões do julgador...</p>
         <p class="text-gray-400 text-xs mt-1">Isso pode levar alguns segundos</p>
       </div>
@@ -643,13 +645,15 @@
         <!-- Cards de teses (preenchidos via JS) -->
         <div id="teses-cards" class="space-y-4 mb-6"></div>
 
-        <button id="btn-confirmar-teses"
-                class="pj-btn pj-btn--primary pj-btn--lg" style="width:100%">
-          Confirmar e Gerar Parecer
-        </button>
+        <div class="wizard-footer">
+          <button id="btn-confirmar-teses"
+                  class="pj-btn pj-btn--primary pj-btn--lg" style="width:100%">
+            Confirmar e Gerar Parecer
+          </button>
+        </div>
       </div>
       <div id="tese-loading" class="hidden absolute inset-0 bg-white/90 flex flex-col items-center justify-center rounded-2xl">
-        <div class="spinner mb-4" style="width:40px;height:40px;border-width:4px"></div>
+        <div class="spinner spinner--lg mb-4"></div>
         <p class="text-gray-600 font-medium" id="tese-loading-msg">Analisando teses...</p>
       </div>
     </div>
@@ -694,14 +698,16 @@
           <div id="parecer-dossie" class="mt-3 prose-jari text-sm border border-gray-200 rounded-xl p-4 bg-gray-50"></div>
         </details>
 
-        <button id="btn-finalizar-parecer"
-                class="pj-btn pj-btn--primary pj-btn--lg" style="width:100%">
-          <i class="ph ph-shield-check"></i>
-          Executar Auditoria e Finalizar
-        </button>
+        <div class="wizard-footer">
+          <button id="btn-finalizar-parecer"
+                  class="pj-btn pj-btn--primary pj-btn--lg" style="width:100%">
+            <i class="ph ph-shield-check"></i>
+            Executar Auditoria e Finalizar
+          </button>
+        </div>
       </div>
       <div id="parecer-loading" class="hidden absolute inset-0 bg-white/90 flex flex-col items-center justify-center rounded-2xl">
-        <div class="spinner mb-4" style="width:40px;height:40px;border-width:4px"></div>
+        <div class="spinner spinner--lg mb-4"></div>
         <p class="text-gray-600 font-medium" id="parecer-loading-msg">Gerando parecer...</p>
         <p class="text-gray-400 text-sm mt-1">Isso pode levar alguns minutos.</p>
       </div>
@@ -811,7 +817,7 @@
 
       </div>
       <div id="audit-loading" class="hidden absolute inset-0 bg-white/90 flex flex-col items-center justify-center rounded-2xl">
-        <div class="spinner mb-4" style="width:40px;height:40px;border-width:4px"></div>
+        <div class="spinner spinner--lg mb-4"></div>
         <p class="text-gray-600 font-medium">Auditando parecer...</p>
       </div>
     </div>
@@ -904,6 +910,26 @@
   #wizard-content-area { flex: 1; min-height: 0; display: flex; }
   #wizard-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
   .wizard-step:not(.hidden) { flex: 1; min-height: 0; overflow-y: auto; }
+
+  /* Rodapé do passo: o botão de avançar fica preso no fim do painel enquanto
+     os campos rolam acima, para o scroll interno não esconder o botão. */
+  .wizard-footer {
+    position: sticky;
+    bottom: 0;
+    background: #fff;
+    padding-top: .75rem;
+    /* Sem z-index de propósito: como é sticky (posicionado), já fica acima dos
+       campos que rolam; e os overlays de "carregando" (depois no DOM) continuam
+       cobrindo o botão durante o processamento. */
+  }
+  .wizard-footer::before {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; top: -1.25rem;
+    height: 1.25rem;
+    background: linear-gradient(to top, #fff, rgba(255,255,255,0));
+    pointer-events: none;
+  }
 
   /* JariMatch selo — fade-in + pulse sutil */
   @keyframes jari-fadein {

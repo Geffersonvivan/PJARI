@@ -85,6 +85,13 @@
           return r.text().then(function(body) {
             var msg, parsed = null;
             try { parsed = JSON.parse(body); msg = parsed.error; } catch(e) {}
+            // Respostas de erro estruturadas que o chamador trata no .then:
+            // validacao (HTTP 422) e divergencias (HTTP 409). Sem isto, caiam
+            // no else abaixo e viravam JSON cru no toast — e o modal de
+            // validacao (handleValidationErrors) nunca era aberto.
+            if (parsed && (parsed.validation_errors || parsed.divergencias)) {
+              return parsed;
+            }
             if (!msg) {
               if (r.status === 403) msg = "Sessão expirada. Recarregue a página e tente novamente.";
               else if (r.status === 413) msg = "O arquivo é grande demais para ser enviado. Envie um PDF de até 100 MB.";

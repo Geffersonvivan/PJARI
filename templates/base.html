@@ -36,8 +36,16 @@
     .progress-label.active { color: #2563eb; font-weight: 700; }
     .progress-label.done   { color: #6b7280; }
 
-    /* Loading spinner */
+    /* Loading spinner
+       Padrão único: a base é o spinner inline (24px). Use os modificadores em
+       vez de style inline:
+         .spinner--lg   → overlays de tela cheia (40px)
+         .spinner--sm   → inline dentro de texto/alerta (20px)
+         .spinner--warning → cor âmbar (dentro de alerta de aviso) */
     .spinner { border: 3px solid var(--border-strong); border-top-color: var(--pj-primary); border-radius: 50%; width: 24px; height: 24px; animation: spin 0.8s linear infinite; display: inline-block; }
+    .spinner--lg { width: 40px; height: 40px; border-width: 4px; }
+    .spinner--sm { width: 20px; height: 20px; border-width: 3px; }
+    .spinner--warning { border-color: var(--warning) transparent var(--warning) transparent; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
     /* Prose Markdown */
