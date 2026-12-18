@@ -420,3 +420,6 @@ body{padding-bottom:calc(5.5rem + env(safe-area-inset-bottom,0px))}
 .pj-empty__t{font:600 16px/22px var(--font-sans);color:var(--ink)}
 .pj-empty__s{font:400 14px/20px var(--font-sans);color:var(--ink-muted);max-width:360px}
 .pj-empty .pj-btn{margin-top:var(--space-2)}
+
+/* Barra de pastas mensais — usada na home e no fecho do wizard (passo 6). */
+.home-folders-bar { background: var(--bg-muted); border-bottom: 1px solid var(--border); position: sticky; top: 60px; z-index: 40; }

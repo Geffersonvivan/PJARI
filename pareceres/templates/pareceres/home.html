@@ -3,111 +3,11 @@
 {% block title %}P-JARI — Assessor JARI{% endblock %}
 
 {% block sub_nav %}
-<div id="folders-bar" class="home-folders-bar" style="overflow:visible;">
-  <div class="pj-mfe-bar pj-gutter" style="padding:8px 50px;overflow:visible;">
-    {% for pasta in pastas %}
-      {% if pasta.total_processos == 0 %}
-      <span class="pj-mfe-ghost" title="Sem processos em {{ pasta.nome|nome_mes }}" aria-label="{{ pasta.nome|nome_mes }}: sem processos">{{ pasta.nome|nome_mes_abrev|lower }}</span>
-      {% else %}
-      <div class="pj-mf-chipwrap">
-        <button type="button" class="pj-mfe-ac{% if pasta.is_current %} current{% endif %}">
-          <svg class="pj-icon pj-icon--amber" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M3 7a2 2 0 0 1 2-2h4.5l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path class="d" d="M3 10h18"/></svg>
-          {{ pasta.nome|nome_mes_abrev }}<span class="num">{{ pasta.total_processos }}</span>
-        </button>
-        <div class="pj-mf-drop" style="width:min(542px,90vw)">
-          <div class="pj-mf-drop__head col">
-            <h3 class="pj-mf-drop__t lg">{{ pasta.nome|nome_mes }}</h3>
-            <span class="pj-mf-drop__s">{{ pasta.total_processos }} processo{{ pasta.total_processos|pluralize }} em {{ pasta.grupos_sessao|length }} sess{{ pasta.grupos_sessao|length|pluralize:"ão,ões" }}</span>
-            {% if pasta.n_deferidos or pasta.n_indeferidos %}
-            <div class="pj-mf-prop"><i class="g" style="flex:{{ pasta.n_deferidos }}"></i><i class="r" style="flex:{{ pasta.n_indeferidos }}"></i></div>
-            <div class="pj-mf-leg">
-              <span><span class="d" style="background:var(--success)"></span><b>{{ pasta.n_deferidos }}</b> deferidos</span>
-              <span><span class="d" style="background:var(--danger)"></span><b>{{ pasta.n_indeferidos }}</b> indeferidos</span>
-            </div>
-            {% endif %}
-          </div>
-          <div class="pj-mf-cols">
-            {% for grupo in pasta.grupos_sessao %}
-            <div class="pj-mf-col">
-              <div class="pj-mf-col__h">
-                <div>
-                  <span class="pj-mf-col__d">{% if grupo.data %}{{ grupo.data|date:"d/m" }}{% else %}Sem data{% endif %}</span>
-                  <span class="pj-mf-col__wd">{% if grupo.data %}{{ grupo.data|date:"l" }} · {% endif %}{{ grupo.processos|length }}</span>
-                </div>
-                {% if grupo.tem_finalizado %}
-                <a class="pj-mf-col__rep" href="{% url 'pareceres:relatorio_mensal' pasta_id=pasta.id %}?sessao={{ grupo.valor }}">Relatório</a>
-                {% endif %}
-              </div>
-              {% for proc in grupo.processos %}
-              <div style="position:relative" id="proc-row-{{ proc.pk }}">
-                <a class="pj-mf-pi" href="{% url 'pareceres:processo_wizard' pk=proc.pk %}" style="padding-right:30px">
-                  <div class="pj-mf-pn" title="{{ proc.recorrente|default:'Sem nome' }}">{{ proc.recorrente|default:"Sem nome" }}</div>
-                  <div class="pj-mf-pm">
-                    {% if proc.resultado_final == "DEFERIDO" %}
-                    <span class="pj-mf-res suc" title="Deferido" aria-label="Deferido"><svg class="pj-icon pj-icon--green" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path class="d" d="M8 12.5l3 3 5-6.5"/></svg></span>
-                    {% elif proc.resultado_final == "INDEFERIDO" %}
-                    <span class="pj-mf-res dan" title="Indeferido" aria-label="Indeferido"><svg class="pj-icon pj-icon--red" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path class="d" d="M9 9l6 6M15 9l-6 6"/></svg></span>
-                    {% endif %}
-                    <span class="pj-mf-pa">{% if proc.pa %}PA {{ proc.pa }}{% else %}{{ proc.created_at|date:"Y" }}{% endif %}</span>
-                  </div>
-                </a>
-                <button type="button" onclick="excluirProcesso({{ proc.pk }}, this)" title="Excluir processo"
-                        style="position:absolute;top:8px;right:8px;background:none;border:0;cursor:pointer;padding:2px;line-height:1;color:var(--ink-subtle)">
-                  <i class="ph ph-trash" style="font-size:14px"></i>
-                </button>
-              </div>
-              {% endfor %}
-            </div>
-            {% endfor %}
-          </div>
-          <div class="pj-mf-drop__foot"><a class="pj-link" href="{% url 'pareceres:relatorio_mensal' pasta_id=pasta.id %}">Relatório do mês inteiro</a></div>
-        </div>
-      </div>
-      {% endif %}
-    {% endfor %}
-  </div>
-</div>
-<script>
-/* Mantém o painel do mês dentro da tela: posiciona o .pj-mf-drop com
-   limite no viewport (senão, num chip da esquerda, os ~542px saem pela borda). */
-(function () {
-  var bar = document.getElementById('folders-bar');
-  if (!bar) return;
-  var MARGIN = 8;
-  var wraps = [].slice.call(bar.querySelectorAll('.pj-mf-chipwrap'));
-  function place(wrap) {
-    var drop = wrap.querySelector('.pj-mf-drop');
-    if (!drop) return;
-    var cr = wrap.getBoundingClientRect();
-    var dw = drop.offsetWidth;
-    var vw = document.documentElement.clientWidth;
-    var left = Math.max(MARGIN, Math.min(cr.left, vw - dw - MARGIN));
-    drop.style.left = (left - cr.left) + 'px';
-    drop.style.right = 'auto';
-  }
-  function placeAll() { wraps.forEach(place); }
-  wraps.forEach(function (wrap) {
-    wrap.addEventListener('mouseenter', function () { place(wrap); });
-    wrap.addEventListener('focusin', function () { place(wrap); });
-  });
-  // Clampa já na carga (o dropdown fica posicionado mesmo escondido, sem sobrar na tela)
-  placeAll();
-  window.addEventListener('load', placeAll);
-  window.addEventListener('resize', placeAll);
-  var row = bar.querySelector('.pj-mfe-bar');
-  if (row) row.addEventListener('scroll', placeAll);
-  // No celular a barra rola: leva o mês atual para a vista.
-  var atual = bar.querySelector('.pj-mfe-ac.current');
-  if (row && atual && row.scrollWidth > row.clientWidth) {
-    row.scrollLeft = Math.max(0, atual.parentElement.offsetLeft - 16);
-  }
-})();
-</script>
+{% include "pareceres/partials/folders_bar.html" %}
 {% endblock %}
 
 {% block content %}
 <style>
-  .home-folders-bar { background: var(--bg-muted); border-bottom: 1px solid var(--border); position: sticky; top: 60px; z-index: 40; }
   .home-wrap { width: 100%; padding: var(--space-5) 50px; flex: 1; display: flex; flex-direction: column; }
   @media (max-width: 640px) { .home-wrap { padding-left: 16px; padding-right: 16px; } }
   .pj-welcome-indic{display:flex;align-items:center;gap:var(--space-3);background:#f0fdf4;border:1px solid #bbf7d0;border-left:4px solid var(--success,#15803d);border-radius:var(--radius-md,12px);padding:var(--space-4);margin-bottom:var(--space-5)}

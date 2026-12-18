@@ -205,6 +205,8 @@
     });
     currentPasso = n;
     updateStepper(n);
+    // Passo 6 (finalizar): parecer longo rola com a página, não por dentro.
+    document.documentElement.classList.toggle("wz-scroll", n === 6);
   }
 
   function updateStepper(n) {
@@ -1733,6 +1735,7 @@
   if (currentPasso === 4) loadTeses();
   if (currentPasso === 5 && currentFase !== "parecer_gerando") loadParecer();
   if (currentPasso === 6) loadFinalizado();
+  document.documentElement.classList.toggle("wz-scroll", currentPasso === 6);
 
   // ── Salvar em Pasta (passo 6) ────────────────────────────────────────────
   var btnSalvarPasta = document.getElementById("btn-salvar-pasta");
@@ -1770,24 +1773,25 @@
           })
           .then(function(data) {
             if (data && data.ok) {
-              // Estado de conclusão: "salvo em [mês]" + próximos caminhos
-              // (Novo processo / Baixar PDF / Voltar aos processos), para o
-              // usuário não ficar sem próximo passo depois de salvar.
               var mes = pastaNome.split(" - ")[1] || pastaNome;
-              var mesEl = document.getElementById("pos-salvar-mes");
-              var acoesEl = document.getElementById("acoes-padrao");
-              var posEl = document.getElementById("pos-salvar");
-              if (mesEl) mesEl.textContent = mes;
-              if (acoesEl && posEl) {
-                acoesEl.classList.add("hidden");
-                posEl.classList.remove("hidden");
-              } else {
-                btnSalvarPasta.innerHTML = '<i class="ph ph-check text-lg"></i> Salvo em ' + mes;
-              }
+              // Recarrega o passo 6 com a barra de pastas no topo (já com o
+              // processo no lugar) e o estado de conclusão "salvo em [mês]".
+              window.location.href = location.pathname + "?salvo=" + encodeURIComponent(mes);
             }
           });
       });
     });
+  }
+
+  // Recarregou após salvar (?salvo=mês): mostra o estado de conclusão no rodapé
+  // (a barra de pastas no topo já vem renderizada pelo servidor).
+  if (root.dataset.salvoMes) {
+    var _mesSalvo = root.dataset.salvoMes;
+    var _mesEl = document.getElementById("pos-salvar-mes");
+    var _acoesEl = document.getElementById("acoes-padrao");
+    var _posEl = document.getElementById("pos-salvar");
+    if (_mesEl) _mesEl.textContent = _mesSalvo;
+    if (_acoesEl && _posEl) { _acoesEl.classList.add("hidden"); _posEl.classList.remove("hidden"); }
   }
 
   // Se está em estado de "extraindo" ou "gerando", fazer polling

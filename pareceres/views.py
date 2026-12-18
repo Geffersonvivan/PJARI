@@ -50,6 +50,21 @@ def _garantir_pastas_mensais(user):
             Pasta.objects.create(user=user, nome=label, posicao=pos)
 
 
+def _pastas_para_barra(user):
+    """Pastas mensais com processos agrupados por sessão — barra de pastas (home
+    e, ao salvar, no topo do passo 6 do wizard)."""
+    pastas = list(user.pastas.prefetch_related("processos").order_by("posicao"))
+    mes_atual = timezone.localdate().month
+    for pasta in pastas:
+        procs = list(pasta.processos.all())
+        pasta.grupos_sessao = _agrupar_por_sessao(procs)
+        pasta.total_processos = len(procs)
+        pasta.n_deferidos = sum(1 for p in procs if p.resultado_final == "DEFERIDO")
+        pasta.n_indeferidos = sum(1 for p in procs if p.resultado_final == "INDEFERIDO")
+        pasta.is_current = pasta.posicao == mes_atual - 1
+    return pastas
+
+
 @login_required
 def home(request):
     """Página inicial — 12 pastas mensais com processos finalizados."""
@@ -65,21 +80,7 @@ def home(request):
         perfil.guia_visto = True
         perfil.save(update_fields=["guia_visto"])
         return redirect("pareceres:simulacao")
-    pastas = (
-        request.user.pastas
-        .prefetch_related("processos")
-        .order_by("posicao")
-    )
-    pastas = list(pastas)
-    mes_atual = timezone.localdate().month
-    for pasta in pastas:
-        procs = list(pasta.processos.all())
-        pasta.grupos_sessao = _agrupar_por_sessao(procs)
-        pasta.total_processos = len(procs)
-        pasta.n_deferidos = sum(1 for p in procs if p.resultado_final == "DEFERIDO")
-        pasta.n_indeferidos = sum(1 for p in procs if p.resultado_final == "INDEFERIDO")
-        pasta.is_current = pasta.posicao == mes_atual - 1
-    ctx = {"pastas": pastas}
+    ctx = {"pastas": _pastas_para_barra(request.user)}
     ctx.update(_painel_advogado(request.user))
     ctx.update(_onboarding(request))
     # Banner de boas-vindas do convidado recém-indicado (mostrado uma vez).
@@ -399,6 +400,10 @@ def processo_wizard(request, pk):
         for d in processo.documentos.only("tipo").all()
     }
 
+    # Ao salvar o parecer numa pasta, o wizard recarrega com ?salvo=<mês>: mostramos
+    # a barra de pastas no topo (já com o processo no lugar) e o estado de conclusão.
+    salvo_mes = request.GET.get("salvo") or ""
+
     return render(
         request,
         "pareceres/wizard.html",
@@ -411,6 +416,8 @@ def processo_wizard(request, pk):
             "has_autuacao": docs.get("autuacao", False),
             "has_ata": docs.get("ata", False),
             "meses": MESES,
+            "salvo_mes": salvo_mes,
+            "pastas": _pastas_para_barra(request.user) if salvo_mes else None,
         },
     )
 

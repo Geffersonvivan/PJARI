@@ -45,7 +45,7 @@
   </div>
 </nav>
 {% endblock %}
-{% block sub_nav %}{% endblock %}
+{% block sub_nav %}{% if salvo_mes %}{% include "pareceres/partials/folders_bar.html" %}{% endif %}{% endblock %}
 {% block footer %}{% endblock %}
 
 {% block content %}
@@ -73,7 +73,8 @@
      data-url-parecer-editar="{% url 'pareceres:api_parecer_editar' pk=processo.pk %}"
      data-url-auditoria-finalizar="{% url 'pareceres:api_auditoria_finalizar' pk=processo.pk %}"
      data-url-pastas-listar="{% url 'pareceres:api_pastas_listar' %}"
-     data-url-processo-mover="{% url 'pareceres:api_processo_mover' pk=processo.pk %}">
+     data-url-processo-mover="{% url 'pareceres:api_processo_mover' pk=processo.pk %}"
+     data-salvo-mes="{{ salvo_mes|default:'' }}">
 
   <!-- ── PROGRESS CARD (Stepper pj-*) ──────────────────────── -->
   <div class="pj-card" style="padding:var(--space-5);margin-bottom:var(--space-6)">
@@ -764,7 +765,7 @@
             </button>
           </div>
           <div id="parecer-final-view">
-            <div id="parecer-final" class="prose-jari text-sm bg-gray-50 border border-gray-200 rounded-xl p-6" style="max-height:60vh;overflow-y:auto;"></div>
+            <div id="parecer-final" class="prose-jari text-sm bg-gray-50 border border-gray-200 rounded-xl p-6"></div>
           </div>
           <div id="parecer-editor-final-wrap" class="hidden">
             <textarea id="parecer-editor-final" class="pj-input" style="min-height:300px;resize:vertical" placeholder="Edite o parecer aqui..."></textarea>
@@ -780,7 +781,7 @@
         </div>
 
         <!-- Actions -->
-        <div class="wizard-footer">
+        <div class="wizard-footer wizard-footer--flow">
         <div id="acoes-padrao" class="flex items-center justify-center gap-3">
           <a href="{% url 'pareceres:exportar_parecer_pdf' pk=processo.pk %}"
              class="pj-btn pj-btn--secondary"
@@ -956,6 +957,13 @@
   #wizard-content-area { flex: 1; min-height: 0; display: flex; }
   #wizard-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
   .wizard-step:not(.hidden) { flex: 1; min-height: 0; overflow-y: auto; }
+  /* Passo 6 (finalizar): o parecer é longo. Soltamos a casca de altura fixa só
+     aqui (classe wz-scroll no <html>, ligada pelo JS) — a página rola normal,
+     sem scroll interno no .wizard-step. */
+  html.wz-scroll, html.wz-scroll body { height: auto; overflow: visible; }
+  html.wz-scroll #wizard-root { height: auto; min-height: 100vh; overflow: visible; }
+  html.wz-scroll #wizard-panel { overflow: visible; }
+  html.wz-scroll .wizard-step:not(.hidden) { overflow-y: visible; }
 
   /* Rodapé do passo: o botão de avançar fica preso no fim do painel enquanto
      os campos rolam acima, para o scroll interno não esconder o botão. */
@@ -976,6 +984,10 @@
     background: linear-gradient(to top, #fff, rgba(255,255,255,0));
     pointer-events: none;
   }
+  /* Passo 6 (parecer): o box cresce com o conteúdo, então o rodapé NÃO é fixo —
+     a página rola normal e o rodapé não sobrepõe o parecer. */
+  .wizard-footer--flow { position: static; padding-top: 1.5rem; }
+  .wizard-footer--flow::before { content: none; }
 
   /* JariMatch selo — fade-in + pulse sutil */
   @keyframes jari-fadein {
@@ -1001,7 +1013,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/wizard.js' %}?v=20261217a"></script>
+<script src="{% static 'js/wizard.js' %}?v=20261218a"></script>
 <script>
 (function(){
   var _pdfCollapsed = false;
