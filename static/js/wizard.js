@@ -248,7 +248,10 @@
 
   function hideLoading(id) {
     const el = document.getElementById(id);
-    if (el) el.classList.add("hidden");
+    if (el) {
+      el.classList.add("hidden");
+      if (el._phaseProg) { el._phaseProg.stop(); el._phaseProg = null; }
+    }
   }
 
   function pollTask(taskId, onDone, loadingId, faseFallback) {
@@ -447,6 +450,29 @@
     }, 600);
 
     return { stop: function() { clearInterval(interval); } };
+  }
+
+  // Frases rotativas para telas de espera longas (admissibilidade, parecer):
+  // mostram que a IA esta trabalhando em vez de um texto parado. Avanca pelas
+  // mensagens e segura na ultima; a de indice 0 deve ser o texto que ja aparece.
+  function startPhaseMessages(el, messages, intervalMs) {
+    if (!el || !messages || !messages.length) return { stop: function() {} };
+    el.textContent = messages[0];
+    var idx = 0;
+    var interval = setInterval(function() {
+      if (idx >= messages.length - 1) return;
+      idx++;
+      el.textContent = messages[idx];
+    }, intervalMs || 2500);
+    return { stop: function() { clearInterval(interval); } };
+  }
+
+  // Liga as frases a um overlay de loading pelo id; hideLoading(id) para sozinho.
+  function startLoadingMessages(id, msgSelector, messages, intervalMs) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    if (el._phaseProg) el._phaseProg.stop();
+    el._phaseProg = startPhaseMessages(el.querySelector(msgSelector), messages, intervalMs);
   }
 
   function doUpload() {
@@ -691,6 +717,13 @@
         if (forceFlag) payload.force = true;
         showLoading("dados-loading");
         if (typeof hidePdfSidebar === "function") hidePdfSidebar();
+        startLoadingMessages("dados-loading", ".text-gray-600", [
+          "Calculando admissibilidade...",
+          "Conferindo as datas do processo...",
+          "Verificando a tempestividade do recurso...",
+          "Checando prescrição e decadência...",
+          "Montando os requisitos de admissão...",
+        ], 2200);
 
         api(urls.confirmarDados, { method: "POST", body: JSON.stringify(payload) })
           .then(function(data) {
@@ -1733,14 +1766,20 @@
           })
           .then(function(data) {
             if (data && data.ok) {
-              btnSalvarPasta.innerHTML = '<i class="ph ph-check text-lg"></i> Salvo em ' + pastaNome.split(" - ")[1];
-              btnSalvarPasta.classList.remove("bg-amber-600", "hover:bg-amber-700");
-              btnSalvarPasta.classList.add("bg-green-600", "hover:bg-green-700");
-              setTimeout(function() {
-                btnSalvarPasta.innerHTML = '<i class="ph ph-folder-plus text-lg"></i> Salvar';
-                btnSalvarPasta.classList.remove("bg-green-600", "hover:bg-green-700");
-                btnSalvarPasta.classList.add("bg-amber-600", "hover:bg-amber-700");
-              }, 3000);
+              // Estado de conclusão: "salvo em [mês]" + próximos caminhos
+              // (Novo processo / Baixar PDF / Voltar aos processos), para o
+              // usuário não ficar sem próximo passo depois de salvar.
+              var mes = pastaNome.split(" - ")[1] || pastaNome;
+              var mesEl = document.getElementById("pos-salvar-mes");
+              var acoesEl = document.getElementById("acoes-padrao");
+              var posEl = document.getElementById("pos-salvar");
+              if (mesEl) mesEl.textContent = mes;
+              if (acoesEl && posEl) {
+                acoesEl.classList.add("hidden");
+                posEl.classList.remove("hidden");
+              } else {
+                btnSalvarPasta.innerHTML = '<i class="ph ph-check text-lg"></i> Salvo em ' + mes;
+              }
             }
           });
       });
@@ -1760,6 +1799,13 @@
   if (currentFase === "parecer_gerando") {
     showStep(5);
     showLoading("parecer-loading");
+    startLoadingMessages("parecer-loading", "#parecer-loading-msg", [
+      "Gerando parecer...",
+      "Lendo o recurso e as teses acolhidas...",
+      "Pesquisando a fundamentação aplicável...",
+      "Estruturando o relatório do caso...",
+      "Redigindo a fundamentação e o voto...",
+    ], 4000);
     pollFaseChange(5, function() { transitionReload(); });
   }
 

@@ -780,7 +780,8 @@
         </div>
 
         <!-- Actions -->
-        <div class="flex items-center justify-center gap-3">
+        <div class="wizard-footer">
+        <div id="acoes-padrao" class="flex items-center justify-center gap-3">
           <a href="{% url 'pareceres:exportar_parecer_pdf' pk=processo.pk %}"
              class="pj-btn pj-btn--secondary"
              style="text-decoration:none;">
@@ -814,6 +815,27 @@
             Voltar aos Processos
           </a>
         </div>
+
+        <!-- Estado de conclusão: aparece ao salvar o parecer num mês -->
+        <div id="pos-salvar" class="hidden text-center">
+          <p class="text-sm font-medium text-green-700 mb-3 flex items-center justify-center gap-1">
+            <i class="ph ph-check-circle" style="font-size:18px"></i>
+            Parecer salvo em <span id="pos-salvar-mes" class="font-semibold"></span>
+          </p>
+          <div class="flex items-center justify-center gap-3">
+            <a href="{% url 'pareceres:processo_novo' %}" class="pj-btn pj-btn--primary" style="text-decoration:none;">
+              <i class="ph ph-plus text-lg"></i> Novo processo
+            </a>
+            <a href="{% url 'pareceres:exportar_parecer_pdf' pk=processo.pk %}" class="pj-btn pj-btn--secondary" style="text-decoration:none;">
+              <i class="ph ph-file-pdf text-lg"></i> Baixar PDF
+            </a>
+            <a href="{% url 'pareceres:home' %}" class="pj-btn pj-btn--secondary" style="text-decoration:none;">
+              Voltar aos processos
+            </a>
+          </div>
+        </div>
+        </div><!-- /.wizard-footer -->
+
 
       </div>
       <div id="audit-loading" class="hidden absolute inset-0 bg-white/90 flex flex-col items-center justify-center rounded-2xl">
