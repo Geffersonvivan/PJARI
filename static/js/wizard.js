@@ -242,6 +242,10 @@
   function showLoading(id) {
     const el = document.getElementById(id);
     if (el) el.classList.remove("hidden");
+    // Nova tentativa em andamento: remove um aviso de falha anterior para não
+    // deixar o erro preso na tela depois que a etapa reprocessa e avança.
+    var falha = document.getElementById("wizard-falha");
+    if (falha) falha.remove();
     if (typeof hidePdfSidebar === "function") hidePdfSidebar();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }

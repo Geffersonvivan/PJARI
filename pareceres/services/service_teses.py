@@ -492,7 +492,11 @@ def execute_analise(processo) -> ServiceResult:
         "Analise cada tese conforme as regras do SYSTEM."
     )
 
-    try:
+    # Gemini (primário) → Anthropic (fallback), espelhando a extração: se o Gemini
+    # cair (ex.: 402 sem crédito), a análise segue pelo Anthropic em vez de travar.
+    from pareceres.services.llm import chamar_com_fallback
+
+    def _gemini():
         import time as _time
         t0 = _time.time()
         response, model_used = gemini.generate(
@@ -507,10 +511,22 @@ def execute_analise(processo) -> ServiceResult:
             processo=processo, etapa="Análise Tese F4",
         )
         gemini.log_usage(processo, response, "Análise Tese F4", model_used, t0)
-        analise_texto = (response.text or "").strip()
-    except Exception as e:
-        _log.error("[TESES-ANALISE] Erro Gemini: %s — processo=%s", e, processo.id)
-        return ServiceResult.falha(f"Erro ao analisar teses: {e}")
+        return (response.text or "").strip()
+
+    def _anthropic():
+        from pareceres.integrations.anthropic import AnthropicClient
+        texto = AnthropicClient().generate_text(
+            processo, prompt_user, system_prompt=SYSTEM_INSTRUCTION_ANALYZE,
+            max_tokens=6144, temperature=0.2, fase_label="Análise Tese F4 (fallback)",
+        )
+        return texto.strip() if texto is not None else None
+
+    analise_texto = chamar_com_fallback(_gemini, _anthropic, label=f"analise teses processo={processo.id}")
+    if analise_texto is None:
+        _log.error("[TESES-ANALISE] Ambos provedores falharam — processo=%s", processo.id)
+        return ServiceResult.falha(
+            "Erro ao analisar teses: provedores de IA indisponíveis no momento. Tente novamente."
+        )
 
     # Parsear análise por tese e distribuir fundamentação individualmente
     # O Gemini gera blocos "**Tese X – Síntese..." para cada tese
