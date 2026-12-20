@@ -1,5 +1,6 @@
 """Dashboard de gestão de negócio/usuários — só superusuário ou can_view_global_stats."""
 
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponseForbidden
 from django.shortcuts import render
@@ -45,4 +46,7 @@ def gestao_usuario_detalhe_view(request, user_id):
     detalhe = g.detalhe_usuario(user_id)
     if not detalhe:
         raise Http404("Usuário não encontrado.")
-    return render(request, "core/gestao_usuario_detalhe.html", {"d": detalhe})
+    return render(request, "core/gestao_usuario_detalhe.html", {
+        "d": detalhe,
+        "pode_entrar_como": settings.DEBUG and request.user.is_superuser,
+    })

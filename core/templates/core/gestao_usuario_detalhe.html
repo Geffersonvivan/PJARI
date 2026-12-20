@@ -28,6 +28,12 @@
   <div class="gu-head">
     <span class="gu-title">{{ d.user.nome }}</span>
     {% if d.user.situacao == "Admin" %}<span class="pj-badge pj-badge--warning">Admin</span>{% elif d.user.situacao == "Assinante" %}<span class="pj-badge pj-badge--success">Assinante</span>{% else %}<span class="pj-badge pj-badge--info">Testador</span>{% endif %}
+    {% if pode_entrar_como and d.user.id != user.id %}
+    <form method="post" action="{% url 'core:dev_entrar_como' d.user.id %}" style="margin-left:auto">
+      {% csrf_token %}
+      <button type="submit" class="pj-btn pj-btn--primary pj-btn--sm" title="Só na máquina local (DEBUG)">Entrar como {{ d.user.nome }}</button>
+    </form>
+    {% endif %}
   </div>
   <p class="gu-sub">
     {{ d.user.email|default:"sem e-mail" }}

@@ -140,6 +140,12 @@
 </head>
 <body class="bg-slate-100 min-h-screen flex flex-col">
 {% csrf_token %}
+{% if request.session.dev_entrar_como_origem %}
+<div style="background:#b45309;color:#fff;font-size:13px;padding:6px 16px;display:flex;align-items:center;justify-content:center;gap:12px;">
+  <span>Navegando como <strong>{{ user.get_full_name|default:user.username }}</strong> (cópia local do banco)</span>
+  <form method="post" action="{% url 'core:dev_voltar' %}" style="margin:0">{% csrf_token %}<button type="submit" style="background:#fff;color:#b45309;border:0;border-radius:6px;padding:2px 10px;font-weight:600;cursor:pointer;">Voltar ao admin</button></form>
+</div>
+{% endif %}
 
 <!-- ══ NAVBAR ════════════════════════════════════ -->
 {% block navbar %}
