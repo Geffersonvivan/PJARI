@@ -243,6 +243,54 @@ class BoasVindasBannerTest(TestCase):
         self.assertNotContains(resp, "boas-vindas pela indicação")
 
 
+class AvisoIndicadorTest(TestCase):
+    """O indicador é avisado na home quando ganha créditos por novos cadastros."""
+
+    def setUp(self):
+        self.indicador = _usuario("ind", resolvidos=2)
+        self.convite = obter_convite(self.indicador)
+
+    def test_banner_aparece_uma_vez_apos_conversao(self):
+        ana = _usuario("ana"); ana.first_name = "Ana"; ana.save()
+        converter_indicacao(self.convite, ana)
+        self.client.force_login(self.indicador)
+        resp = self.client.get(reverse("pareceres:home"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "se cadastrou pelo seu link")
+        self.assertContains(resp, "Ana")
+        self.assertContains(resp, "+5 créditos")
+        # segunda visita: já avisado -> sem banner
+        resp2 = self.client.get(reverse("pareceres:home"))
+        self.assertNotContains(resp2, "se cadastrou pelo seu link")
+
+    def test_multiplas_conversoes_acumulam_no_banner(self):
+        converter_indicacao(self.convite, _usuario("a"))
+        converter_indicacao(self.convite, _usuario("b"))
+        self.client.force_login(self.indicador)
+        resp = self.client.get(reverse("pareceres:home"))
+        self.assertContains(resp, "2 pessoas")
+        self.assertContains(resp, "+10 créditos")
+        self.assertNotContains(self.client.get(reverse("pareceres:home")), "se cadastrou pelo seu link")
+
+    def test_sem_conversao_nova_sem_banner(self):
+        self.client.force_login(self.indicador)
+        self.assertNotContains(self.client.get(reverse("pareceres:home")), "se cadastrou pelo seu link")
+
+    def test_servico_marca_como_avisado_e_nao_repete(self):
+        from core.services.indicacao import avisos_indicador_pendentes
+        converter_indicacao(self.convite, _usuario("a"))
+        aviso = avisos_indicador_pendentes(self.indicador)
+        self.assertEqual(aviso["quantidade"], 1)
+        self.assertEqual(aviso["creditos"], 5)
+        self.assertIsNone(avisos_indicador_pendentes(self.indicador))
+
+    def test_conversao_antiga_ja_avisada_nao_reaparece(self):
+        from core.services.indicacao import avisos_indicador_pendentes
+        conv = converter_indicacao(self.convite, _usuario("a"))
+        Indicacao.objects.filter(pk=conv.pk).update(indicador_avisado=True)
+        self.assertIsNone(avisos_indicador_pendentes(self.indicador))
+
+
 class ExtratoIndicacaoTest(TestCase):
     def test_lista_quem_se_cadastrou_e_total_de_creditos(self):
         from core.services.indicacao import (

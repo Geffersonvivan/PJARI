@@ -117,6 +117,21 @@
   </div>
   {% endif %}
 
+  {% if aviso_indicador %}
+  <div class="pj-welcome-indic" role="status" data-testid="aviso-indicador">
+    <svg class="pj-icon pj-icon--green" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><path class="d" d="M8 12.5l3 3 5-6.5"/></svg>
+    <div class="pj-welcome-indic__tx">
+      <b>Boa notícia!</b>
+      {% if aviso_indicador.quantidade == 1 %}
+      <span><b>{{ aviso_indicador.primeiro_nome }}</b> se cadastrou pelo seu link — você ganhou <b>+{{ aviso_indicador.creditos }} créditos</b>. Continue indicando!</span>
+      {% else %}
+      <span><b>{{ aviso_indicador.quantidade }} pessoas</b> se cadastraram pelo seu link — você ganhou <b>+{{ aviso_indicador.creditos }} créditos</b>. Continue indicando!</span>
+      {% endif %}
+    </div>
+    <button type="button" class="pj-welcome-indic__x" aria-label="Dispensar" onclick="this.closest('.pj-welcome-indic').remove()">✕</button>
+  </div>
+  {% endif %}
+
   <!-- Dashboard (banner + números): escondido ao enviar o PDF para o usuário focar no processo -->
   <div id="home-dash">
   <!-- ── GUIA RÁPIDO: aviso (fica até concluir ou ocultar) ── -->

@@ -85,6 +85,9 @@ def home(request):
     ctx.update(_onboarding(request))
     # Banner de boas-vindas do convidado recém-indicado (mostrado uma vez).
     ctx["boas_vindas_indicacao"] = request.session.pop("indicacao_boas_vindas", False)
+    # Aviso ao indicador de que ganhou créditos por novos cadastros (uma vez por conversão).
+    from core.services.indicacao import avisos_indicador_pendentes
+    ctx["aviso_indicador"] = avisos_indicador_pendentes(request.user)
     # Aviso do guia rápido: fica até o usuário concluir o guia ou marcar "ocultar aviso".
     ctx["tem_processo"] = tem_processo
     ctx["guia_visto"] = bool(perfil and perfil.guia_visto)

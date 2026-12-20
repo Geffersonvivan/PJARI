@@ -59,6 +59,36 @@ def extrato_indicacoes(user):
     return {"itens": itens, "total_creditos": total}
 
 
+def avisos_indicador_pendentes(user):
+    """Conversões cujo crédito o indicador ganhou mas ainda não foi avisado.
+
+    Marca as linhas como avisadas e devolve o resumo para o banner (mostrado uma
+    única vez por conversão). Retorna None quando não há nada novo a avisar.
+    """
+    pendentes = list(
+        Indicacao.objects.filter(
+            indicador=user,
+            status=Indicacao.STATUS_CONVERTIDO,
+            creditos_indicador_concedidos=True,
+            indicador_avisado=False,
+        )
+        .select_related("indicado")
+        .order_by("converted_at", "created_at")
+    )
+    if not pendentes:
+        return None
+    Indicacao.objects.filter(pk__in=[i.pk for i in pendentes]).update(indicador_avisado=True)
+    nomes = [
+        (ind.indicado.get_full_name().strip() if ind.indicado_id else "") or "Um colega"
+        for ind in pendentes
+    ]
+    return {
+        "quantidade": len(pendentes),
+        "creditos": len(pendentes) * CREDITOS_INDICADOR,
+        "primeiro_nome": nomes[0],
+    }
+
+
 def _gerar_codigo():
     for _ in range(10):
         codigo = secrets.token_urlsafe(6).replace("_", "x").replace("-", "y").lower()

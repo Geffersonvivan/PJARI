@@ -184,6 +184,8 @@ class Indicacao(models.Model):
     status = models.CharField(max_length=12, choices=STATUS_CHOICES, default=STATUS_PENDENTE)
     creditos_indicador_concedidos = models.BooleanField(default=False)
     creditos_indicado_concedidos = models.BooleanField(default=False)
+    # True depois que o indicador já viu o aviso "você ganhou créditos" desta conversão.
+    indicador_avisado = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     converted_at = models.DateTimeField(null=True, blank=True)
 
