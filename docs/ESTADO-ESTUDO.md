@@ -8,7 +8,9 @@
 
 ## 1. Ambiente local (como rodar)
 
-- **Banco em uso (desde 03/12/2026): cópia de produção.** Postgres 18 + pgvector em Docker — container `pjari-pg18`, acessível só em `127.0.0.1` na porta **5435**, banco `pjari_prod`, user `pjari` / senha `pjari`.
+- **Banco em uso (desde 17/12/2026): cópia de produção de 17/12**, banco `pjari_20261217` no mesmo contêiner `pjari-pg18` (porta 5435). Carregada com `importar_banco` a partir de `pjari-banco-20261217-1424.zip` (4 usuários, 230 processos). O `admin` local foi recriado nela (id 6). A cópia de 03/12 (`pjari_prod`) continua lá; a linha dela ficou comentada no `.env`.
+  - **Navegar como um usuário (só com DEBUG=True):** em `/gestao/usuarios/<id>/`, botão "Entrar como". Uma faixa laranja no topo mostra quem você está vendo e tem "Voltar ao admin". Não altera o `last_login` do usuário, mas o que você fizer na conta dele (fechar tour, mexer em processo) fica gravado na cópia local. Código: `core/views_dev.py`.
+- **Cópia de 03/12/2026 (anterior):** Postgres 18 + pgvector em Docker — container `pjari-pg18`, acessível só em `127.0.0.1` na porta **5435**, banco `pjari_prod`, user `pjari` / senha `pjari`.
   - Subir/parar: `docker start pjari-pg18` / `docker stop pjari-pg18`
   - Contém dados pessoais de recorrentes (212 processos de testers). Não copiar para fora da máquina.
   - Origem: `pjari.dump` na raiz do projeto (9,1 MB, fora do git via `.git/info/exclude`). Como foi gerado e como refazer: §2f.
