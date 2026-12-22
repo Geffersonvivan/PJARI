@@ -33,6 +33,12 @@
   .pa-card__n--txt { font-size: 1.125rem; }
   .pa-card__l { font-size: .8125rem; color: var(--ink-subtle); margin-top: 2px; }
   .pa-welcome { background: var(--pj-primary-soft); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); font-size: .9375rem; color: var(--ink); }
+  .hu-welcome { width: 100%; max-width: 640px; text-align: center; animation: hu-welcome-pulse 2.4s ease-in-out infinite; }
+  @keyframes hu-welcome-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(22,163,74,0); }
+    50%      { box-shadow: 0 0 0 6px rgba(22,163,74,.10); }
+  }
+  @media (prefers-reduced-motion: reduce) { .hu-welcome { animation: none; } }
   .pj-guia-aviso { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; background: var(--pj-primary-soft); border: 1px solid #bbf7d0; border-radius: var(--radius-xl); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); }
   .pj-guia-aviso__tx { display: flex; flex-direction: column; gap: 2px; }
   .pj-guia-aviso__tx b { color: #15803d; font-size: .95rem; }
@@ -173,8 +179,6 @@
     </div>
     {% endif %}
   </div>
-  {% else %}
-  <div class="pa-welcome">Bem-vindo ao P-JARI. Suba o PDF do seu primeiro processo abaixo para começar.</div>
   {% endif %}
   {% if comunidade_fato %}
   <p class="pa-comm">{{ comunidade_fato.antes }}<b>{{ comunidade_fato.destaque }}</b>{{ comunidade_fato.depois }}</p>
@@ -248,6 +252,9 @@
   <div class="pj-card home-content" style="padding:var(--space-8)">
     <div class="home-upload">
       <input id="home-file-input" type="file" accept=".pdf" style="display:none">
+      {% if not painel_resolvidos %}
+      <div class="pa-welcome hu-welcome">Bem-vindo ao P-JARI. Suba o PDF do seu primeiro processo abaixo para começar.</div>
+      {% endif %}
       <div id="home-dropzone" class="hu-zone" role="button" tabindex="0" aria-label="Enviar PDF do processo">
         <i class="ph ph-upload-simple hu-zone__ic"></i>
         <p class="hu-zone__t">Arraste o PDF do processo aqui ou clique para selecionar</p>

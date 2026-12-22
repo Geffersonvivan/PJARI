@@ -17,21 +17,6 @@
     </div>
     <div class="flex items-center gap-2 text-sm">
       {% if user.is_authenticated %}
-      {# Fórum: sempre acessível (reportar erros durante julgamento) #}
-      <button onclick="abrirModalForum()" title="Fórum dos Julgadores" id="btn-forum-navbar" class="pj-nav__icon">
-        <i class="ph ph-chats-circle text-xl"></i>
-        <span id="forum-badge" class="hidden pj-nav__badge forum-badge-bounce">0</span>
-      </button>
-      {# Banco de Teses: só após finalizar #}
-      {% if processo.fase == 'finalizado' %}
-      <button onclick="abrirModalTeses()" title="Banco de Teses" class="pj-nav__icon">
-        <i class="ph ph-books text-xl"></i>
-      </button>
-      {% else %}
-      <span class="flex items-center justify-center w-9 h-9 rounded-xl text-gray-300 cursor-default" title="Disponível após finalizar">
-        <i class="ph ph-books text-xl"></i>
-      </span>
-      {% endif %}
       <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl">
         <div class="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-bold" style="background:var(--pj-primary)">
           {{ user.get_full_name|default:user.username|first|upper }}
@@ -543,15 +528,6 @@
           <h2 class="text-xl font-bold text-gray-900 mb-2">Admissibilidade</h2>
           <p class="text-gray-500 text-sm">Revise os resultados e confirme ou altere as decisões do julgador.</p>
         </div>
-
-        <!-- Tabela de datas (expandível) -->
-        <details class="mb-6">
-          <summary class="flex items-center gap-2 text-sm text-green-700 cursor-pointer font-medium">
-            <i class="ph ph-table text-base"></i>
-            Tabela de datas sensíveis
-          </summary>
-          <div id="adm-tabela" class="mt-3 prose-jari text-sm border border-gray-200 rounded-xl p-4 bg-gray-50 overflow-x-auto"></div>
-        </details>
 
         <!-- Texto da admissibilidade (expandível) -->
         <details class="mb-6">
