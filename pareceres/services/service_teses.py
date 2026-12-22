@@ -282,7 +282,11 @@ def _extrair_teses_llm(processo, doc, paginas, texto_md, prompt_texto, system_in
         )
         return texto.strip() if texto is not None else None
 
-    return chamar_com_fallback(_gemini, _anthropic, label=f"teses processo={processo.id}")
+    return chamar_com_fallback(
+        _gemini, _anthropic, label=f"teses processo={processo.id}",
+        etapa="Extração Tese F4", provedor_primario="Gemini",
+        provedor_secundario="Anthropic", processo=processo,
+    )
 
 
 def execute_extracao(processo) -> ServiceResult:
@@ -521,7 +525,11 @@ def execute_analise(processo) -> ServiceResult:
         )
         return texto.strip() if texto is not None else None
 
-    analise_texto = chamar_com_fallback(_gemini, _anthropic, label=f"analise teses processo={processo.id}")
+    analise_texto = chamar_com_fallback(
+        _gemini, _anthropic, label=f"analise teses processo={processo.id}",
+        etapa="Análise Tese F4", provedor_primario="Gemini",
+        provedor_secundario="Anthropic", processo=processo,
+    )
     if analise_texto is None:
         _log.error("[TESES-ANALISE] Ambos provedores falharam — processo=%s", processo.id)
         return ServiceResult.falha(

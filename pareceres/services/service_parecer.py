@@ -276,7 +276,9 @@ def execute(processo) -> ServiceResult:
         return (resp.text or "").strip() or None
 
     parecer_text = chamar_com_fallback(
-        _anthropic_parecer, _gemini_parecer, label=f"parecer processo={processo.id}"
+        _anthropic_parecer, _gemini_parecer, label=f"parecer processo={processo.id}",
+        etapa="Parecer F5", provedor_primario="Anthropic",
+        provedor_secundario="Gemini", processo=processo,
     )
 
     if not parecer_text:
