@@ -531,6 +531,21 @@ def execute(processo) -> ServiceResult:
     resultado_gemini = _parse_resposta_llm(texto_gemini) if texto_gemini else None
     resultado_claude = _parse_resposta_llm(texto_claude) if texto_claude else None
 
+    # Avisa (sem travar) quando um provedor cai: a extração segue pelo outro, mas
+    # degradada (sem o consenso). Se os dois caírem, alerta crítico.
+    if resultado_gemini is None or resultado_claude is None:
+        try:
+            from core.alerts import alert_provedor_caiu
+            if resultado_gemini is None and resultado_claude is None:
+                alert_provedor_caiu("Gemini + Anthropic", etapa="Extração F2",
+                                    processo=processo, critico=True)
+            elif resultado_gemini is None:
+                alert_provedor_caiu("Gemini", etapa="Extração F2", processo=processo)
+            else:
+                alert_provedor_caiu("Anthropic", etapa="Extração F2", processo=processo)
+        except Exception as e:  # pragma: no cover
+            _log.warning("[DOCUMENTOS] falha ao alertar provedor caído: %s", e)
+
     # ── Camada 3: Consenso ou fallback ──────────────────────────────────
     if resultado_gemini and resultado_claude:
         _log.info("[DOCUMENTOS] Consenso multi-modelo processo=%s", processo.id)

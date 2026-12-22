@@ -821,7 +821,10 @@
         if (avisoCalc) avisoCalc.classList.add("hidden");
         if (btnConfirmar) { btnConfirmar.disabled = false; btnConfirmar.classList.remove("hidden"); }
 
-        if (data.tabela) renderMarkdown(document.getElementById("adm-tabela"), data.tabela);
+        // Tabela de datas sensíveis: oculta do front (backend/prompt mantidos).
+        // Guarda de null caso o #adm-tabela não exista no template.
+        var elTabela = document.getElementById("adm-tabela");
+        if (elTabela && data.tabela) renderMarkdown(elTabela, data.tabela);
         if (data.texto) renderMarkdown(document.getElementById("adm-resultado"), data.texto);
         admFundamentacoes = data.fundamentacoes || {};
         renderAdmCards(data.flags || {}, data.julgador || {});
