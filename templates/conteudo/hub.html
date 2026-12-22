@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% comment %}Hub (índice A-Z) de um eixo de conteúdo. Design pj-* / tokens.{% endcomment %}
+
+{% block title %}{{ eixo_meta.titulo_hub }} — P-JARI{% endblock %}
+
+{% block head_extra %}
+  <meta name="description" content="{{ eixo_meta.descricao_hub }}">
+  <link rel="canonical" href="{{ canonical }}">
+  {% if total == 0 %}<meta name="robots" content="noindex, follow">{% endif %}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="P-JARI">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:url" content="{{ canonical }}">
+  <meta property="og:title" content="{{ eixo_meta.titulo_hub }} — P-JARI">
+  <meta property="og:description" content="{{ eixo_meta.descricao_hub }}">
+  <meta name="twitter:card" content="summary">
+  <script type="application/ld+json">{{ jsonld|safe }}</script>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .h-wrap{max-width:860px;margin:0 auto;padding:var(--space-8) var(--space-4)}
+  .h-bc{display:flex;gap:6px;align-items:center;margin-bottom:var(--space-5);font:500 13px/1.4 var(--font-sans);color:var(--ink-muted)}
+  .h-bc a{color:var(--ink-muted);text-decoration:none}
+  .h-bc a:hover{color:var(--pj-primary);text-decoration:underline}
+  .h-bc__cur{color:var(--ink)}
+  .h-h1{margin:0 0 var(--space-3);font:700 clamp(30px,4.4vw,44px)/1.1 var(--font-display);letter-spacing:-.02em;color:var(--ink)}
+  .h-lead{margin:0 0 var(--space-8);max-width:60ch;font:400 17px/1.6 var(--font-sans);color:var(--ink-muted)}
+  .h-letra{margin:var(--space-6) 0 var(--space-3);font:700 14px/1 var(--font-sans);color:var(--pj-primary);border-bottom:2px solid var(--pj-primary-soft);padding-bottom:6px}
+  .h-list{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-2)}
+  .h-item{display:block;padding:14px 16px;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--bg-card);text-decoration:none;color:var(--ink)}
+  .h-item:hover{border-color:var(--pj-primary);background:var(--pj-primary-soft)}
+  .h-item__t{font:600 16px/1.35 var(--font-sans)}
+  .h-item__d{margin-top:3px;font:400 14px/1.5 var(--font-sans);color:var(--ink-muted)}
+  .h-vazio{padding:var(--space-8);text-align:center;border:1px dashed var(--border-strong);border-radius:var(--radius-xl);color:var(--ink-muted);background:var(--bg-muted)}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="h-wrap">
+  <nav class="h-bc" aria-label="Trilha">
+    {% for nome, url in breadcrumb %}
+      {% if not forloop.last %}<a href="{{ url }}">{{ nome }}</a><span aria-hidden="true">/</span>
+      {% else %}<span class="h-bc__cur" aria-current="page">{{ nome }}</span>{% endif %}
+    {% endfor %}
+  </nav>
+
+  <h1 class="h-h1">{{ eixo_meta.titulo_hub }}</h1>
+  <p class="h-lead">{{ eixo_meta.descricao_hub }}</p>
+
+  {% if total == 0 %}
+    <div class="h-vazio">Nenhum conteúdo publicado neste eixo ainda.</div>
+  {% else %}
+    {% for letra, paginas in grupos %}
+    <h2 class="h-letra">{{ letra }}</h2>
+    <ul class="h-list">
+      {% for p in paginas %}
+      <li>
+        <a class="h-item" href="{{ p.path }}">
+          <span class="h-item__t">{{ p.h1 }}</span>
+          <span class="h-item__d">{{ p.description }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endfor %}
+  {% endif %}
+</div>
+{% endblock %}

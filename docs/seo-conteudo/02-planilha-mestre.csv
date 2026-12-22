@@ -1,0 +1,27 @@
+id,eixo,slug,url,query_alvo,gancho_unico,fontes,classe,sprint,status
+P1-001,prazos,prescricao-punitiva-transito,/prazos/prescricao-punitiva-transito/,prescrição punitiva recurso de trânsito,"Os 5 anos da Lei 9.873/99, do fato ao julgamento","Lei 9.873/1999",2,1,backlog
+P1-002,prazos,prescricao-intercorrente-trienal,/prazos/prescricao-intercorrente-trienal/,prescrição intercorrente 3 anos trânsito,"3 anos sem decisão, contados do protocolo do recurso","Lei 9.873/1999 art. 1º §1º",2,1,backlog
+P1-003,prazos,prescricao-intercorrente-bienal,/prazos/prescricao-intercorrente-bienal/,prescrição bienal recurso de multa,"2 anos; só para recursos protocolados a partir de 01/01/2024","art. 285 §6º c/c 289-A CTB; Lei 14.599/2023 [CONFERIR com Peterson: 14.599 x 14.229]",2,1,backlog
+P1-004,prazos,decadencia-180-360-dias,/prazos/decadencia-180-360-dias/,decadência 180 360 dias multa,"180 dias (flagrante) ou 360; só para infrações após 12/04/2021","art. 282 §6º-A CTB; Lei 14.071/2020; Parecer CETRAN/SC 381/2022",2,1,backlog
+P1-005,prazos,tempestividade-recurso-jari,/prazos/tempestividade-recurso-jari/,prazo recurso JARI 30 dias,"30 dias contados da notificação da penalidade","art. 285 CTB",2,1,backlog
+P1-006,prazos,suspensao-covid-prazos-transito,/prazos/suspensao-covid-prazos-transito/,suspensão prazos covid trânsito 256 dias,"20/03 a 30/11/2020 = 256 dias; incide na decadência, não na intercorrente","Res. CONTRAN 782/2020; LC 152/2021",2,2,backlog
+P2-001,modelos,parecer-jari-deferido,/modelos/parecer-jari-deferido/,modelo parecer JARI deferido,"Estrutura ementa-relatório-fundamentação-voto, deferido com cancelamento","modelo P-JARI",2,1,backlog
+P2-002,modelos,parecer-jari-indeferido,/modelos/parecer-jari-indeferido/,modelo parecer JARI indeferido,"Indeferido mantendo a penalidade, com teses resumidas","modelo P-JARI",2,2,backlog
+P2-003,modelos,leitura-de-voto-jari,/modelos/leitura-de-voto-jari/,modelo leitura de voto JARI em sessão,"Texto formal da leitura: nº, recurso, prescrição+artigo, 3 anos, cancelamento, mérito prejudicado","votos-modelo do Peterson (pendente)",3,1,backlog
+P2-004,modelos,relatorio-de-sessao-jari,/modelos/relatorio-de-sessao-jari/,modelo relatório de sessão JARI,"Consolidação dos votos da sessão por semana","votos-modelo do Peterson (pendente)",3,2,backlog
+P3-001,como,julgar-recurso-de-multa-na-jari,/como/julgar-recurso-de-multa-na-jari/,como julgar recurso de multa na JARI,"Passo a passo: da admissibilidade ao voto","CTB; Res. CONTRAN",2,2,backlog
+P3-002,como,calcular-prescricao-de-multa,/como/calcular-prescricao-de-multa/,como calcular prescrição de multa de trânsito,"Marcos interruptivos e cálculo determinístico, sem IA","Lei 9.873/1999",2,1,backlog
+P3-003,como,fazer-a-leitura-do-voto,/como/fazer-a-leitura-do-voto/,como fazer a leitura do voto na JARI,"O que o texto formal de leitura precisa trazer","votos-modelo do Peterson (pendente)",3,2,backlog
+P3-004,como,analisar-admissibilidade-de-recurso,/como/analisar-admissibilidade-de-recurso/,como analisar admissibilidade de recurso de trânsito,"Tempestividade, prescrição e decadência em sequência","CTB",2,2,backlog
+P4-001,infracoes,suspensao-direito-de-dirigir,/infracoes/suspensao-direito-de-dirigir/,recurso suspensão do direito de dirigir,"Acúmulo de pontos e processo de suspensão","art. 261 CTB; Res. CONTRAN 723/2018",2,2,backlog
+P4-002,infracoes,excesso-de-velocidade,/infracoes/excesso-de-velocidade/,recurso multa excesso de velocidade,"Medidor, aferição e laudo do INMETRO","Res. CONTRAN 798/2020",2,2,backlog
+P4-003,infracoes,alcoolemia-recusa-bafometro,/infracoes/alcoolemia-recusa-bafometro/,recurso recusa de bafômetro alcoolemia,"Fé pública e ônus da prova","art. 165 e 165-A CTB; Res. CONTRAN 432/2013 [CONFERIR]",2,3,backlog
+P4-004,infracoes,acumulo-de-pontos,/infracoes/acumulo-de-pontos/,recurso suspensão por acúmulo de pontos,"Limites de 20/30/40 pontos conforme infrações","art. 261 CTB; Lei 14.071/2020",2,2,backlog
+P5-001,glossario,jari,/glossario/jari/,o que é JARI,"Junta Administrativa de Recursos de Infrações, 1ª instância","art. 16 e 17 CTB",2,1,backlog
+P5-002,glossario,cetran,/glossario/cetran/,o que é CETRAN,"Conselho Estadual de Trânsito, 2ª instância","CTB",2,2,backlog
+P5-003,glossario,admissibilidade,/glossario/admissibilidade/,o que é admissibilidade de recurso de trânsito,"O exame de pressupostos antes do mérito","CTB",2,2,backlog
+P5-004,glossario,jeton,/glossario/jeton/,o que é jeton de membro de JARI,"Remuneração por sessão do membro julgador","Lei estadual SC 18.876/2024 [CONFERIR valor/vigência]",2,2,backlog
+P5-005,glossario,parecer-jari,/glossario/parecer-jari/,o que é parecer da JARI,"O documento com ementa, relatório, fundamentação e voto","",1,2,backlog
+P5-006,glossario,tempestividade,/glossario/tempestividade/,o que é tempestividade de recurso,"Recurso dentro do prazo legal","art. 285 CTB",2,2,backlog
+P6-001,alternativas,chatgpt-para-julgar-recurso,/alternativa/chatgpt-para-julgar-recurso/,chatgpt para julgar recurso de trânsito,"Por que a IA genérica erra prazo; jari_math é determinístico","diagnóstico estratégico P-JARI",2,1,backlog
+P6-002,alternativas,planilha-word-na-mao,/alternativa/planilha-word-na-mao/,fazer parecer de JARI no Word na mão,"40 min a 1h por processo contra poucos minutos","",1,2,backlog

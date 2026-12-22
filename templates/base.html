@@ -128,6 +128,8 @@
     .jari-pulse-yellow { animation: jari-pulse-yellow 2s infinite; }
     .jari-pulse-red { animation: jari-pulse-red 2s infinite; }
   </style>
+  {# SEO/AEO/GEO: meta description, canonical, Open Graph, Twitter e JSON-LD por página #}
+  {% block head_extra %}{% endblock %}
   {% block extra_css %}{% endblock %}
 </head>
 <body class="bg-slate-100 min-h-screen flex flex-col">
