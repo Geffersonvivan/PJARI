@@ -58,6 +58,69 @@ def _inject_deterministic_prescricao(parecer_text: str, texto_deterministico: st
     return result
 
 
+# O cabeçalho do parecer vai do início até a primeira destas linhas.
+_RE_FIM_CABECALHO = re.compile(
+    r'^[\s*#_>-]*(?:RESULTADO|EMENTA|RELAT[ÓO]RIO|FUNDAMENTA[ÇC][ÃA]O)\b', re.IGNORECASE)
+_RE_LINHA_TITULO = re.compile(r'^[\s*#_>-]*PARECER JARI\b', re.IGNORECASE)
+_RE_LINHA_RECORRENTE = re.compile(r'^[\s*#_>-]*RECORRENTE[\s*_]*:', re.IGNORECASE)
+
+# Número do processo escrito pela IA: rótulo e valor. O valor para no próximo campo,
+# para não levar junto o que estiver na mesma linha.
+_RE_NUMERO_DA_IA = re.compile(
+    r'^[\s*#_>-]*'
+    r'(?:PROCESSO(?:\s+ADMINISTRATIVO)?|N[ÚU]MERO\s+DO\s+PROCESSO|PA)(?:\s*\(PA\))?'
+    r'(?:(?:\s*N[º°o.]+)?[\s*_]*:|\s*N[º°])[\s*_]*'
+    r'[^|\n]*?[\s*_]*'
+    r'(?=$|\||\**\s*(?:SGPE|RECORRENTE|RELATOR|DATA DA SESS[ÃA]O|AUTO[^:|]*)[\s*_]*:)',
+    re.IGNORECASE,
+)
+
+
+def _inserir_numero_processo(texto: str, numero: str) -> str:
+    """Põe a linha PROCESSO no cabeçalho do parecer, antes de RECORRENTE.
+
+    O número vem sempre do banco: o que a IA tiver escrito nessa linha é descartado, e
+    sem número no banco não fica linha nenhuma. O corpo do parecer nunca é alterado.
+    Sem cabeçalho reconhecível, o texto volta como veio e a auditoria acusa a falta.
+    """
+    linhas = texto.split("\n")
+    fim = next((i for i, linha in enumerate(linhas) if _RE_FIM_CABECALHO.match(linha)), None)
+    cabecalho = linhas[:fim] if fim is not None else []
+    if not any(_RE_LINHA_TITULO.match(li) or _RE_LINHA_RECORRENTE.match(li) for li in cabecalho):
+        if numero:
+            _log.warning("[PARECER] Cabeçalho não reconhecido — número do processo não inserido")
+        return texto
+
+    limpo = []
+    for linha in cabecalho:
+        achado = _RE_NUMERO_DA_IA.match(linha)
+        if not achado:
+            limpo.append(linha)
+            continue
+        resto = linha[achado.end():].lstrip(" |")
+        if resto:
+            limpo.append(resto)
+        elif limpo and not limpo[-1].strip():
+            limpo.pop()  # a linha removida não deixa parágrafo vazio em dobro
+
+    if numero:
+        pos = next((i for i, li in enumerate(limpo) if _RE_LINHA_RECORRENTE.match(li)), None)
+        if pos is None:
+            pos = next(i for i, li in enumerate(limpo) if _RE_LINHA_TITULO.match(li)) + 1
+            limpo[pos:pos] = [f"**PROCESSO:** {numero}"]
+        else:
+            # Mesmo estilo da linha RECORRENTE: negrito, quebra no fim e linha em branco.
+            modelo = limpo[pos]
+            rotulo = "**PROCESSO:**" if "**" in modelo else "PROCESSO:"
+            quebra = modelo[len(modelo.rstrip()):]
+            nova = [f"{rotulo} {numero}{quebra}"]
+            if any(li.strip() for li in limpo[pos + 1:]) and not limpo[pos + 1].strip():
+                nova.append("")
+            limpo[pos:pos] = nova
+
+    return "\n".join(limpo + linhas[fim:])
+
+
 def _trunc(texto: str, max_chars: int) -> str:
     if not texto or len(texto) <= max_chars:
         return texto or ""
@@ -305,6 +368,8 @@ def execute(processo) -> ServiceResult:
     if match_start and match_end:
         dossie = parecer_text[match_start.end():match_end.start()].strip()
         parecer_text = parecer_text[:match_start.start()].rstrip().rstrip("-").rstrip()
+
+    parecer_text = _inserir_numero_processo(parecer_text, processo.pa.strip())
 
     processo.resultado_final = resultado_final
 
