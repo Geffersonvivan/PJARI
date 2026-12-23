@@ -34,6 +34,13 @@
   .rm-edit .sintese-input:focus { outline: none; border-color: var(--pj-primary); box-shadow: 0 0 0 2px var(--pj-primary-soft); }
   .rm-edit-foot { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
   .rm-votos { font-size: 12px; color: var(--ink); line-height: 1.6; margin-top: var(--space-2); }
+  .rm-campos { margin: var(--space-3) 0 0; padding-top: var(--space-3); border-top: 1px solid var(--border); font-size: 12px; line-height: 1.6; }
+  .rm-campos__linha { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 0 var(--space-4); padding: 2px 0; }
+  .rm-campos dt { color: var(--ink-subtle); }
+  .rm-campos dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+  .rm-campos dd p { margin: 0; }
+  .rm-campos__tese + .rm-campos__tese { margin-top: var(--space-2); }
+  @media (max-width: 640px) { .rm-campos__linha { grid-template-columns: minmax(0, 1fr); padding: 4px 0; } }
   @media print {
     nav, #folders-bar, #nav-sessoes, button, a[href*="home"], .btn-editar,
     .sintese-edit, .marker-editado { display: none !important; }
@@ -147,6 +154,28 @@
         <p style="font-weight:600">{{ item.voto_principal }}</p>
         <p>{{ item.voto_subsidiario }}</p>
       </div>
+      <!-- Campos estruturados do parecer -->
+      <dl class="rm-campos">
+        {% for linha in item.linhas_campos %}
+        <div class="rm-campos__linha">
+          <dt>{{ linha.rotulo }}</dt>
+          <dd>{% for valor in linha.valores %}<p>{{ valor }}</p>{% endfor %}</dd>
+        </div>
+        {% endfor %}
+        {% if item.resultado == "INDEFERIDO" %}
+        <div class="rm-campos__linha">
+          <dt>Teses e rebatimento</dt>
+          <dd>
+            {% for t in item.campos.teses %}
+            <div class="rm-campos__tese">
+              <p><strong>Tese:</strong> {{ t.tese|default:"não consta" }}</p>
+              <p><strong>Rebatimento:</strong> {{ t.rebatimento|default:"não consta" }}</p>
+            </div>
+            {% empty %}<p>Não consta</p>{% endfor %}
+          </dd>
+        </div>
+        {% endif %}
+      </dl>
     </div>
     {% endfor %}
   </div>

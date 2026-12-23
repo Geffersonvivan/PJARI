@@ -16,6 +16,11 @@
   .linha2 { font-size: 10px; color: #555; margin: 0 0 4px 0; }
   .linha3 { font-size: 10px; color: #333; margin: 0; }
   .linha3 .principal { font-weight: bold; }
+  .campos { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 9.5px; }
+  .campos td { padding: 1px 0; vertical-align: top; }
+  .campos .rotulo { width: 110px; padding-right: 10px; color: #666; }
+  .campos p { margin: 0; }
+  .campos .tese + .tese { margin-top: 4px; }
   .badge { font-size: 9px; font-weight: bold; padding: 1px 6px; border-radius: 8px; float: right; }
   .badge-def { background: #dcfce7; color: #15803d; }
   .badge-ind { background: #fee2e2; color: #b91c1c; }
@@ -54,6 +59,27 @@
   </p>
   <p class="linha2">{{ item.sintese }}</p>
   <p class="linha3"><span class="principal">{{ item.voto_principal }}</span><br>{{ item.voto_subsidiario }}</p>
+  <table class="campos">
+    {% for linha in item.linhas_campos %}
+    <tr>
+      <td class="rotulo">{{ linha.rotulo }}</td>
+      <td>{% for valor in linha.valores %}<p>{{ valor }}</p>{% endfor %}</td>
+    </tr>
+    {% endfor %}
+    {% if item.resultado == "INDEFERIDO" %}
+    <tr>
+      <td class="rotulo">Teses e rebatimento</td>
+      <td>
+        {% for t in item.campos.teses %}
+        <div class="tese">
+          <p><strong>Tese:</strong> {{ t.tese|default:"não consta" }}</p>
+          <p><strong>Rebatimento:</strong> {{ t.rebatimento|default:"não consta" }}</p>
+        </div>
+        {% empty %}<p>Não consta</p>{% endfor %}
+      </td>
+    </tr>
+    {% endif %}
+  </table>
 </div>
 {% empty %}
 <p style="color:#999;text-align:center;padding:40px 0;">Nenhum processo finalizado neste mês.</p>
