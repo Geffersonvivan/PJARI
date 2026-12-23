@@ -95,6 +95,7 @@ class TempestividadeNarrativaTest(SimpleTestCase):
         "A intempestividade nao restou configurada.",
         "A intempestividade não se encontra, portanto, configurada.",
         "Não há intempestividade configurada.",
+        "A intempestividade **não** está configurada.",
         "INTEMPESTIVIDADE DO RECURSO: [NÃO CONFIGURADA]",
     ]
     AFIRMAM = [
@@ -141,6 +142,7 @@ class PrescricaoPunitivaTest(SimpleTestCase):
         "Não há prescrição punitiva configurada.",
         "Afastada a prescrição punitiva.",
         "A prescrição punitiva não ocorreu.",
+        "A prescrição punitiva **não** se configurou.",
         "Prescrição punitiva: NÃO",
         "Prescricao punitiva: NAO",
     ]
