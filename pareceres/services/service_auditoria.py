@@ -10,8 +10,10 @@ Responsabilidades:
 3. Avançar para FINALIZADO
 """
 
+import datetime
 import logging
 import re
+import unicodedata
 
 from django.utils import timezone
 
@@ -105,6 +107,13 @@ def _check_item_2_resultado(processo, adm, parecer_texto, texto_upper):
     return True, f"O resultado {resultado} e coerente com as flags de admissibilidade e analise de teses"
 
 
+def _frases(texto_upper):
+    """Frases sem acento, sem cortar em "9.873/99" nem em "art. 285"."""
+    decomposto = unicodedata.normalize("NFD", texto_upper)
+    texto = "".join(c for c in decomposto if not unicodedata.combining(c))
+    return re.split(r'(?<!\bART)(?<!\bARTS)\.(?!\d)|;|\n\s*\n', texto)
+
+
 def _conclusoes_intempestividade(texto_upper):
     """
     O que o parecer conclui sobre a intempestividade, frase a frase.
@@ -113,12 +122,11 @@ def _conclusoes_intempestividade(texto_upper):
     configurada", "não restou configurada") ou antes ("não há intempestividade
     configurada"). Se outra matéria aparece no meio, "configurada" é dela.
     """
-    texto = texto_upper.replace("NÃO", "NAO").replace("HÁ", "HA")
     afirma = nega = False
-    for frase in re.split(r'[.;]|\n\s*\n', texto):
+    for frase in _frases(texto_upper):
         for m in re.finditer(r'INTEMPESTIVIDADE(.*?)\bCONFIGURADA\b', frase, re.DOTALL):
             meio = m.group(1)
-            if re.search(r'PRESCRI|DECAD[EÊ]NCIA', meio):
+            if re.search(r'PRESCRI|DECADENCIA', meio):
                 continue
             negada_antes = re.search(
                 r'\b(NAO\s+(HA|HOUVE|EXISTE|SE\s+VERIFICA)|SEM|INEXISTE)\s+(A\s+|QUALQUER\s+)?$',
@@ -149,6 +157,62 @@ def _check_item_3_admissibilidade(adm, texto_upper):
     return True, f"O parecer declara corretamente o recurso como {status}, alinhado com a decisao do julgador"
 
 
+# As funções abaixo leem frases já sem acento (ver _frases).
+#
+# Verbos que concluem pelo instituto. "Ocorreu" só vale colado ao sujeito ou à
+# negação, porque o texto também diz que a infração "ocorreu em" certa data.
+_RE_CONCLUI = re.compile(
+    r'\b(?:CONFIGUR(?:A|OU|ADA)|CONSUM(?:OU|ADA)|OPEROU)\b'
+    r'|(?:(?<=PUNITIVA )|(?<=TRIENAL )|(?<=BIENAL )|(?<=DECADENCIA )|(?<=NAO ))OCORREU\b'
+)
+# "não" ligado ao verbo: "não se configurou", "não restou, portanto, configurada".
+_RE_NEGACAO_DO_VERBO = re.compile(
+    r'\bNAO(?:,?\s+(?:SE|ESTA|RESTA|RESTOU|FICOU|FOI|ENCONTRA|MOSTRA'
+    r'|PORTANTO|ASSIM|POIS))*,?\s+$'
+)
+_RE_AFASTADA = re.compile(
+    r'\b(?:NAO\s+(?:HA|HOUVE|EXISTE|SE\s+VERIFICA)|INEXISTE|SEM|AFASTAD[AO]|AFASTO|AFASTA-SE)'
+    r'\s+(?:A\s+|QUALQUER\s+)?(?:PRESCRI|DECADENCIA)'
+)
+_RE_ROTULO = re.compile(
+    r'(?:PUNITIVA|TRIENAL|BIENAL|DECADENCIA)[\s:*\[]*\b(SIM|NAO)\b\W*$'
+)
+_RE_NAO_SE_APLICA = re.compile(r'\bNAO\s+SE\s+APLICA(?:M|NDO)?\b')
+
+
+def _conclusoes(secao, instituto, outros, *, aceita_nao_se_aplica=False):
+    """
+    O que a seção conclui sobre o instituto, frase a frase: (afirma, nega).
+
+    instituto: termo que a frase precisa conter ("PRESCRI" ou "DECAD").
+    outros: regex dos institutos vizinhos; frase que os cita é ignorada.
+    aceita_nao_se_aplica: "não se aplica" vale como negação (bienal e decadência).
+    """
+    afirma = nega = False
+    for frase in _frases(secao):
+        if instituto not in frase or re.search(outros, frase):
+            continue
+        if _RE_AFASTADA.search(frase) or (
+            aceita_nao_se_aplica and _RE_NAO_SE_APLICA.search(frase)
+        ):
+            nega = True
+            continue
+        rotulo = _RE_ROTULO.search(frase)
+        if rotulo:
+            afirma = afirma or rotulo.group(1) == "SIM"
+            nega = nega or rotulo.group(1) == "NAO"
+            continue
+        for m in _RE_CONCLUI.finditer(frase):
+            # "configura-se quando..." enuncia a regra, não conclui o caso.
+            if re.match(r'(?:-SE)?,?\s+(?:QUANDO|SEMPRE|CASO|SE)\b', frase[m.end():]):
+                continue
+            if _RE_NEGACAO_DO_VERBO.search(frase[:m.start()]):
+                nega = True
+            else:
+                afirma = True
+    return afirma, nega
+
+
 def _check_item_4_punitiva(adm, texto_upper):
     """Item 4: Prescrição punitiva corresponde ao julgador."""
     flag = adm.flag_prescricao_punitiva
@@ -163,60 +227,90 @@ def _check_item_4_punitiva(adm, texto_upper):
             return False, "Secao 3.1 (Prescricao Punitiva) ausente — deveria constar como SIM"
         return True, "Secao 3.1 ausente mas prescricao punitiva = NAO"
 
-    if flag:
-        if "NAO" in secao and "PRESCRI" in secao and not re.search(r'PRESCRI\w+\s+(SIM|CONFIGURAD)', secao):
-            return False, "Secao 3.1 conclui NAO mas julgador definiu SIM"
-    else:
-        if re.search(r'PRESCRI\w+\s+PUNITIVA[^.]*SIM', secao):
-            return False, "Secao 3.1 conclui SIM mas julgador definiu NAO"
+    afirma, nega = _conclusoes(secao, "PRESCRI", "INTERCORRENTE")
+
+    if flag and nega:
+        return False, "Secao 3.1 conclui NAO mas julgador definiu SIM"
+    if not flag and afirma:
+        return False, "Secao 3.1 conclui SIM mas julgador definiu NAO"
 
     status = "SIM" if flag else "NAO"
     return True, f"O parecer conclui corretamente pela {status} configuracao da prescricao punitiva, compativel com a Matematica Obrigatoria"
 
 
 def _check_item_5_intercorrente(adm, texto_upper):
-    """Item 5: Prescrição intercorrente usa exclusivamente P1 e P5."""
+    """Item 5: Prescrição intercorrente (3.2 trienal, 3.3 bienal) corresponde ao julgador."""
     flag = adm.flag_prescricao_intercorrente
     flag_bienal = adm.flag_prescricao_intercorrente_bienal
 
-    secao = _extrair_secao(texto_upper, "3.2", "3.3")
+    # Se o julgador apagou a seção seguinte, a atual vai até MATERIALIDADE.
+    secao_tri = (_extrair_secao(texto_upper, "3.2", "3.3")
+                 or _extrair_secao(texto_upper, "3.2", "MATERIALIDADE"))
+    secao_bi = (_extrair_secao(texto_upper, "3.3", "3.4")
+                or _extrair_secao(texto_upper, "3.3", "MATERIALIDADE"))
 
-    if not secao and not flag and not flag_bienal:
+    if not secao_tri and not secao_bi and not flag and not flag_bienal:
         return True, "Prescricao intercorrente nao aplicavel"
 
-    if not secao and (flag or flag_bienal):
-        return False, "Secao 3.2/3.3 ausente — deveria constar prescricao intercorrente"
+    falhas = []
+    for numero, nome, decisao, secao, outros, nao_se_aplica in (
+        ("3.2", "trienal", flag, secao_tri, r'PRESCRICAO PUNITIVA|BIENAL', False),
+        ("3.3", "bienal", flag_bienal, secao_bi, r'PRESCRICAO PUNITIVA|TRIENAL', True),
+    ):
+        if decisao is None:
+            continue
+        if not secao:
+            if decisao:
+                falhas.append(f"Secao {numero} ({nome}) ausente — deveria constar como SIM")
+            continue
+        afirma, nega = _conclusoes(
+            secao, "PRESCRI", outros, aceita_nao_se_aplica=nao_se_aplica)
+        if decisao and nega:
+            falhas.append(f"Secao {numero} ({nome}) conclui NAO mas julgador definiu SIM")
+        elif not decisao and afirma:
+            falhas.append(f"Secao {numero} ({nome}) conclui SIM mas julgador definiu NAO")
+
+    if falhas:
+        return False, "; ".join(falhas)
 
     status_tri = "SIM" if flag else "NAO"
     status_bi = "SIM" if flag_bienal else "NAO"
     return True, f"Prescricao intercorrente trienal ({status_tri}) e bienal ({status_bi}) corretamente analisadas no parecer"
 
 
-def _check_item_6_decadencia(adm, texto_upper):
-    """Item 6: Decadência com filtro temporal correto."""
-    flag = adm.flag_decadencia
+# Filtro 1 da spec: até 11/04/2021 é vedado declarar decadência (CETRAN/SC 381/2022).
+_INICIO_REGIME_DECADENCIAL = datetime.date(2021, 4, 12)
 
-    secao = _extrair_secao(texto_upper, "3.4", "MATERIALIDADE")
-    if not secao:
-        secao = _extrair_secao(texto_upper, "DECADENCIA", "MATERIALIDADE")
+
+def _check_item_6_decadencia(adm, texto_upper):
+    """Item 6: Decadência corresponde ao julgador e cabe para a data da infração."""
+    flag = adm.flag_decadencia
 
     if flag is None:
         return True, "Decadencia nao avaliada (N/A)"
 
-    if not secao and flag:
-        return False, "Secao Decadencia ausente — deveria constar como SIM"
+    if flag and adm.data_infracao and adm.data_infracao < _INICIO_REGIME_DECADENCIAL:
+        return False, "Decadencia SIM vedada para infracao ate 11/04/2021 (Parecer CETRAN/SC 381/2022)"
 
-    if not secao and not flag:
+    secao = _extrair_secao(texto_upper, "3.4", "MATERIALIDADE")
+    if not secao:
+        secao = (_extrair_secao(texto_upper, "DECADÊNCIA", "MATERIALIDADE")
+                 or _extrair_secao(texto_upper, "DECADENCIA", "MATERIALIDADE"))
+
+    if not secao:
+        if flag:
+            return False, "Secao Decadencia ausente — deveria constar como SIM"
         return True, "Secao Decadencia ausente mas flag = NAO"
 
-    # Verificar menção ao filtro temporal
-    tem_filtro = any(x in secao for x in ["FILTRO", "844/2021", "381/2022", "12/04/2021", "22/10/2021"])
+    afirma, nega = _conclusoes(secao, "DECAD", "PRESCRI", aceita_nao_se_aplica=True)
 
-    if flag and not tem_filtro:
-        return False, "Decadencia SIM mas sem referencia ao filtro temporal / Res. 844"
+    if flag and nega:
+        return False, "Secao 3.4 conclui NAO mas julgador definiu SIM"
+    if not flag and afirma:
+        return False, "Secao 3.4 conclui SIM mas julgador definiu NAO"
 
     status = "SIM" if flag else "NAO"
-    return True, f"Decadencia ({status}) corretamente fundamentada com filtro temporal e referencias normativas"
+    return True, f"Decadencia ({status}) corresponde a decisao do julgador"
 
 
 def _check_item_7_teses_rota_d(processo, adm, texto_upper):
@@ -294,8 +388,15 @@ def _check_item_10_vedacoes(parecer_texto, texto_upper):
 
 
 def _extrair_secao(texto_upper, inicio, fim):
-    """Extrai texto entre dois marcadores de seção."""
-    pattern = re.escape(inicio) + r'.*?' + re.escape(fim)
+    """
+    Extrai texto entre dois marcadores de seção.
+
+    O marcador não pode estar dentro de outro número: "Lei 13.281" contém "3.2".
+    """
+    def marcador(m):
+        return r'(?<!\d)' + re.escape(m) + r'(?!\d)'
+
+    pattern = marcador(inicio) + r'.*?' + marcador(fim)
     match = re.search(pattern, texto_upper, re.DOTALL)
     return match.group(0) if match else ""
 

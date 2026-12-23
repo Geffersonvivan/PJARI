@@ -4,6 +4,7 @@ para o PDF/DETRAN — o texto editado pelo julgador quando existe, não o texto
 original da IA. (service_auditoria.execute usa parecer.conteudo_final.)
 """
 
+from datetime import date
 from types import SimpleNamespace
 
 from django.contrib.auth import get_user_model
@@ -12,6 +13,7 @@ from django.test import SimpleTestCase, TestCase
 from pareceres.estado import FaseProcesso
 from pareceres.models import Admissibilidade, Parecer, Processo
 from pareceres.services import service_auditoria
+from pareceres.services.service_admissibilidade import gerar_texto_prescricao_decadencia
 
 User = get_user_model()
 
@@ -127,3 +129,157 @@ class TempestividadeNarrativaTest(SimpleTestCase):
         for texto in self.NEGAM:
             with self.subTest(texto=texto):
                 self.assertFalse(self._ok(False, texto))
+
+
+class PrescricaoPunitivaTest(SimpleTestCase):
+    """Item 4: a conclusão da seção 3.1 tem de bater com a decisão do julgador."""
+
+    NEGAM = [
+        "A prescrição punitiva não está configurada.",
+        "Não se configurou a prescrição punitiva, nos termos do art. 1º da Lei 9.873/99.",
+        "A prescrição punitiva do art. 1º da Lei 9.873/99 não restou, portanto, configurada.",
+        "Não há prescrição punitiva configurada.",
+        "Afastada a prescrição punitiva.",
+        "A prescrição punitiva não ocorreu.",
+        "Prescrição punitiva: NÃO",
+        "Prescricao punitiva: NAO",
+    ]
+    AFIRMAM = [
+        "A prescrição punitiva está configurada.",
+        "Não houve causa interruptiva, restando configurada a prescrição punitiva.",
+        "A prescrição punitiva ocorreu em 10/05/2024.",
+        "Prescrição punitiva: SIM",
+    ]
+    # Enunciado da regra ou outra matéria: não é conclusão sobre a punitiva.
+    NEUTROS = [
+        "A prescrição punitiva configura-se quando ultrapassado o prazo de cinco anos.",
+        "A prescrição intercorrente está configurada.",
+        "A infração ocorreu em 25/03/2019.",
+    ]
+
+    def _ok(self, flag, texto):
+        adm = SimpleNamespace(flag_prescricao_punitiva=flag)
+        return service_auditoria._check_item_4_punitiva(adm, texto.upper())[0]
+
+    def _secao(self, corpo):
+        return (
+            f"**3.1 Prescrição punitiva**\n\n{corpo}\n\n"
+            "**3.2 Prescrição intercorrente trienal**\n\nTexto."
+        )
+
+    def _texto_do_sistema(self, punitiva):
+        processo = SimpleNamespace(
+            data_sessao=date(2026, 11, 7), data_protocolo=date(2024, 9, 25))
+        adm = SimpleNamespace(
+            data_infracao=date(2019, 3, 25), data_na=None, data_np=None,
+            data_instauracao=date(2022, 5, 31), tipo_penalidade="",
+            has_prescricao_punitiva=punitiva, has_prescricao_intercorrente=False,
+            has_prescricao_intercorrente_bienal=True, has_decadencia=False,
+        )
+        return gerar_texto_prescricao_decadencia(processo, adm)
+
+    def test_texto_gerado_pelo_sistema(self):
+        for no_texto in (True, False):
+            for julgador in (True, False):
+                with self.subTest(no_texto=no_texto, julgador=julgador):
+                    self.assertEqual(
+                        self._ok(julgador, self._texto_do_sistema(no_texto)),
+                        no_texto == julgador,
+                    )
+
+    def test_redacoes(self):
+        casos = [(t, True, False) for t in self.NEGAM]
+        casos += [(t, False, True) for t in self.AFIRMAM]
+        casos += [(t, True, True) for t in self.NEUTROS]
+        for corpo, ok_se_nao, ok_se_sim in casos:
+            with self.subTest(corpo=corpo):
+                self.assertEqual(self._ok(False, self._secao(corpo)), ok_se_nao)
+                self.assertEqual(self._ok(True, self._secao(corpo)), ok_se_sim)
+
+    def test_numero_de_lei_nao_e_confundido_com_a_secao(self):
+        """"Lei 13.281" contém "3.2" e não pode encerrar a seção 3.1."""
+        corpo = "Observada a Lei 13.281/2016, a prescrição punitiva não se configurou."
+        self.assertFalse(self._ok(True, self._secao(corpo)))
+
+
+class IntercorrenteEDecadenciaTest(SimpleTestCase):
+    """Itens 5 e 6: a conclusão das seções 3.2 a 3.4 tem de bater com o julgador."""
+
+    def _texto(self, *, trienal=False, bienal=False, decadencia=False,
+               infracao=date(2023, 3, 25), protocolo=date(2024, 9, 25), tipo=""):
+        processo = SimpleNamespace(data_sessao=date(2026, 11, 7), data_protocolo=protocolo)
+        adm = SimpleNamespace(
+            data_infracao=infracao, data_na=None, data_np=None, data_instauracao=None,
+            tipo_penalidade=tipo, has_prescricao_punitiva=False,
+            has_prescricao_intercorrente=trienal,
+            has_prescricao_intercorrente_bienal=bienal, has_decadencia=decadencia,
+        )
+        texto = gerar_texto_prescricao_decadencia(processo, adm)
+        return f"**PRESCRIÇÃO E DECADÊNCIA**\n\n{texto}\n\n**MATERIALIDADE**\n\nTexto."
+
+    def _item5(self, texto, trienal, bienal):
+        adm = SimpleNamespace(
+            flag_prescricao_intercorrente=trienal, flag_prescricao_intercorrente_bienal=bienal)
+        return service_auditoria._check_item_5_intercorrente(adm, texto.upper())[0]
+
+    def _item6(self, texto, decadencia, infracao=date(2023, 3, 25)):
+        adm = SimpleNamespace(flag_decadencia=decadencia, data_infracao=infracao)
+        return service_auditoria._check_item_6_decadencia(adm, texto.upper())[0]
+
+    def test_item_5_texto_gerado_pelo_sistema(self):
+        opcoes = [(t, b) for t in (True, False) for b in (True, False)]
+        for no_texto in opcoes:
+            texto = self._texto(trienal=no_texto[0], bienal=no_texto[1])
+            for julgador in opcoes:
+                with self.subTest(no_texto=no_texto, julgador=julgador):
+                    self.assertEqual(self._item5(texto, *julgador), no_texto == julgador)
+
+    def test_item_5_bienal_nao_se_aplica_antes_de_2024(self):
+        texto = self._texto(bienal=True, protocolo=date(2023, 12, 31))
+        self.assertTrue(self._item5(texto, False, False))
+        self.assertFalse(self._item5(texto, False, True))
+
+    def test_item_5_secao_apagada(self):
+        texto = self._texto(bienal=True)
+        sem_33 = texto[:texto.index("**3.3")] + texto[texto.index("**3.4"):]
+        self.assertFalse(self._item5(sem_33, False, True))
+        self.assertTrue(self._item5(sem_33, False, False))
+        # A 3.2 continua sendo lida mesmo sem a 3.3 para delimitá-la.
+        self.assertFalse(self._item5(sem_33, True, False))
+
+    def test_item_6_texto_gerado_pelo_sistema(self):
+        for no_texto in (True, False):
+            for julgador in (True, False):
+                with self.subTest(no_texto=no_texto, julgador=julgador):
+                    self.assertEqual(
+                        self._item6(self._texto(decadencia=no_texto), julgador),
+                        no_texto == julgador,
+                    )
+
+    def test_item_6_decadencia_nao_se_aplica(self):
+        for infracao, tipo in ((date(2019, 3, 25), ""), (date(2021, 6, 1), "suspensao")):
+            with self.subTest(infracao=infracao):
+                texto = self._texto(infracao=infracao, tipo=tipo)
+                self.assertTrue(self._item6(texto, False, infracao))
+                self.assertFalse(self._item6(texto, True, infracao))
+
+    def test_item_6_vedada_para_infracao_ate_11_04_2021(self):
+        for infracao, ok in ((date(2021, 4, 11), False), (date(2021, 4, 12), True)):
+            with self.subTest(infracao=infracao):
+                texto = self._texto(decadencia=True, infracao=infracao)
+                self.assertEqual(self._item6(texto, True, infracao), ok)
+
+    def test_redacoes_do_julgador(self):
+        for corpo, nega in (
+            ("Não há decadência configurada.", True),
+            ("A decadência não ocorreu.", True),
+            ("Decadência: NÃO SE APLICA", True),
+            ("Decadência: NÃO", True),
+            ("Restou configurada a decadência.", False),
+            ("A decadência ocorreu em 10/05/2024.", False),
+            ("Decadência: SIM", False),
+        ):
+            with self.subTest(corpo=corpo):
+                texto = f"**3.4 Decadência**\n\n{corpo}\n\n**MATERIALIDADE**"
+                self.assertEqual(self._item6(texto, False), nega)
+                self.assertEqual(self._item6(texto, True), not nega)
