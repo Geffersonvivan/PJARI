@@ -46,8 +46,29 @@ def validar_upload_documentos(processo) -> list[ErroValidacao]:
 # ── 2→3: Dados extraídos → Admissibilidade ──────────────────────────────────
 
 
+def validar_numero_processo(numero: str) -> list[ErroValidacao]:
+    """Barra número maior que o campo do banco, antes de salvar qualquer dado."""
+    from .models import Processo
+    limite = Processo._meta.get_field("pa").max_length
+    if len(numero) <= limite:
+        return []
+    return [ErroValidacao(
+        campo="pa",
+        mensagem=f"O Número do Processo tem {len(numero)} caracteres e o limite é {limite}.",
+        solucao="Confira se foi colado algum texto além do número.",
+        bloqueante=True,
+    )]
+
+
 def validar_dados_extraidos(processo) -> list[ErroValidacao]:
     erros = []
+
+    if not processo.pa.strip():
+        erros.append(ErroValidacao(
+            campo="pa",
+            mensagem="Número do Processo não informado.",
+            solucao="Preencha o número do processo. Sem ele, o parecer em PDF e o relatório mensal saem sem essa informação.",
+        ))
 
     if not processo.data_sessao:
         erros.append(ErroValidacao(
@@ -89,17 +110,54 @@ def validar_dados_extraidos(processo) -> list[ErroValidacao]:
     # não virar um falso "data não informada".
     from django.core.exceptions import ObjectDoesNotExist
     try:
-        sem_data_infracao = not processo.admissibilidade.data_infracao
+        adm = processo.admissibilidade
     except ObjectDoesNotExist:
-        sem_data_infracao = True
-    if sem_data_infracao:
+        adm = None
+    if adm is None or not adm.data_infracao:
         erros.append(ErroValidacao(
             campo="data_infracao",
             mensagem="Data da Infração não informada.",
             solucao="Consulte o PDF e preencha a Data da Infração.",
         ))
 
+    if adm is not None and adm.tipo_penalidade == "suspensao":
+        erros.extend(_validar_marco_suspensao(processo, adm))
+
     return erros
+
+
+def _validar_marco_suspensao(processo, adm) -> list[ErroValidacao]:
+    """Avisos (não bloqueantes) sobre o marco da prescrição punitiva na suspensão.
+
+    A suspensão por infração específica (ex.: art. 165) não tem esse marco e o model
+    não distingue os dois casos, por isso a falta da data avisa em vez de bloquear.
+    """
+    data = adm.data_totalizacao_pontos
+    if not data:
+        return [ErroValidacao(
+            campo="data_totalizacao_pontos",
+            mensagem=(
+                "Suspensão sem a data de encerramento da multa que atingiu o limite de pontos: "
+                "a prescrição punitiva será contada a partir da data da infração."
+            ),
+            solucao=(
+                "Se a suspensão for por pontos, informe a data; sem ela, o cálculo pode apontar "
+                "prescrição antes da hora. Se for por infração específica (ex.: art. 165), "
+                "deixe em branco e avance."
+            ),
+        )]
+    if (adm.data_infracao and data < adm.data_infracao) or (
+        processo.data_sessao and data >= processo.data_sessao
+    ):
+        return [ErroValidacao(
+            campo="data_totalizacao_pontos",
+            mensagem=(
+                "A data de encerramento da multa que atingiu o limite de pontos deveria ficar "
+                "entre a data da infração e a data da sessão."
+            ),
+            solucao="Confira a data: é dela que parte a contagem da prescrição punitiva.",
+        )]
+    return []
 
 
 # ── 3→4/5: Admissibilidade confirmação ───────────────────────────────────────

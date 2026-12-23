@@ -24,6 +24,7 @@ from .validacao import (
     erros_to_response,
     validar_admissibilidade,
     validar_dados_extraidos,
+    validar_numero_processo,
     validar_parecer,
     validar_teses,
 )
@@ -617,6 +618,14 @@ def api_confirmar_dados(request, pk):
         except (ValueError, TypeError):
             return None
 
+    # Número do processo: fica como o julgador digitou e pode ser apagado ou corrigido.
+    if "pa" in body:
+        numero = str(body["pa"] or "").strip()
+        erros_numero = validar_numero_processo(numero)
+        if erros_numero:
+            return JsonResponse(erros_to_response(erros_numero), status=422)
+        processo.pa = numero
+
     # Data da sessão
     data_sessao = body.get("data_sessao", "").strip()
     if data_sessao:
@@ -648,17 +657,19 @@ def api_confirmar_dados(request, pk):
         adm.data_instauracao = _parse(body["data_instauracao"])
     if body.get("tipo_penalidade", "").strip():
         adm.tipo_penalidade = body["tipo_penalidade"].strip()
+    # Diferente das outras datas, esta pode ser apagada: vazio significa suspensão
+    # por infração específica, em que a contagem parte da data da infração.
+    if "data_totalizacao_pontos" in body:
+        adm.data_totalizacao_pontos = _parse((body["data_totalizacao_pontos"] or "").strip())
 
     adm.save()
 
     # ── Gate de validação (spec compliance) ─────────────────────────────
+    # force_validacao dispensa só esta etapa: quem passa por um aviso ainda precisa
+    # ver as divergências com o PDF. force dispensa as duas.
     erros = validar_dados_extraidos(processo)
-    if erros and not body.get("force"):
+    if erros and not (body.get("force") or body.get("force_validacao")):
         return JsonResponse(erros_to_response(erros), status=422)
-    if erros and body.get("force"):
-        log_audit("decisao", processo=processo, fase="force_advance_dados", dados={
-            "erros_ignorados": [e.campo for e in erros],
-        })
 
     # ── Confronto de dados (Fase 2 da spec) ─────────────────────────────
     # Compara dados informados pelo julgador com dados extraídos pelo Gemini.
@@ -705,6 +716,11 @@ def api_confirmar_dados(request, pk):
                     "divergencias": divergencias,
                     "msg": "Foram encontradas divergências entre os dados informados e os extraídos do PDF. Confirme os dados ou corrija antes de avançar.",
                 }, status=409)
+
+    if erros:
+        log_audit("decisao", processo=processo, fase="force_advance_dados", dados={
+            "erros_ignorados": [e.campo for e in erros],
+        })
 
     processo.avancar_fase(FaseProcesso.ADMISSIBILIDADE)
 
@@ -754,6 +770,7 @@ def api_dados_extraidos(request, pk):
     confianca = extracao.get("confianca", {})
 
     return JsonResponse({
+        "pa": processo.pa or "",
         "recorrente": processo.recorrente or "",
         "prazo_final": _fmt(processo.prazo_final),
         "data_protocolo": _fmt(processo.data_protocolo),
@@ -763,6 +780,7 @@ def api_dados_extraidos(request, pk):
         "data_na": _fmt(adm.data_na) if adm else "",
         "data_np": _fmt(adm.data_np) if adm else "",
         "data_instauracao": _fmt(adm.data_instauracao) if adm else "",
+        "data_totalizacao_pontos": _fmt(adm.data_totalizacao_pontos) if adm else "",
         "tipo_penalidade": adm.tipo_penalidade if adm else extracao.get("tipo_penalidade", ""),
         "gemini_raw": extracao,
         "confianca": {

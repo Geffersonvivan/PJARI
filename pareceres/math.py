@@ -8,8 +8,19 @@ Portado ipsis literis de P-Jari_antigo/chat/jari_math.py.
 import calendar
 import datetime
 import logging
+from typing import NamedTuple
 
 _logger = logging.getLogger(__name__)
+
+
+class ContagemPunitiva(NamedTuple):
+    """De onde parte e onde reinicia a contagem da prescrição punitiva."""
+
+    inicio: datetime.date
+    por_pontos: bool  # True = início no dia seguinte ao encerramento da multa que atingiu o limite
+    atos_interruptivos: list
+    ultimo_marco: datetime.date
+    desconto_covid_dias: int
 
 
 class JariMath:
@@ -70,6 +81,34 @@ class JariMath:
             mes = 3
             dia = 1
         return data_base.replace(year=ano_aniversario, month=mes, day=dia)
+
+    @staticmethod
+    def contagem_punitiva(data_infracao, data_sessao, atos=(), tipo_penalidade=None,
+                          data_totalizacao_pontos=None):
+        """
+        Define o marco da prescrição punitiva. Cálculo e texto do parecer usam esta mesma regra.
+
+        - Regra geral: a contagem começa na data da infração.
+        - Suspensão por pontos: começa no dia seguinte ao encerramento da instância
+          administrativa da multa que fez o condutor atingir ou ultrapassar o limite de
+          pontos (data_totalizacao_pontos). Sem essa data, vale a regra geral.
+        - Só interrompe a contagem o ato posterior ao início dela e anterior à sessão.
+        """
+        por_pontos = (tipo_penalidade or "").lower() == "suspensao" and data_totalizacao_pontos is not None
+        inicio = data_totalizacao_pontos + datetime.timedelta(days=1) if por_pontos else data_infracao
+
+        limite = data_sessao or datetime.date.max
+        atos_validos = sorted({d for d in atos if d is not None and inicio < d < limite})
+        ultimo_marco = atos_validos[-1] if atos_validos else inicio
+
+        if ultimo_marco > JariMath.FIM_COVID_SUSPENSAO:
+            desconto_covid = 0
+        elif ultimo_marco >= JariMath.INICIO_COVID_SUSPENSAO:
+            desconto_covid = (JariMath.FIM_COVID_SUSPENSAO - ultimo_marco).days + 1
+        else:
+            desconto_covid = JariMath.DIAS_SUSPENSAO_COVID
+
+        return ContagemPunitiva(inicio, por_pontos, atos_validos, ultimo_marco, desconto_covid)
 
     @staticmethod
     def check_prescription_punitiva(data_infracao, data_sessao, marcos_interruptivos=None, desconto_covid_dias=0):

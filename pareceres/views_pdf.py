@@ -4,6 +4,7 @@ Usa WeasyPrint para renderizar HTML → PDF.
 """
 
 import logging
+import re
 
 import markdown
 from django.contrib.auth.decorators import login_required
@@ -78,7 +79,9 @@ def exportar_parecer_pdf(request, pk):
         _log.exception("Erro ao gerar PDF")
         return HttpResponse("Erro ao gerar PDF.", status=500)
 
-    filename = f"parecer_{processo.pa or processo.pk}.pdf"
+    # O número do processo costuma ter barra (12345/2024), inválida em nome de arquivo.
+    numero = re.sub(r"[^A-Za-z0-9._-]+", "-", processo.pa).strip("-.")
+    filename = f"parecer_{numero or processo.pk}.pdf"
     response = HttpResponse(pdf_bytes, content_type="application/pdf")
     response["Content-Disposition"] = f'attachment; filename="{filename}"'
     return response

@@ -21,6 +21,22 @@ from . import ServiceResult
 _log = logging.getLogger(__name__)
 
 
+MARCO_SUSPENSAO_PONTOS = (
+    "dia seguinte ao encerramento da instância administrativa da multa que fez o condutor "
+    "atingir ou ultrapassar o limite de pontos"
+)
+
+
+def _contagem_punitiva(processo, adm):
+    """Marco da prescrição punitiva a partir dos dados salvos do processo."""
+    return JariMath.contagem_punitiva(
+        adm.data_infracao, processo.data_sessao,
+        atos=(adm.data_na, adm.data_np, adm.data_instauracao),
+        tipo_penalidade=adm.tipo_penalidade,
+        data_totalizacao_pontos=adm.data_totalizacao_pontos,
+    )
+
+
 def gerar_texto_prescricao_decadencia(processo, adm, *, usar_flags_julgador=False):
     """
     Gera o bloco determinístico 3.1-3.4 (Prescrição e Decadência).
@@ -30,27 +46,8 @@ def gerar_texto_prescricao_decadencia(processo, adm, *, usar_flags_julgador=Fals
     """
 
     data_infracao = adm.data_infracao
-    data_na = adm.data_na
-    data_np = adm.data_np
-    data_instauracao = adm.data_instauracao
-
-    _marcos_semanticos = sorted({
-        d for d in [data_na, data_np, data_instauracao]
-        if d is not None
-        and data_infracao < d < (processo.data_sessao or datetime.date.max)
-    })
-    marcos_validos = _marcos_semanticos if _marcos_semanticos else []
-    ultimo_marco = max(marcos_validos) if marcos_validos else data_infracao
-
-    # COVID-19: desconto proporcional
-    _ultimo_marco_punit = max(marcos_validos) if marcos_validos else data_infracao
-    if _ultimo_marco_punit and _ultimo_marco_punit <= JariMath.FIM_COVID_SUSPENSAO:
-        if _ultimo_marco_punit >= JariMath.INICIO_COVID_SUSPENSAO:
-            _desconto_covid = (JariMath.FIM_COVID_SUSPENSAO - _ultimo_marco_punit).days + 1
-        else:
-            _desconto_covid = JariMath.DIAS_SUSPENSAO_COVID
-    else:
-        _desconto_covid = 0
+    contagem = _contagem_punitiva(processo, adm)
+    _desconto_covid = contagem.desconto_covid_dias
 
     # Flags: usar decisão do julgador ou automática
     if usar_flags_julgador:
@@ -68,10 +65,6 @@ def gerar_texto_prescricao_decadencia(processo, adm, *, usar_flags_julgador=Fals
         return d.strftime("%d/%m/%Y") if d else "N/A"
 
     # Aniversários
-    _aniv_punitiva = JariMath._aniversario_5_anos(ultimo_marco)
-    if _desconto_covid:
-        _aniv_punitiva += datetime.timedelta(days=_desconto_covid)
-
     try:
         _aniv_trienal = processo.data_protocolo.replace(year=processo.data_protocolo.year + 3)
     except (ValueError, AttributeError):
@@ -83,9 +76,13 @@ def gerar_texto_prescricao_decadencia(processo, adm, *, usar_flags_julgador=Fals
         _aniv_bienal = None
 
     # 3.1 Prescrição punitiva
+    _inicio_frase = (
+        f"o marco inicial em {_fmt(contagem.inicio)} ({MARCO_SUSPENSAO_PONTOS})"
+        if contagem.por_pontos else f"a data da infração em {_fmt(data_infracao)}"
+    )
     _covid_frase = (
-        f", considerando o último ato interruptivo na data de {_fmt(ultimo_marco)}"
-        if ultimo_marco != data_infracao else ""
+        f", considerando o último ato interruptivo na data de {_fmt(contagem.ultimo_marco)}"
+        if contagem.atos_interruptivos else ""
     )
     _covid_desconto = (
         f" O prazo prescricional foi acrescido de {_desconto_covid} dias em razão da "
@@ -94,15 +91,15 @@ def gerar_texto_prescricao_decadencia(processo, adm, *, usar_flags_julgador=Fals
     )
     if f_punitiva:
         texto_31 = (
-            f"A prescrição punitiva quinquenal da Lei 9.873/99 ocorreu entre a data da infração "
-            f"em {_fmt(data_infracao)} e a presente sessão de julgamento em {_fmt(processo.data_sessao)}. "
+            f"A prescrição punitiva quinquenal da Lei 9.873/99 ocorreu entre "
+            f"{_inicio_frase} e a presente sessão de julgamento em {_fmt(processo.data_sessao)}. "
             f"O prazo de cinco anos foi ultrapassado{_covid_frase}. "
             f"Configura-se a prescrição punitiva pela superação do prazo legal estabelecido.{_covid_desconto}"
         )
     else:
         texto_31 = (
             f"A prescrição punitiva quinquenal da Lei 9.873/99 não se configurou. "
-            f"O intervalo entre a data da infração em {_fmt(data_infracao)} "
+            f"O intervalo entre {_inicio_frase} "
             f"e a sessão de julgamento em {_fmt(processo.data_sessao)} "
             f"não ultrapassou o prazo de cinco anos{_covid_frase}.{_covid_desconto}"
         )
@@ -227,44 +224,20 @@ def execute(processo) -> ServiceResult:
         data_np or data_na or data_infracao
     )
 
-    _marcos_semanticos = sorted({
-        d for d in [data_na, data_np, data_instauracao]
-        if d is not None
-        and data_infracao < d < (processo.data_sessao or datetime.date.max)
-    })
-
     # ── Cálculos JariMath ─────────────────────────────────────────────────
 
     # Tempestividade
     adm.is_tempestivo = JariMath.check_tempestividade(processo.data_protocolo, processo.prazo_final)
 
-    # Marco inicial da prescrição punitiva
-    _data_totalizacao = adm.data_totalizacao_pontos
-    _e_suspensao_pontos = (
-        adm.tipo_penalidade == "suspensao" and _data_totalizacao is not None
-    )
-    if _e_suspensao_pontos:
-        data_inicio_punitiva = _data_totalizacao + datetime.timedelta(days=1)
-    else:
-        data_inicio_punitiva = data_infracao
-
-    marcos_validos = _marcos_semanticos if _marcos_semanticos else []
-
-    # COVID-19: desconto proporcional
-    _ultimo_marco_punit = max(marcos_validos) if marcos_validos else data_inicio_punitiva
-    if _ultimo_marco_punit and _ultimo_marco_punit <= JariMath.FIM_COVID_SUSPENSAO:
-        if _ultimo_marco_punit >= JariMath.INICIO_COVID_SUSPENSAO:
-            _desconto_covid = (JariMath.FIM_COVID_SUSPENSAO - _ultimo_marco_punit).days + 1
-        else:
-            _desconto_covid = JariMath.DIAS_SUSPENSAO_COVID
-    else:
-        _desconto_covid = 0
-
+    # Prescrição punitiva (marco inicial, atos interruptivos e desconto COVID)
+    contagem = _contagem_punitiva(processo, adm)
     punitiva_bool, relatorio_punitiva = JariMath.check_prescription_punitiva(
-        data_inicio_punitiva, processo.data_sessao,
-        marcos_validos or None,
-        desconto_covid_dias=_desconto_covid,
+        contagem.inicio, processo.data_sessao,
+        contagem.atos_interruptivos or None,
+        desconto_covid_dias=contagem.desconto_covid_dias,
     )
+    if contagem.por_pontos:
+        relatorio_punitiva += f" Suspensão por pontos: o marco inicial é o {MARCO_SUSPENSAO_PONTOS}."
     adm.has_prescricao_punitiva = punitiva_bool
 
     # Prescrição intercorrente (trienal — Lei 9.873/99)
@@ -345,6 +318,10 @@ def execute(processo) -> ServiceResult:
         f"- Data do Protocolo: {processo.data_protocolo}\n"
         f"- Prazo Final: {processo.prazo_final}\n"
     )
+    if contagem.por_pontos:
+        datas_resumo += (
+            f"- Marco inicial da prescrição punitiva: {contagem.inicio} ({MARCO_SUSPENSAO_PONTOS})\n"
+        )
 
     prompt_user = (
         f"DATAS DO PROCESSO:\n{datas_resumo}\n\n"
@@ -389,9 +366,10 @@ def execute(processo) -> ServiceResult:
         f"| Prazo Final Interposição | {_fmt_tab(processo.prazo_final)} | Informado pelo MJ |",
         f"| Data da Sessão JARI | {_fmt_tab(processo.data_sessao)} | Informado pelo MJ |",
     ]
-    if _data_totalizacao:
+    if contagem.por_pontos:
         _linhas_tabela.append(
-            f"| Totalização de Pontos | {_fmt_tab(_data_totalizacao)} | Informado pelo MJ |"
+            "| Encerramento da multa que atingiu o limite de pontos | "
+            f"{_fmt_tab(adm.data_totalizacao_pontos)} | Informado pelo MJ |"
         )
     adm.tabela_datas_sensiveis = "\n".join(_linhas_tabela)
 
