@@ -169,12 +169,13 @@ class PrescricaoPunitivaTest(SimpleTestCase):
             "**3.2 Prescrição intercorrente trienal**\n\nTexto."
         )
 
-    def _texto_do_sistema(self, punitiva):
+    def _texto_do_sistema(self, punitiva, tipo="", fim_da_multa=None):
         processo = SimpleNamespace(
             data_sessao=date(2026, 11, 7), data_protocolo=date(2024, 9, 25))
         adm = SimpleNamespace(
             data_infracao=date(2019, 3, 25), data_na=None, data_np=None,
-            data_instauracao=date(2022, 5, 31), tipo_penalidade="",
+            data_instauracao=date(2022, 5, 31), tipo_penalidade=tipo,
+            data_totalizacao_pontos=fim_da_multa,
             has_prescricao_punitiva=punitiva, has_prescricao_intercorrente=False,
             has_prescricao_intercorrente_bienal=True, has_decadencia=False,
         )
@@ -188,6 +189,15 @@ class PrescricaoPunitivaTest(SimpleTestCase):
                         self._ok(julgador, self._texto_do_sistema(no_texto)),
                         no_texto == julgador,
                     )
+
+    def test_texto_do_sistema_na_suspensao_por_pontos(self):
+        """A 3.1 com o marco da multa que atingiu o limite também tem de ser lida."""
+        for no_texto in (True, False):
+            texto = self._texto_do_sistema(no_texto, "suspensao", date(2021, 5, 10))
+            self.assertIn("11/05/2021", texto)
+            for julgador in (True, False):
+                with self.subTest(no_texto=no_texto, julgador=julgador):
+                    self.assertEqual(self._ok(julgador, texto), no_texto == julgador)
 
     def test_redacoes(self):
         casos = [(t, True, False) for t in self.NEGAM]
@@ -212,7 +222,8 @@ class IntercorrenteEDecadenciaTest(SimpleTestCase):
         processo = SimpleNamespace(data_sessao=date(2026, 11, 7), data_protocolo=protocolo)
         adm = SimpleNamespace(
             data_infracao=infracao, data_na=None, data_np=None, data_instauracao=None,
-            tipo_penalidade=tipo, has_prescricao_punitiva=False,
+            tipo_penalidade=tipo, data_totalizacao_pontos=None,
+            has_prescricao_punitiva=False,
             has_prescricao_intercorrente=trienal,
             has_prescricao_intercorrente_bienal=bienal, has_decadencia=decadencia,
         )
