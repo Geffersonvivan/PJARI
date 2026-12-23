@@ -105,6 +105,32 @@ def _check_item_2_resultado(processo, adm, parecer_texto, texto_upper):
     return True, f"O resultado {resultado} e coerente com as flags de admissibilidade e analise de teses"
 
 
+def _conclusoes_intempestividade(texto_upper):
+    """
+    O que o parecer conclui sobre a intempestividade, frase a frase.
+
+    Retorna (afirma, nega). A negação pode vir longe do verbo ("não está
+    configurada", "não restou configurada") ou antes ("não há intempestividade
+    configurada"). Se outra matéria aparece no meio, "configurada" é dela.
+    """
+    texto = texto_upper.replace("NÃO", "NAO").replace("HÁ", "HA")
+    afirma = nega = False
+    for frase in re.split(r'[.;]|\n\s*\n', texto):
+        for m in re.finditer(r'INTEMPESTIVIDADE(.*?)\bCONFIGURADA\b', frase, re.DOTALL):
+            meio = m.group(1)
+            if re.search(r'PRESCRI|DECAD[EÊ]NCIA', meio):
+                continue
+            negada_antes = re.search(
+                r'\b(NAO\s+(HA|HOUVE|EXISTE|SE\s+VERIFICA)|SEM|INEXISTE)\s+(A\s+|QUALQUER\s+)?$',
+                frase[:m.start()],
+            )
+            if negada_antes or re.search(r'\bNAO\b', meio):
+                nega = True
+            else:
+                afirma = True
+    return afirma, nega
+
+
 def _check_item_3_admissibilidade(adm, texto_upper):
     """Item 3: Conclusão de tempestividade corresponde ao julgador."""
     flag = adm.flag_tempestivo
@@ -112,15 +138,12 @@ def _check_item_3_admissibilidade(adm, texto_upper):
     if flag is None:
         return True, "Tempestividade nao avaliada (N/A)"
 
-    if flag is True:
-        # Parecer deve indicar tempestivo / não deve dizer intempestivo como conclusão
-        if re.search(r'INTEMPESTIVIDADE[^:]*CONFIGURADA', texto_upper):
-            return False, "Parecer diz intempestividade configurada, julgador definiu tempestivo"
-    else:
-        # Parecer deve indicar intempestivo
-        if re.search(r'INTEMPESTIVIDADE[^:]*NAO\s+CONFIGURADA', texto_upper) or \
-           re.search(r'INTEMPESTIVIDADE[^:]*NÃO\s+CONFIGURADA', texto_upper):
-            return False, "Parecer diz intempestividade nao configurada, julgador definiu intempestivo"
+    afirma, nega = _conclusoes_intempestividade(texto_upper)
+
+    if flag and afirma:
+        return False, "Parecer diz intempestividade configurada, julgador definiu tempestivo"
+    if not flag and nega:
+        return False, "Parecer diz intempestividade nao configurada, julgador definiu intempestivo"
 
     status = "tempestivo" if flag else "intempestivo"
     return True, f"O parecer declara corretamente o recurso como {status}, alinhado com a decisao do julgador"

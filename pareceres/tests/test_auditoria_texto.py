@@ -4,8 +4,10 @@ para o PDF/DETRAN — o texto editado pelo julgador quando existe, não o texto
 original da IA. (service_auditoria.execute usa parecer.conteudo_final.)
 """
 
+from types import SimpleNamespace
+
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 
 from pareceres.estado import FaseProcesso
 from pareceres.models import Admissibilidade, Parecer, Processo
@@ -79,3 +81,49 @@ class AuditoriaUsaTextoEditadoTest(TestCase):
             item["ok"],
             "Sem edição, a auditoria usa o texto da IA, que identifica o recorrente.",
         )
+
+
+class TempestividadeNarrativaTest(SimpleTestCase):
+    """Item 3: a negação ("não está configurada") não pode ser lida como afirmação."""
+
+    NEGAM = [
+        "O protocolo ocorreu 44 dias antes do término do prazo legal, razão pela "
+        "qual a intempestividade não está configurada. O recurso é conhecido.",
+        "A intempestividade não configurada.",
+        "A intempestividade nao restou configurada.",
+        "A intempestividade não se encontra, portanto, configurada.",
+        "Não há intempestividade configurada.",
+        "INTEMPESTIVIDADE DO RECURSO: [NÃO CONFIGURADA]",
+    ]
+    AFIRMAM = [
+        "A intempestividade está configurada.",
+        "A intempestividade restou configurada, não havendo prescrição.",
+        "O recurso não é tempestivo, estando a intempestividade configurada.",
+        "INTEMPESTIVIDADE DO RECURSO: [CONFIGURADA]",
+    ]
+    # "configurada" se refere a outra matéria, não à intempestividade.
+    NEUTROS = [
+        "A intempestividade foi afastada. A prescrição bienal está configurada.",
+        "Afastada a intempestividade, a prescrição bienal está configurada.",
+        "O recurso foi protocolado dentro do prazo legal.",
+    ]
+
+    def _ok(self, flag_tempestivo, texto):
+        adm = SimpleNamespace(flag_tempestivo=flag_tempestivo)
+        return service_auditoria._check_item_3_admissibilidade(adm, texto.upper())[0]
+
+    def test_julgador_tempestivo(self):
+        for texto in self.NEGAM + self.NEUTROS:
+            with self.subTest(texto=texto):
+                self.assertTrue(self._ok(True, texto))
+        for texto in self.AFIRMAM:
+            with self.subTest(texto=texto):
+                self.assertFalse(self._ok(True, texto))
+
+    def test_julgador_intempestivo(self):
+        for texto in self.AFIRMAM + self.NEUTROS:
+            with self.subTest(texto=texto):
+                self.assertTrue(self._ok(False, texto))
+        for texto in self.NEGAM:
+            with self.subTest(texto=texto):
+                self.assertFalse(self._ok(False, texto))
