@@ -36,6 +36,7 @@
     parecerDados: root.dataset.urlParecerDados,
     parecerEditar: root.dataset.urlParecerEditar,
     auditoriaFinalizar: root.dataset.urlAuditoriaFinalizar,
+    auditoriaRefazer: root.dataset.urlAuditoriaRefazer,
     pastasListar: root.dataset.urlPastasListar,
     processoMover: root.dataset.urlProcessoMover,
   };
@@ -1586,12 +1587,13 @@
     return texto.replace(/^\s*\*?\*?PARECER JARI\*?\*?[\s\S]*?\*?\*?RESULTADO:\*?\*?\s*(?:DEFERIDO|INDEFERIDO)\s*/i, "").trim();
   }
 
-  function loadFinalizado() {
-    api(urls.parecerDados)
+  // soAuditoria: atualiza selo e checklist sem tocar no texto nem no editor.
+  function loadFinalizado(soAuditoria) {
+    return api(urls.parecerDados)
       .then(function(data) {
         console.log("[JARI] loadFinalizado data:", JSON.stringify({blindagem_score: data.blindagem_score, checklist: data.checklist ? data.checklist.length : 0}));
         // Parecer final (sem cabeçalho na exibição)
-        if (data.texto) {
+        if (data.texto && !soAuditoria) {
           parecerTextoOriginal = data.texto;
           var textoExibicao = _stripCabecalho(data.texto);
           renderMarkdown(document.getElementById("parecer-final"), textoExibicao);
@@ -1723,6 +1725,32 @@
         }
       })
       .catch(function(e) { tratarSemCredito(e, "parecer-final"); });
+  }
+
+  // Refaz a auditoria do processo já finalizado, sobre o texto salvo.
+  var btnRefazer = document.getElementById("btn-refazer-auditoria");
+  if (btnRefazer) {
+    btnRefazer.addEventListener("click", function() {
+      var editorWrap = document.getElementById("parecer-editor-final-wrap");
+      if (editorWrap && !editorWrap.classList.contains("hidden")) {
+        pjToast("Salve ou cancele a edição do parecer antes de refazer a auditoria.");
+        return;
+      }
+      btnRefazer.disabled = true;
+      api(urls.auditoriaRefazer, { method: "POST", body: JSON.stringify({}) })
+        .then(function(r) {
+          return loadFinalizado(true).then(function() {
+            if (r.inconsistencias && r.inconsistencias.length) {
+              pjToast("O resultado do parecer não bate com as decisões do julgador: " +
+                r.inconsistencias.join("; "));
+            } else {
+              pjToast("Auditoria refeita: " + r.itens_ok + "/" + r.total_itens + " itens conformes.", "ok");
+            }
+          });
+        })
+        .catch(function(e) { pjToast(e && e.message ? e.message : "Erro de conexão."); })
+        .then(function() { btnRefazer.disabled = false; });
+    });
   }
 
   // ── Init: carregar dados do passo atual ─────────────────────────────────

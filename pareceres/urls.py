@@ -54,6 +54,7 @@ urlpatterns = [
 
     # API: Passo 6 — Auditoria/Finalizar
     path("api/processo/<int:pk>/auditoria/finalizar/", views.api_auditoria_finalizar, name="api_auditoria_finalizar"),
+    path("api/processo/<int:pk>/auditoria/refazer/", views.api_auditoria_refazer, name="api_auditoria_refazer"),
 
     # API: Excluir processo
     path("api/processo/<int:pk>/excluir/", views.api_processo_excluir, name="api_processo_excluir"),

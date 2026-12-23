@@ -108,8 +108,9 @@ def _check_item_2_resultado(processo, adm, parecer_texto, texto_upper):
 
 
 def _frases(texto_upper):
-    """Frases sem acento, sem cortar em "9.873/99" nem em "art. 285"."""
-    decomposto = unicodedata.normalize("NFD", texto_upper)
+    """Frases sem acento nem negrito, sem cortar em "9.873/99" nem em "art. 285"."""
+    sem_marcacao = re.sub(r'\*+|</?[A-Z][^>]*>', '', texto_upper)
+    decomposto = unicodedata.normalize("NFD", sem_marcacao)
     texto = "".join(c for c in decomposto if not unicodedata.combining(c))
     return re.split(r'(?<!\bART)(?<!\bARTS)\.(?!\d)|;|\n\s*\n', texto)
 
@@ -401,15 +402,8 @@ def _extrair_secao(texto_upper, inicio, fim):
     return match.group(0) if match else ""
 
 
-def execute(processo) -> ServiceResult:
-    """
-    Executa auditoria de conformidade do parecer — 10 itens programáticos.
-
-    Pré-condição: processo na fase AUDITORIA, Parecer existente.
-    Pós-condição: blindagem_score calculado, processo em FINALIZADO.
-    """
-    _log.info("[AUDITORIA] START processo=%s", processo.id)
-
+def _avaliar(processo) -> ServiceResult:
+    """Roda o checklist de 10 itens e grava nota, detalhes e checklist no parecer."""
     try:
         parecer = processo.parecer
     except Parecer.DoesNotExist:
@@ -500,7 +494,39 @@ def execute(processo) -> ServiceResult:
 
     parecer.blindagem_detalhes = "\n\n".join(detalhes_parts)
     parecer.checklist_auditoria = checklist
-    parecer.save()
+    # Só os campos da auditoria: não sobrescreve uma edição salva neste meio-tempo.
+    parecer.save(update_fields=[
+        "blindagem_score", "blindagem_detalhes", "checklist_auditoria", "updated_at",
+    ])
+
+    return ServiceResult.sucesso(
+        "Checklist avaliado.",
+        score=score,
+        itens_ok=itens_ok,
+        total_itens=len(checklist),
+        inconsistencias=inconsistencias,
+        advertencias=advertencias,
+        checklist=checklist,
+    )
+
+
+def execute(processo) -> ServiceResult:
+    """
+    Executa auditoria de conformidade do parecer — 10 itens programáticos.
+
+    Pré-condição: processo na fase AUDITORIA, Parecer existente.
+    Pós-condição: blindagem_score calculado, processo em FINALIZADO.
+    """
+    _log.info("[AUDITORIA] START processo=%s", processo.id)
+
+    avaliacao = _avaliar(processo)
+    if not avaliacao.ok:
+        return avaliacao
+    score = avaliacao.dados["score"]
+    itens_ok = avaliacao.dados["itens_ok"]
+    inconsistencias = avaliacao.dados["inconsistencias"]
+    advertencias = avaliacao.dados["advertencias"]
+    checklist = avaliacao.dados["checklist"]
 
     # ── Tempo de julgamento ───────────────────────────────────────────────
     try:
@@ -569,3 +595,32 @@ def execute(processo) -> ServiceResult:
         inconsistencias=inconsistencias,
         advertencias=advertencias,
     )
+
+
+def reauditar(processo) -> ServiceResult:
+    """
+    Refaz a auditoria de um processo já finalizado.
+
+    Atualiza só nota, detalhes e checklist. Não muda a fase, o texto do parecer
+    nem o crédito: um erro fatal encontrado agora é avisado, sem reabrir o processo.
+    """
+    if processo.fase != FaseProcesso.FINALIZADO:
+        return ServiceResult.falha("Só é possível refazer a auditoria de processo finalizado.")
+
+    parecer = Parecer.objects.filter(processo=processo).first()
+    score_anterior = parecer.blindagem_score if parecer else None
+
+    avaliacao = _avaliar(processo)
+    if not avaliacao.ok:
+        return avaliacao
+
+    log_audit("decisao", processo=processo, fase="reauditoria", dados={
+        "score_anterior": score_anterior,
+        "score": avaliacao.dados["score"],
+        "itens_ok": avaliacao.dados["itens_ok"],
+        "total_itens": avaliacao.dados["total_itens"],
+        "inconsistencias": avaliacao.dados["inconsistencias"],
+    })
+    _log.info("[AUDITORIA] REFEITA processo=%s score=%s->%s",
+              processo.id, score_anterior, avaliacao.dados["score"])
+    return avaliacao

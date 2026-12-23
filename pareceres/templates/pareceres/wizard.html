@@ -57,6 +57,7 @@
      data-url-parecer-dados="{% url 'pareceres:api_parecer_dados' pk=processo.pk %}"
      data-url-parecer-editar="{% url 'pareceres:api_parecer_editar' pk=processo.pk %}"
      data-url-auditoria-finalizar="{% url 'pareceres:api_auditoria_finalizar' pk=processo.pk %}"
+     data-url-auditoria-refazer="{% url 'pareceres:api_auditoria_refazer' pk=processo.pk %}"
      data-url-pastas-listar="{% url 'pareceres:api_pastas_listar' %}"
      data-url-processo-mover="{% url 'pareceres:api_processo_mover' pk=processo.pk %}"
      data-salvo-mes="{{ salvo_mes|default:'' }}">
@@ -727,6 +728,13 @@
             <div id="audit-checklist" class="space-y-5"></div>
             <!-- Resultado final -->
             <div id="audit-resultado-final" class="mt-8 rounded-xl px-5 py-4 hidden"></div>
+            {% if fase == "finalizado" %}
+            <div class="mt-4 text-center">
+              <button type="button" id="btn-refazer-auditoria" class="pj-btn pj-btn--secondary pj-btn--sm">
+                <i class="ph ph-arrows-clockwise"></i> Refazer auditoria
+              </button>
+            </div>
+            {% endif %}
           </div>
         </div>
 
@@ -989,7 +997,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/wizard.js' %}?v=20261218a"></script>
+<script src="{% static 'js/wizard.js' %}?v=20261223a"></script>
 <script>
 (function(){
   var _pdfCollapsed = false;

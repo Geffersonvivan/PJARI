@@ -1304,6 +1304,25 @@ def api_auditoria_finalizar(request, pk):
         return JsonResponse({"ok": True, "task_id": "sync"})
 
 
+@login_required
+@require_POST
+def api_auditoria_refazer(request, pk):
+    """Refaz a auditoria de um processo finalizado (não muda fase, texto nem crédito)."""
+    processo = get_object_or_404(Processo, pk=pk, user=request.user)
+
+    from .services.service_auditoria import reauditar
+    result = reauditar(processo)
+    if not result.ok:
+        return JsonResponse({"error": result.erro}, status=400)
+    return JsonResponse({
+        "ok": True,
+        "score": result.dados["score"],
+        "itens_ok": result.dados["itens_ok"],
+        "total_itens": result.dados["total_itens"],
+        "inconsistencias": result.dados["inconsistencias"],
+    })
+
+
 # ── API: Pastas ──────────────────────────────────────────────────────────────
 
 
