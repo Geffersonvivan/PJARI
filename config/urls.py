@@ -9,6 +9,9 @@ urlpatterns = [
     path("", include("core.urls")),
     path("", include("core.urls_billing")),
     path("", include("pareceres.urls")),
+    # Camada de conteúdo SEO/AEO/GEO — por último: só paths não resolvidos pelos
+    # apps acima chegam ao catch-all de eixo/folha; eixo desconhecido → 404.
+    path("", include("conteudo.urls")),
 ]
 
 if settings.DEBUG:

@@ -21,6 +21,15 @@ EXEMPT_PATHS = (
     "/static/",
     "/planos/",
     "/checkout/",
+    # Camada de conteúdo SEO (público; não bloquear tester logado sem aceite)
+    "/prazos/",
+    "/modelos/",
+    "/como/",
+    "/infracoes/",
+    "/glossario/",
+    "/alternativa/",
+    "/sitemap",
+    "/robots.txt",
 )
 
 
