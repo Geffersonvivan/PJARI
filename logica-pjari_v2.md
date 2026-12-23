@@ -275,7 +275,7 @@ Todas as penalidades (multas, advertências, suspensão e cassação) submetem�
 Prazos e marcos iniciais obrigatórios (art. 282, §6º‑A, CTB):
   Multa com flagrante: 180 dias contados da data da infração.
   Multa sem flagrante: 360 dias contados da data do conhecimento da infração pelo órgão autuador.
-  Suspensão/Cassação: 360 dias contados da data da conclusão do processo da multa que lhes deu causa (data em que a penalidade originária se torna definitiva), nos termos do art. 24, §1º, da Resolução 844/2021, interpretado conforme Parecer CETRAN/SC 381/2022.
+  Suspensão/Cassação: 180 dias, ou 360 dias se houve defesa prévia no processo de suspensão ou cassação (não na multa original), contados da data da conclusão do processo da multa que lhes deu causa (data em que a penalidade originária se torna definitiva) até a notificação da penalidade, nos termos do art. 282, §6º, II, e §7º, do CTB e, na suspensão, do art. 8º, §3º, da Resolução CONTRAN 723/2018 (redação da Resolução 844/2021), conforme Parecer CETRAN/SC 381/2022.
 Critério objetivo: se a autoridade deixar transcorrer, sem a prática do ato constitutivo (expedição da NP ou instauração da suspensão/cassação), o prazo aplicável (180 ou 360 dias, conforme a hipótese acima), caracteriza‑se decadência da penalidade correspondente, seguindo a interpretação consolidada pelo Parecer CETRAN/SC 381/2022.
 
 REGRAS TRANSVERSAIS DE BLINDAGEM (OBRIGATÓRIO)

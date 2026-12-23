@@ -8,7 +8,7 @@ Portado ipsis literis de P-Jari_antigo/chat/jari_math.py.
 import calendar
 import datetime
 import logging
-from typing import NamedTuple
+from typing import NamedTuple, Optional
 
 _logger = logging.getLogger(__name__)
 
@@ -21,6 +21,15 @@ class ContagemPunitiva(NamedTuple):
     atos_interruptivos: list
     ultimo_marco: datetime.date
     desconto_covid_dias: int
+
+
+class PrazoDecadencia(NamedTuple):
+    """Prazo da notificação da suspensão ou cassação (art. 282, § 6º, II, CTB)."""
+
+    configurada: Optional[bool]  # None = faltam dados para concluir
+    dias: Optional[int]
+    limite: Optional[int]
+    pendencia: str
 
 
 class JariMath:
@@ -232,9 +241,43 @@ class JariMath:
         return is_prescrito, declaracao
 
     @staticmethod
+    def decadencia_suspensao_cassacao(data_conclusao_multa, data_notificacao_penalidade,
+                                      tem_defesa_previa=None):
+        """
+        Decadência na suspensão e na cassação (art. 282, § 6º, II, e § 7º, CTB).
+
+        Conta da conclusão do processo da multa que deu causa à penalidade até a
+        notificação da suspensão ou cassação: 180 dias, ou 360 se houve defesa prévia
+        nesse processo (não na multa original). Dado ausente nunca é presumido: sem a
+        defesa prévia informada, só conclui quando os dois prazos dão o mesmo resultado.
+        """
+        faltam = [nome for valor, nome in (
+            (data_conclusao_multa, "a data de conclusão do processo da multa"),
+            (data_notificacao_penalidade, "a data da notificação da penalidade"),
+        ) if not valor]
+        if faltam:
+            return PrazoDecadencia(None, None, None, "falta " + " e ".join(faltam))
+
+        dias = JariMath.calculate_days_diff(data_conclusao_multa, data_notificacao_penalidade)
+        if dias < 0:
+            return PrazoDecadencia(
+                None, None, None,
+                "a notificação da penalidade é anterior à conclusão do processo da multa")
+        if tem_defesa_previa is None:
+            if 180 < dias <= 360:
+                return PrazoDecadencia(
+                    None, dias, None,
+                    f"passaram-se {dias} dias e falta informar se houve defesa prévia")
+            limite = 180 if dias <= 180 else 360
+        else:
+            limite = 360 if tem_defesa_previa else 180
+        return PrazoDecadencia(dias > limite, dias, limite, "")
+
+    @staticmethod
     def check_decadencia(data_infracao, data_expedicao_autuacao, data_decisao_final=None,
                          tipo_penalidade=None, data_conclusao_multa=None,
-                         tem_flagrante=None, data_conhecimento_infracao=None):
+                         tem_flagrante=None, data_conhecimento_infracao=None,
+                         data_notificacao_penalidade=None, tem_defesa_previa=None):
         """
         Decadência CTB (Fase 3):
         Avalia Faixa Temporal (FILTRO 1/2/3), Regra Aplicada e Incidência COVID.
@@ -243,6 +286,7 @@ class JariMath:
         data_conclusao_multa: conclusão do processo de multa (FILTRO 3 suspensão/cassação)
         tem_flagrante: True=flagrante, False=sem flagrante, None=não determinado
         data_conhecimento_infracao: data de ciência do órgão (sem flagrante)
+        data_notificacao_penalidade, tem_defesa_previa: ver decadencia_suspensao_cassacao
 
         Retorna: (bool, str) — (decadência configurada?, relatório)
         """
@@ -279,26 +323,20 @@ class JariMath:
             faixa_temporal = "Após 22/10/2021"
 
             if _penalidade_grave:
-                regra_aplicada = "360 dias Instauração — marco: conclusão da multa (art. 24 §1º Res. 844/2021)"
-                if data_conclusao_multa:
-                    data_marco_inicio = JariMath._parse_date(data_conclusao_multa)
-                    dias_marco_notificacao = max(
-                        0, JariMath.calculate_days_diff(data_marco_inicio, data_expedicao_autuacao) - desconto_covid
-                    )
-                else:
-                    dias_marco_notificacao = dias_infracao_notificacao
-                    regra_aplicada += " [AVISO: data_conclusao_multa não informada — usando data_infracao como fallback]"
-
-                if dias_marco_notificacao > 360:
-                    decadencia_encontrada = True
-                    detalhe_calculo = (
-                        f"Instauração excedeu 360 dias a partir da conclusão da multa "
-                        f"({dias_marco_notificacao} dias contabilizados)."
-                    )
+                prazo = JariMath.decadencia_suspensao_cassacao(
+                    data_conclusao_multa, data_notificacao_penalidade, tem_defesa_previa)
+                regra_aplicada = (
+                    "180 dias, ou 360 se houve defesa prévia — marco: conclusão do processo da multa "
+                    "que deu causa à penalidade (art. 282, § 6º, II, e § 7º, CTB)"
+                )
+                decadencia_encontrada = prazo.configurada is True
+                if prazo.pendencia:
+                    detalhe_calculo = f"Prazo não verificado: {prazo.pendencia}."
                 else:
                     detalhe_calculo = (
-                        f"Dentro do limite de 360 dias a partir da conclusão da multa "
-                        f"({dias_marco_notificacao} dias transcorridos)."
+                        f"{prazo.dias} dias entre a conclusão do processo da multa e a notificação da "
+                        f"penalidade; limite de {prazo.limite} dias "
+                        f"{'excedido' if prazo.configurada else 'respeitado'}."
                     )
             else:
                 if tem_flagrante is False and data_conhecimento_infracao:

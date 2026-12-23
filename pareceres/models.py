@@ -166,6 +166,9 @@ class Admissibilidade(models.Model):
     data_instauracao = models.DateField(null=True, blank=True, help_text="Instauração do processo")
     data_totalizacao_pontos = models.DateField(null=True, blank=True)
     data_conclusao_multa = models.DateField(null=True, blank=True)
+    # Defesa prévia no processo de suspensão ou cassação, não na multa original:
+    # define se a decadência é de 180 ou de 360 dias (art. 282, § 6º, II, CTB).
+    tem_defesa_previa = models.BooleanField(null=True, blank=True)
     data_conhecimento_infracao = models.DateField(null=True, blank=True)
 
     # Tipo de penalidade — determina regras de decadência (FILTRO 2/3)

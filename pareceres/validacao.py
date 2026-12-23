@@ -10,6 +10,8 @@ from __future__ import annotations
 import datetime as _dt
 from dataclasses import asdict, dataclass
 
+from .math import JariMath
+
 
 @dataclass
 class ErroValidacao:
@@ -122,6 +124,8 @@ def validar_dados_extraidos(processo) -> list[ErroValidacao]:
 
     if adm is not None and adm.tipo_penalidade == "suspensao":
         erros.extend(_validar_marco_suspensao(processo, adm))
+    if adm is not None and adm.tipo_penalidade in ("suspensao", "cassacao"):
+        erros.extend(_validar_prazo_decadencia(adm))
 
     return erros
 
@@ -133,6 +137,8 @@ def _validar_marco_suspensao(processo, adm) -> list[ErroValidacao]:
     não distingue os dois casos, por isso a falta da data avisa em vez de bloquear.
     """
     data = adm.data_totalizacao_pontos
+    if not data and adm.data_conclusao_multa:
+        return []  # suspensão por infração específica, já com a multa identificada
     if not data:
         return [ErroValidacao(
             campo="data_totalizacao_pontos",
@@ -141,9 +147,8 @@ def _validar_marco_suspensao(processo, adm) -> list[ErroValidacao]:
                 "a prescrição punitiva será contada a partir da data da infração."
             ),
             solucao=(
-                "Se a suspensão for por pontos, informe a data; sem ela, o cálculo pode apontar "
-                "prescrição antes da hora. Se for por infração específica (ex.: art. 165), "
-                "deixe em branco e avance."
+                "Escolha a origem da suspensão e informe a data de encerramento da multa. Na "
+                "suspensão por pontos, sem essa data, o cálculo pode apontar prescrição antes da hora."
             ),
         )]
     if (adm.data_infracao and data < adm.data_infracao) or (
@@ -158,6 +163,28 @@ def _validar_marco_suspensao(processo, adm) -> list[ErroValidacao]:
             solucao="Confira a data: é dela que parte a contagem da prescrição punitiva.",
         )]
     return []
+
+
+def _validar_prazo_decadencia(adm) -> list[ErroValidacao]:
+    """Aviso (não bloqueante) quando faltam dados para verificar a decadência.
+
+    Só a partir de 22/10/2021 ela se aplica à suspensão e à cassação.
+    """
+    if not adm.data_infracao or adm.data_infracao < LIMIAR_FILTRO2:
+        return []
+    prazo = JariMath.decadencia_suspensao_cassacao(
+        adm.data_conclusao_multa, adm.data_np, adm.tem_defesa_previa)
+    if not prazo.pendencia:
+        return []
+    return [ErroValidacao(
+        campo="data_conclusao_multa",
+        mensagem=f"A decadência não pôde ser verificada: {prazo.pendencia}.",
+        solucao=(
+            "Confira o encerramento da multa que deu causa à penalidade, a notificação da "
+            "suspensão ou cassação e se houve defesa prévia nesse processo. Sem isso, o sistema "
+            "não aponta decadência."
+        ),
+    )]
 
 
 # ── 3→4/5: Admissibilidade confirmação ───────────────────────────────────────

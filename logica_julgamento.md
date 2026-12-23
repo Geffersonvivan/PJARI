@@ -243,7 +243,7 @@ return data_sessao > aniversario
 |--------|---------------------|-------|
 | **FILTRO 1** | Até 11/04/2021 (inclusive) | **NÃO SE APLICA** — decadência 180/360 dias PROIBIDA (CETRAN/SC 381/2022). Análise apenas por prescrição punitiva. |
 | **FILTRO 2** | 12/04/2021 a 21/10/2021 | Multa/Advertência: 180 dias (flagrante) ou 360 dias (sem flagrante). Suspensão/Cassação: **NÃO SE APLICA** (Nota CETRAN/SC 02/03/2023). |
-| **FILTRO 3** | A partir de 22/10/2021 | Todas as penalidades. Multa com flagrante: 180 dias da infração. Multa sem flagrante: 360 dias do conhecimento. Suspensão/Cassação: 360 dias da conclusão da multa. |
+| **FILTRO 3** | A partir de 22/10/2021 | Todas as penalidades. Multa com flagrante: 180 dias da infração. Multa sem flagrante: 360 dias do conhecimento. Suspensão/Cassação: 180 dias da conclusão da multa até a notificação da penalidade, ou 360 se houve defesa prévia nesse processo. |
 
 **COVID-19 (Res. CONTRAN 782/2020)**:
 - Período de suspensão: 20/03/2020 a 30/11/2020 (256 dias corridos).

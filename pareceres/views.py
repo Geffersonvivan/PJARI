@@ -661,6 +661,10 @@ def api_confirmar_dados(request, pk):
     # por infração específica, em que a contagem parte da data da infração.
     if "data_totalizacao_pontos" in body:
         adm.data_totalizacao_pontos = _parse((body["data_totalizacao_pontos"] or "").strip())
+    if "data_conclusao_multa" in body:
+        adm.data_conclusao_multa = _parse((body["data_conclusao_multa"] or "").strip())
+    if "tem_defesa_previa" in body:
+        adm.tem_defesa_previa = {"sim": True, "nao": False}.get(body["tem_defesa_previa"])
 
     adm.save()
 
@@ -781,6 +785,8 @@ def api_dados_extraidos(request, pk):
         "data_np": _fmt(adm.data_np) if adm else "",
         "data_instauracao": _fmt(adm.data_instauracao) if adm else "",
         "data_totalizacao_pontos": _fmt(adm.data_totalizacao_pontos) if adm else "",
+        "data_conclusao_multa": _fmt(adm.data_conclusao_multa) if adm else "",
+        "tem_defesa_previa": {True: "sim", False: "nao"}.get(adm.tem_defesa_previa, "") if adm else "",
         "tipo_penalidade": adm.tipo_penalidade if adm else extracao.get("tipo_penalidade", ""),
         "gemini_raw": extracao,
         "confianca": {

@@ -34,6 +34,15 @@ FUNDAMENTO_ANTES_DECADENCIA_CTB = (
     "e não os 180/360 dias do art. 282 do CTB"
 )
 
+FUNDAMENTO_TRANSICAO_SUSPENSAO = (
+    "Infração de 12/04/2021 a 21/10/2021: decadência não se aplica à suspensão e à cassação "
+    "(Nota CETRAN/SC 02/03/2023); aplica-se a Lei 9.873/1999"
+)
+
+RESOLUCAO_PRAZO_SUSPENSAO = (
+    "Resolução CONTRAN 723/2018, art. 8º, § 3º (redação da Resolução 844/2021)"
+)
+
 # (flag efetiva da Admissibilidade, tipo, rótulo, fundamento)
 _PRESCRICOES = (
     ("flag_prescricao_intercorrente_bienal", "intercorrente_bienal", "Intercorrente bienal",
@@ -98,24 +107,25 @@ def _rebatimento(tese):
 
 
 def _fundamento_decadencia(adm):
-    """Base legal da decadência conforme o filtro temporal da infração.
+    """Base legal da decadência conforme a data da infração e a penalidade.
 
-    Antes de 12/04/2021 a regra é informada mesmo com decadência "nao". Nos
-    demais casos só há fundamento quando a decadência foi reconhecida. Sem data
-    ou sem penalidade não se presume a base legal.
+    Aparece com decadência "sim" ou "nao", para dar subsídio ao membro julgador.
+    Sem data ou sem penalidade não se presume a base legal.
     """
     if adm is None or adm.data_infracao is None:
         return None
     if adm.data_infracao < _INICIO_DECADENCIA_CTB:
         return FUNDAMENTO_ANTES_DECADENCIA_CTB
-    if not adm.flag_decadencia:
-        return None
     apos_14229 = adm.data_infracao >= _INICIO_LEI_14229
     if adm.tipo_penalidade in ("multa", "advertencia"):
         leis = "Leis 14.071/2020 e 14.229/2021" if apos_14229 else "Lei 14.071/2020"
-        return f"CTB art. 282, § 6º-A; {leis}"
-    if adm.tipo_penalidade in ("suspensao", "cassacao") and apos_14229:
-        return "CTB art. 282, § 6º-A; Resolução CONTRAN 844/2021, art. 24, § 1º"
+        return f"CTB art. 282, §§ 6º e 7º; {leis}"
+    if adm.tipo_penalidade in ("suspensao", "cassacao"):
+        if not apos_14229:
+            return FUNDAMENTO_TRANSICAO_SUSPENSAO
+        base = "CTB art. 282, § 6º, II, e § 7º; Leis 14.071/2020 e 14.229/2021"
+        # O § 3º da resolução trata só da suspensão do direito de dirigir.
+        return f"{base}; {RESOLUCAO_PRAZO_SUSPENSAO}" if adm.tipo_penalidade == "suspensao" else base
     return None
 
 
@@ -184,7 +194,7 @@ def _linhas_campos(processo, campos):
         return {"rotulo": rotulo, "valores": [valor or NAO_CONSTA, *detalhes]}
 
     fundamento = campos["decadencia_fundamento"]
-    if fundamento is None and campos["decadencia"] == "sim":
+    if fundamento is None and campos["decadencia"] is not None:
         fundamento = NAO_CONSTA.lower()
 
     return [

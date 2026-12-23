@@ -99,6 +99,7 @@ class CalculoETextoTest(MarcoBase):
         adm = self._calcular(self._processo(data_totalizacao_pontos=ENCERRAMENTO))
         self.assertFalse(adm.has_prescricao_punitiva)
         self.assertIn("não se configurou", self.texto_31)
+        self.assertIn("não ultrapassou o prazo de cinco anos (Lei 9.873/1999, art. 1º).", self.texto_31)
         self.assertIn("11/05/2021", self.texto_31)
         self.assertIn("dia seguinte ao encerramento da instância administrativa da multa", self.texto_31)
         self.assertNotIn("01/03/2018", self.texto_31)
@@ -146,7 +147,8 @@ class CalculoETextoTest(MarcoBase):
         self.assertEqual(texto_sem.split("\n\n")[1], (
             "A prescrição punitiva quinquenal da Lei 9.873/99 ocorreu entre a data da infração em "
             "01/03/2018 e a presente sessão de julgamento em 15/06/2025. O prazo de cinco anos foi "
-            "ultrapassado. Configura-se a prescrição punitiva pela superação do prazo legal estabelecido. "
+            "ultrapassado. Configura-se a prescrição punitiva pela superação do prazo legal estabelecido "
+            "(Lei 9.873/1999, art. 1º). "
             "O prazo prescricional foi acrescido de 256 dias em razão da suspensão de prazos pela "
             "Resolução CONTRAN 782/2020 (COVID-19)."
         ))

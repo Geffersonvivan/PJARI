@@ -402,24 +402,40 @@ class TestDecadenciaFiltro3(TestCase):
         )
         self.assertFalse(decad)
 
-    def test_suspensao_360_da_conclusao_multa(self):
-        infracao = datetime.date(2022, 1, 1)
-        conclusao_multa = datetime.date(2022, 6, 1)
-        instauracao = conclusao_multa + datetime.timedelta(days=370)
-        decad, relat = JariMath.check_decadencia(
-            infracao, instauracao, tipo_penalidade="suspensao", data_conclusao_multa=conclusao_multa
+    def _suspensao(self, dias, defesa, tipo="suspensao", conclusao=datetime.date(2022, 6, 1)):
+        return JariMath.check_decadencia(
+            datetime.date(2022, 1, 1), datetime.date(2022, 1, 20), tipo_penalidade=tipo,
+            data_conclusao_multa=conclusao,
+            data_notificacao_penalidade=datetime.date(2022, 6, 1) + datetime.timedelta(days=dias),
+            tem_defesa_previa=defesa,
         )
-        self.assertTrue(decad)
-        self.assertIn("360", relat)
 
-    def test_suspensao_dentro_360(self):
-        infracao = datetime.date(2022, 1, 1)
-        conclusao_multa = datetime.date(2022, 6, 1)
-        instauracao = conclusao_multa + datetime.timedelta(days=350)
-        decad, _ = JariMath.check_decadencia(
-            infracao, instauracao, tipo_penalidade="suspensao", data_conclusao_multa=conclusao_multa
+    def test_suspensao_e_cassacao_180_ou_360_da_conclusao_da_multa(self):
+        casos = (  # (dias, defesa prévia, decadência)
+            (180, False, False), (181, False, True), (360, True, False), (361, True, True),
+            (180, None, False), (361, None, True),
         )
-        self.assertFalse(decad)
+        for tipo in ("suspensao", "cassacao"):
+            for dias, defesa, esperado in casos:
+                with self.subTest(tipo=tipo, dias=dias, defesa=defesa):
+                    decad, relat = self._suspensao(dias, defesa, tipo)
+                    self.assertEqual(decad, esperado)
+                    self.assertIn(f"{dias} dias", relat)
+                    self.assertNotIn("não verificado", relat)
+
+    def test_suspensao_com_dado_faltando_nao_presume(self):
+        for descricao, resultado in (
+            ("falta informar se houve defesa prévia", self._suspensao(200, None)),
+            ("falta a data de conclusão", self._suspensao(900, False, conclusao=None)),
+            ("anterior à conclusão", self._suspensao(-1, False)),
+            ("falta a data da notificação", JariMath.check_decadencia(
+                datetime.date(2022, 1, 1), datetime.date(2026, 1, 1), tipo_penalidade="suspensao",
+                data_conclusao_multa=datetime.date(2022, 6, 1), tem_defesa_previa=False)),
+        ):
+            with self.subTest(descricao):
+                self.assertFalse(resultado[0])
+                self.assertIn("Prazo não verificado", resultado[1])
+                self.assertIn(descricao, resultado[1])
 
     def test_primeiro_dia_filtro3(self):
         infracao = datetime.date(2021, 10, 22)

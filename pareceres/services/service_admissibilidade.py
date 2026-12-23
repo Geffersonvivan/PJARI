@@ -37,6 +37,34 @@ def _contagem_punitiva(processo, adm):
     )
 
 
+def _texto_decadencia_suspensao_cassacao(adm, configurada):
+    """Item 3.4 na suspensão e na cassação, infração a partir de 22/10/2021.
+
+    As datas só entram quando sustentam a decisão: se o julgador decidiu diferente do
+    cálculo, ou se falta dado, o texto não apresenta uma conta que não a justifica.
+    """
+    conclusao = (
+        "A decadência configurou-se no presente caso." if configurada
+        else "A decadência não se configurou no presente caso."
+    )
+    prazo = JariMath.decadencia_suspensao_cassacao(
+        adm.data_conclusao_multa, adm.data_np, adm.tem_defesa_previa)
+    if prazo.configurada is not configurada:
+        return (
+            f"{conclusao} O prazo é de 180 dias, ou de 360 dias se houver defesa prévia, contado da "
+            "conclusão do processo administrativo da penalidade que lhe deu causa "
+            "(CTB, art. 282, § 6º, II, e § 7º)."
+        )
+    defesa = {True: ", com defesa prévia", False: ", sem defesa prévia", None: ""}[adm.tem_defesa_previa]
+    return (
+        f"{conclusao} Entre a conclusão do processo administrativo da multa que deu causa à penalidade, "
+        f"em {adm.data_conclusao_multa.strftime('%d/%m/%Y')}, e a notificação da penalidade, em "
+        f"{adm.data_np.strftime('%d/%m/%Y')}, transcorreram {prazo.dias} dias, "
+        f"{'acima' if configurada else 'dentro'} do prazo de {prazo.limite} dias{defesa} "
+        "(CTB, art. 282, § 6º, II, e § 7º)."
+    )
+
+
 def gerar_texto_prescricao_decadencia(processo, adm, *, usar_flags_julgador=False):
     """
     Gera o bloco determinístico 3.1-3.4 (Prescrição e Decadência).
@@ -94,14 +122,16 @@ def gerar_texto_prescricao_decadencia(processo, adm, *, usar_flags_julgador=Fals
             f"A prescrição punitiva quinquenal da Lei 9.873/99 ocorreu entre "
             f"{_inicio_frase} e a presente sessão de julgamento em {_fmt(processo.data_sessao)}. "
             f"O prazo de cinco anos foi ultrapassado{_covid_frase}. "
-            f"Configura-se a prescrição punitiva pela superação do prazo legal estabelecido.{_covid_desconto}"
+            f"Configura-se a prescrição punitiva pela superação do prazo legal estabelecido "
+            f"(Lei 9.873/1999, art. 1º).{_covid_desconto}"
         )
     else:
         texto_31 = (
             f"A prescrição punitiva quinquenal da Lei 9.873/99 não se configurou. "
             f"O intervalo entre {_inicio_frase} "
             f"e a sessão de julgamento em {_fmt(processo.data_sessao)} "
-            f"não ultrapassou o prazo de cinco anos{_covid_frase}.{_covid_desconto}"
+            f"não ultrapassou o prazo de cinco anos{_covid_frase} "
+            f"(Lei 9.873/1999, art. 1º).{_covid_desconto}"
         )
 
     # 3.2 Prescrição intercorrente trienal
@@ -154,10 +184,10 @@ def gerar_texto_prescricao_decadencia(processo, adm, *, usar_flags_julgador=Fals
     # 3.4 Decadência
     # Determinar regime: infração < 12/04/2021 → vedada retroatividade
     _antes_contran = data_infracao and data_infracao < datetime.date(2021, 4, 12)
-    _susp_cassacao = (
-        adm.tipo_penalidade and adm.tipo_penalidade.lower() in ("suspensao", "cassacao")
-        and data_infracao and data_infracao < datetime.date(2021, 10, 22)
-    )
+    _regime_14229 = data_infracao and data_infracao >= datetime.date(2021, 10, 22)
+    _penalidade_grave = (adm.tipo_penalidade or "").lower() in ("suspensao", "cassacao")
+    _susp_cassacao = _penalidade_grave and not _regime_14229
+    _suspensao_ou_cassacao = _penalidade_grave and _regime_14229
 
     if _antes_contran and not f_decadencia:
         texto_34 = (
@@ -174,6 +204,8 @@ def gerar_texto_prescricao_decadencia(processo, adm, *, usar_flags_julgador=Fals
             "exclusivamente a multas e advertências neste período, não se aplicando a penalidades "
             "de suspensão ou cassação. A análise foi encaminhada à Prescrição Punitiva (Lei 9.873/1999)."
         )
+    elif _suspensao_ou_cassacao:
+        texto_34 = _texto_decadencia_suspensao_cassacao(adm, bool(f_decadencia))
     elif f_decadencia:
         texto_34 = (
             f"A decadência configurou-se no presente caso. A infração ocorreu em {_fmt(data_infracao)}."
@@ -261,6 +293,8 @@ def execute(processo) -> ServiceResult:
         data_conclusao_multa=adm.data_conclusao_multa,
         tem_flagrante=adm.tem_flagrante,
         data_conhecimento_infracao=adm.data_conhecimento_infracao,
+        data_notificacao_penalidade=data_np,
+        tem_defesa_previa=adm.tem_defesa_previa,
     )
     adm.has_decadencia = decad_bool
 
@@ -370,6 +404,11 @@ def execute(processo) -> ServiceResult:
         _linhas_tabela.append(
             "| Encerramento da multa que atingiu o limite de pontos | "
             f"{_fmt_tab(adm.data_totalizacao_pontos)} | Informado pelo MJ |"
+        )
+    if adm.data_conclusao_multa and adm.tipo_penalidade in ("suspensao", "cassacao"):
+        _linhas_tabela.append(
+            "| Conclusão do processo da multa que deu causa à penalidade | "
+            f"{_fmt_tab(adm.data_conclusao_multa)} | Informado pelo MJ |"
         )
     adm.tabela_datas_sensiveis = "\n".join(_linhas_tabela)
 

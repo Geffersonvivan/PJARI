@@ -594,8 +594,12 @@
           var sel = document.getElementById("field-tipo-penalidade");
           if (sel) sel.value = data.tipo_penalidade;
         }
-        setExtractedDateField("data-totalizacao-pontos", data.data_totalizacao_pontos);
-        atualizarMarcoSuspensao();
+        // Por pontos, a data do limite de pontos é a mesma do encerramento da multa.
+        setExtractedDateField("data-conclusao-multa", data.data_conclusao_multa || data.data_totalizacao_pontos);
+        setExtractedField("origem-suspensao", data.data_totalizacao_pontos ? "pontos"
+          : (data.data_conclusao_multa ? "infracao" : ""));
+        setExtractedField("defesa-previa", data.tem_defesa_previa);
+        atualizarMultaOrigem();
 
         // Data sessão (extraída do PDF ou já existente)
         if (data.data_sessao) {
@@ -620,15 +624,17 @@
       .catch(() => {});
   }
 
-  // O marco da multa que atingiu o limite de pontos só existe na suspensão.
-  function atualizarMarcoSuspensao() {
+  // A multa de origem só importa na suspensão e na cassação; "por pontos", só na suspensão.
+  function atualizarMultaOrigem() {
     var sel = document.getElementById("field-tipo-penalidade");
-    var bloco = document.getElementById("bloco-totalizacao-pontos");
-    if (sel && bloco) bloco.classList.toggle("hidden", sel.value !== "suspensao");
+    var bloco = document.getElementById("bloco-multa-origem");
+    if (!sel || !bloco) return;
+    bloco.classList.toggle("hidden", sel.value !== "suspensao" && sel.value !== "cassacao");
+    document.getElementById("bloco-origem-suspensao").classList.toggle("hidden", sel.value !== "suspensao");
   }
 
   var selPenalidade = document.getElementById("field-tipo-penalidade");
-  if (selPenalidade) selPenalidade.addEventListener("change", atualizarMarcoSuspensao);
+  if (selPenalidade) selPenalidade.addEventListener("change", atualizarMultaOrigem);
 
   function setExtractedField(name, value) {
     var field = document.getElementById("field-" + name);
@@ -721,6 +727,16 @@
       if (errMsg) errMsg.remove();
 
       var tipoPenalidade = document.getElementById("field-tipo-penalidade").value;
+      // Fora da suspensão e da cassação os campos ficam ocultos: não enviar o que o julgador não vê.
+      var temMultaOrigem = tipoPenalidade === "suspensao" || tipoPenalidade === "cassacao";
+      var dataMulta = temMultaOrigem ? document.getElementById("field-data-conclusao-multa").value : "";
+      var origemSuspensao = tipoPenalidade === "suspensao"
+        ? document.getElementById("field-origem-suspensao").value : "";
+      if (tipoPenalidade === "suspensao" && dataMulta && !origemSuspensao) {
+        pjToast("Escolha a origem da suspensão: por pontos ou por infração específica.");
+        document.getElementById("field-origem-suspensao").focus();
+        return;
+      }
       var body = {
         data_sessao: formDados.querySelector('[name="data_sessao"]').value,
         pa: document.getElementById("field-pa").value,
@@ -733,9 +749,9 @@
         data_np: document.getElementById("field-data-np").value,
         data_instauracao: document.getElementById("field-data-instauracao").value,
         tipo_penalidade: tipoPenalidade,
-        // Fora da suspensão o campo fica oculto: não enviar valor que o julgador não vê.
-        data_totalizacao_pontos: tipoPenalidade === "suspensao"
-          ? document.getElementById("field-data-totalizacao-pontos").value : "",
+        data_conclusao_multa: dataMulta,
+        data_totalizacao_pontos: origemSuspensao === "pontos" ? dataMulta : "",
+        tem_defesa_previa: temMultaOrigem ? document.getElementById("field-defesa-previa").value : "",
       };
 
       // dispensa: "force_validacao" (avisos) ou "force" (avisos e divergências com o PDF)

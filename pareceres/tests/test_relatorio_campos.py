@@ -7,7 +7,11 @@ from django.test import Client, TestCase
 
 from pareceres.models import Admissibilidade, AnaliseTese, Pasta, Processo
 from pareceres.services.service_teses import TITULO_SEM_TESES, _distribuir_fundamentacao
-from pareceres.views_relatorio import FUNDAMENTO_ANTES_DECADENCIA_CTB, _montar_item
+from pareceres.views_relatorio import (
+    FUNDAMENTO_ANTES_DECADENCIA_CTB,
+    FUNDAMENTO_TRANSICAO_SUSPENSAO,
+    _montar_item,
+)
 
 ACOLHER = "A notificação fictícia não comprova a entrega."
 REBATER_1 = "O agente tem fé pública para atestar os sinais; o art. 277 do CTB admite outros meios de prova."
@@ -164,13 +168,17 @@ class CamposRelatorioTest(CamposBase):
             # (data da infração, penalidade, decadência, fundamento esperado)
             (date(2021, 4, 11), "multa", False, FUNDAMENTO_ANTES_DECADENCIA_CTB),
             (date(2021, 4, 11), "suspensao", True, FUNDAMENTO_ANTES_DECADENCIA_CTB),
-            (date(2021, 4, 12), "multa", False, None),
-            (date(2021, 4, 12), "multa", True, "CTB art. 282, § 6º-A; Lei 14.071/2020"),
-            (date(2021, 10, 21), "suspensao", True, None),
+            (date(2021, 4, 12), "multa", False, "CTB art. 282, §§ 6º e 7º; Lei 14.071/2020"),
+            (date(2021, 4, 12), "multa", True, "CTB art. 282, §§ 6º e 7º; Lei 14.071/2020"),
+            (date(2021, 10, 21), "suspensao", False, FUNDAMENTO_TRANSICAO_SUSPENSAO),
             (date(2021, 10, 22), "advertencia", True,
-             "CTB art. 282, § 6º-A; Leis 14.071/2020 e 14.229/2021"),
+             "CTB art. 282, §§ 6º e 7º; Leis 14.071/2020 e 14.229/2021"),
             (date(2021, 10, 22), "cassacao", True,
-             "CTB art. 282, § 6º-A; Resolução CONTRAN 844/2021, art. 24, § 1º"),
+             "CTB art. 282, § 6º, II, e § 7º; Leis 14.071/2020 e 14.229/2021"),
+            (date(2021, 10, 22), "suspensao", False,
+             "CTB art. 282, § 6º, II, e § 7º; Leis 14.071/2020 e 14.229/2021; "
+             "Resolução CONTRAN 723/2018, art. 8º, § 3º (redação da Resolução 844/2021)"),
+            (date(2023, 1, 1), "", False, None),
             (date(2023, 1, 1), "", True, None),
             (None, "multa", True, None),
         )
@@ -180,9 +188,8 @@ class CamposRelatorioTest(CamposBase):
                 self._adm(p, data_infracao=data, tipo_penalidade=penalidade, has_decadencia=decadencia)
                 item = self._item(p)
                 self.assertEqual(item["campos"]["decadencia_fundamento"], esperado)
-                if decadencia and esperado is None:
-                    self.assertEqual(
-                        self._linhas(item)["Decadência"], ["Sim", "Fundamento: não consta"])
+                self.assertEqual(self._linhas(item)["Decadência"], [
+                    "Sim" if decadencia else "Não", f"Fundamento: {esperado or 'não consta'}"])
 
 
 class CamposNaTelaENoPdfTest(CamposBase):
