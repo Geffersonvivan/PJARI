@@ -496,6 +496,26 @@
                 <svg class="pj-select__caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
               </div>
             </div>
+
+            <!-- Marco da prescrição punitiva na suspensão por pontos (exibido via wizard.js) -->
+            <div id="bloco-totalizacao-pontos" class="pj-field mt-4 hidden">
+              <label class="pj-label" for="field-data-totalizacao-pontos">
+                Encerramento da multa que atingiu o limite de pontos
+              </label>
+              <div class="relative">
+                <input type="date" name="data_totalizacao_pontos" id="field-data-totalizacao-pontos"
+                       onclick="this.showPicker()" aria-describedby="ajuda-totalizacao-pontos"
+                       class="pj-input date-paste" style="padding-right:4.5rem;cursor:pointer">
+                <button type="button" class="btn-colar-data" title="Colar data copiada">
+                  <i class="ph ph-clipboard-text"></i>
+                </button>
+              </div>
+              <p id="ajuda-totalizacao-pontos" class="pj-help">
+                Data em que se encerrou a instância administrativa da multa que fez o condutor atingir ou
+                ultrapassar o limite de pontos. A prescrição punitiva é contada a partir do dia seguinte.
+                Se a suspensão for por infração específica (ex.: art. 165), deixe em branco.
+              </p>
+            </div>
           </div>
 
           <!-- Botão confirmar -->
@@ -989,7 +1009,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/wizard.js' %}?v=20261218a"></script>
+<script src="{% static 'js/wizard.js' %}?v=20261223a"></script>
 <script>
 (function(){
   var _pdfCollapsed = false;

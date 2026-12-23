@@ -249,7 +249,7 @@ Verificações que faltam:
 - Recarregar a Res. 923/2022 com OCR nas páginas 4 a 7, e mudar a carga para decidir o OCR página a página em vez de por arquivo.
 - Comparar `P_jari/ROTEIRO_JULGAMENTO LLM/ROTEIRO_PARECER LLM.docx` com a spec `logica-pjari_v2.md`, e os dois modelos de parecer em Word com o PDF que o sistema gera.
 - Com os PDFs originais: testar divisão por artigo com a formatação real e tirar cabeçalhos e rodapés de página do texto.
-- **Pergunta 4 das seis frentes, respondida com os dados reais em 03/12:** das 174 admissibilidades de produção, nenhuma tem `tem_flagrante` marcado nem `data_conhecimento_infracao`, `data_conclusao_multa` ou `data_totalizacao_pontos` preenchidas. Confirma o achado N1 da frente 1: ninguém alimenta esses campos, então a decadência de multa é sempre calculada com dado ausente.
+- **Pergunta 4 das seis frentes, respondida com os dados reais em 03/12:** das 174 admissibilidades de produção, nenhuma tem `tem_flagrante` marcado nem `data_conhecimento_infracao`, `data_conclusao_multa` ou `data_totalizacao_pontos` preenchidas. Confirma o achado N1 da frente 1: ninguém alimenta esses campos, então a decadência de multa é sempre calculada com dado ausente. **Atualização de 23/12/2026:** `data_totalizacao_pontos` passou a ser informada no passo 2 (só em suspensão) e define o marco da prescrição punitiva, no cálculo e no texto 3.1 do parecer. Os outros três campos seguem sem preenchimento.
 
 ### Limpezas/telas órfãs (ver `docs/telas.md` §10)
 - Agente lateral (chat RAG): endpoints + `ChatMessage` sem UI.

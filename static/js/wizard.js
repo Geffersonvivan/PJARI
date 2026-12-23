@@ -591,6 +591,8 @@
           var sel = document.getElementById("field-tipo-penalidade");
           if (sel) sel.value = data.tipo_penalidade;
         }
+        setExtractedDateField("data-totalizacao-pontos", data.data_totalizacao_pontos);
+        atualizarMarcoSuspensao();
 
         // Data sessão (extraída do PDF ou já existente)
         if (data.data_sessao) {
@@ -614,6 +616,16 @@
       })
       .catch(() => {});
   }
+
+  // O marco da multa que atingiu o limite de pontos só existe na suspensão.
+  function atualizarMarcoSuspensao() {
+    var sel = document.getElementById("field-tipo-penalidade");
+    var bloco = document.getElementById("bloco-totalizacao-pontos");
+    if (sel && bloco) bloco.classList.toggle("hidden", sel.value !== "suspensao");
+  }
+
+  var selPenalidade = document.getElementById("field-tipo-penalidade");
+  if (selPenalidade) selPenalidade.addEventListener("change", atualizarMarcoSuspensao);
 
   function setExtractedField(name, value) {
     var field = document.getElementById("field-" + name);
@@ -705,6 +717,7 @@
       var errMsg = dataInfracaoField.closest("div").parentElement.querySelector(".field-error-msg");
       if (errMsg) errMsg.remove();
 
+      var tipoPenalidade = document.getElementById("field-tipo-penalidade").value;
       var body = {
         data_sessao: formDados.querySelector('[name="data_sessao"]').value,
         recorrente: document.getElementById("field-recorrente").value,
@@ -715,12 +728,16 @@
         data_na: document.getElementById("field-data-na").value,
         data_np: document.getElementById("field-data-np").value,
         data_instauracao: document.getElementById("field-data-instauracao").value,
-        tipo_penalidade: document.getElementById("field-tipo-penalidade").value,
+        tipo_penalidade: tipoPenalidade,
+        // Fora da suspensão o campo fica oculto: não enviar valor que o julgador não vê.
+        data_totalizacao_pontos: tipoPenalidade === "suspensao"
+          ? document.getElementById("field-data-totalizacao-pontos").value : "",
       };
 
-      function enviarConfirmacao(forceFlag) {
+      // dispensa: "force_validacao" (avisos) ou "force" (avisos e divergências com o PDF)
+      function enviarConfirmacao(dispensa) {
         var payload = Object.assign({}, body);
-        if (forceFlag) payload.force = true;
+        if (dispensa) payload[dispensa] = true;
         showLoading("dados-loading");
         if (typeof hidePdfSidebar === "function") hidePdfSidebar();
         startLoadingMessages("dados-loading", ".text-gray-600", [
@@ -736,7 +753,7 @@
             // Erros de validação (HTTP 422)
             if (data.validation_errors) {
               hideLoading("dados-loading");
-              handleValidationErrors(data, function() { enviarConfirmacao(true); });
+              handleValidationErrors(data, function() { enviarConfirmacao("force_validacao"); });
               return;
             }
             // Divergências detectadas (HTTP 409)
@@ -748,7 +765,7 @@
               });
               msg += "\nDeseja avançar mesmo assim? (Os dados INFORMADOS serão utilizados)";
               if (confirm(msg)) {
-                enviarConfirmacao(true);
+                enviarConfirmacao("force");
               }
               return;
             }
@@ -766,7 +783,7 @@
             pjToast(e && e.message ? e.message : "Erro de conexão.");
           });
       }
-      enviarConfirmacao(false);
+      enviarConfirmacao(null);
     });
   }
 
