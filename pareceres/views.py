@@ -24,6 +24,7 @@ from .validacao import (
     erros_to_response,
     validar_admissibilidade,
     validar_dados_extraidos,
+    validar_numero_processo,
     validar_parecer,
     validar_teses,
 )
@@ -617,6 +618,14 @@ def api_confirmar_dados(request, pk):
         except (ValueError, TypeError):
             return None
 
+    # Número do processo: fica como o julgador digitou e pode ser apagado ou corrigido.
+    if "pa" in body:
+        numero = str(body["pa"] or "").strip()
+        erros_numero = validar_numero_processo(numero)
+        if erros_numero:
+            return JsonResponse(erros_to_response(erros_numero), status=422)
+        processo.pa = numero
+
     # Data da sessão
     data_sessao = body.get("data_sessao", "").strip()
     if data_sessao:
@@ -761,6 +770,7 @@ def api_dados_extraidos(request, pk):
     confianca = extracao.get("confianca", {})
 
     return JsonResponse({
+        "pa": processo.pa or "",
         "recorrente": processo.recorrente or "",
         "prazo_final": _fmt(processo.prazo_final),
         "data_protocolo": _fmt(processo.data_protocolo),

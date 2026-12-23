@@ -577,6 +577,8 @@
   function loadDadosExtraidos() {
     api(urls.dadosExtraidos)
       .then((data) => {
+        setExtractedField("pa", data.pa);
+        document.getElementById("field-pa").dispatchEvent(new Event("change")); // tira o destaque de "preencher"
         setExtractedField("recorrente", data.recorrente);
         setExtractedField("paginas-defesa", data.paginas_defesa);
 
@@ -720,6 +722,7 @@
       var tipoPenalidade = document.getElementById("field-tipo-penalidade").value;
       var body = {
         data_sessao: formDados.querySelector('[name="data_sessao"]').value,
+        pa: document.getElementById("field-pa").value,
         recorrente: document.getElementById("field-recorrente").value,
         prazo_final: document.getElementById("field-prazo-final").value,
         data_protocolo: document.getElementById("field-data-protocolo").value,

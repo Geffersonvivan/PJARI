@@ -235,7 +235,7 @@ Pontos factuais a ter em mente (candidatos a limpeza ou conclusão):
 1. **Agente lateral (chat RAG):** os endpoints `api_agente_mensagem`/`api_agente_historico` (`views.py:1087`) e o model `ChatMessage` existem, mas **nenhum template os chama** — funcionalidade sem UI.
 2. **Tipos de documento `autuacao` e `ata`:** previstos em `Documento.TIPO_CHOICES` e checados no wizard (`has_autuacao`/`has_ata`), mas o upload só aceita o **consolidado** — os outros dois nunca são preenchidos.
 3. **Fluxo anônimo parcial:** `processo_novo`/`processo_wizard` aceitam anônimo por `session_key`, mas as APIs do wizard exigem `user` autenticado — o anônimo trava logo após criar o processo.
-4. **Rótulo "Identificação" no stepper:** o passo 1 aparece como "Identificação", mas a fase `documentos` é upload de PDF; `pa`/`sgpe` do `Processo` não são coletados por tela (ficam em branco, preenchidos só no admin).
+4. **Rótulo "Identificação" no stepper:** o passo 1 aparece como "Identificação", mas a fase `documentos` é upload de PDF; `sgpe` do `Processo` não é coletado por tela (fica em branco, preenchido só no admin). O número do processo (`pa`) é digitado pelo julgador no passo 2.
 5. **`feedback_*` do parecer:** a API existe, mas não há UI que a acione nos passos 5/6.
 6. **`DocumentoNormativo`:** base do RAG, alimentada por management command (`ingerir_normativos`), sem tela nem admin.
 

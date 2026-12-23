@@ -349,6 +349,16 @@
         <!-- Form -->
         <form id="form-dados-extraidos" class="space-y-4">
 
+          <!-- Número do processo (digitado pelo julgador; a extração não traz) -->
+          <div>
+            <label class="pj-label flex items-center gap-1 mb-1" for="field-pa">
+              Número do Processo
+            </label>
+            <input type="text" name="pa" id="field-pa" maxlength="100" autocomplete="off"
+                   placeholder="Ex: 12345/2024"
+                   class="manual-field pj-input pj-input--manual">
+          </div>
+
           <!-- Recorrente (preenchido pela extração) -->
           <div>
             <label class="pj-label flex items-center gap-1 mb-1">
@@ -1009,7 +1019,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/wizard.js' %}?v=20261223a"></script>
+<script src="{% static 'js/wizard.js' %}?v=20261223b"></script>
 <script>
 (function(){
   var _pdfCollapsed = false;

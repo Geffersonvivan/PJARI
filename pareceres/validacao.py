@@ -46,8 +46,29 @@ def validar_upload_documentos(processo) -> list[ErroValidacao]:
 # ── 2→3: Dados extraídos → Admissibilidade ──────────────────────────────────
 
 
+def validar_numero_processo(numero: str) -> list[ErroValidacao]:
+    """Barra número maior que o campo do banco, antes de salvar qualquer dado."""
+    from .models import Processo
+    limite = Processo._meta.get_field("pa").max_length
+    if len(numero) <= limite:
+        return []
+    return [ErroValidacao(
+        campo="pa",
+        mensagem=f"O Número do Processo tem {len(numero)} caracteres e o limite é {limite}.",
+        solucao="Confira se foi colado algum texto além do número.",
+        bloqueante=True,
+    )]
+
+
 def validar_dados_extraidos(processo) -> list[ErroValidacao]:
     erros = []
+
+    if not processo.pa.strip():
+        erros.append(ErroValidacao(
+            campo="pa",
+            mensagem="Número do Processo não informado.",
+            solucao="Preencha o número do processo. Sem ele, o parecer em PDF e o relatório mensal saem sem essa informação.",
+        ))
 
     if not processo.data_sessao:
         erros.append(ErroValidacao(

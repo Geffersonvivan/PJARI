@@ -240,6 +240,7 @@ class E2ERotaDTest(TestCase):
                     return_value=_mock_gemini_client(MOCK_ADMISSIBILIDADE_TEXTO)):
             resp = self._json_post(f"/api/processo/{pk}/confirmar-dados/", {
                 "data_sessao": "2025-06-15",
+                "pa": "12345/2024",
                 "recorrente": "JOAO DA SILVA TESTE",
                 "prazo_final": "2022-07-10",
                 "data_protocolo": "2022-07-05",
@@ -485,6 +486,7 @@ class E2ERotaATest(TestCase):
                     return_value=_mock_gemini_client("Recurso **intempestivo**. Rota A.")):
             resp = self._json_post(f"/api/processo/{pk}/confirmar-dados/", {
                 "data_sessao": "2025-06-15",
+                "pa": "12345/2024",
                 "recorrente": "JOAO DA SILVA TESTE",
                 "prazo_final": "2022-06-01",
                 "data_protocolo": "2022-07-15",
@@ -603,6 +605,7 @@ class E2ERotaBTest(TestCase):
                     return_value=_mock_gemini_client("Prescrição punitiva configurada. Rota B.")):
             resp = self._json_post(f"/api/processo/{pk}/confirmar-dados/", {
                 "data_sessao": "2025-06-15",
+                "pa": "12345/2024",
                 "recorrente": "JOAO DA SILVA TESTE",
                 "prazo_final": "2019-04-15",
                 "data_protocolo": "2019-04-10",
@@ -691,7 +694,7 @@ class APIContractTest(TestCase):
         )
         resp = self.client.get(f"/api/processo/{self.processo.pk}/dados-extraidos/")
         data = resp.json()
-        for field in ("recorrente", "prazo_final", "data_protocolo",
+        for field in ("pa", "recorrente", "prazo_final", "data_protocolo",
                       "paginas_defesa", "data_sessao", "data_infracao",
                       "data_na", "data_np", "data_instauracao", "tipo_penalidade"):
             self.assertIn(field, data, f"Campo '{field}' ausente no contrato")
