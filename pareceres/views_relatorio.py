@@ -2,11 +2,13 @@
 View para Relatório Mensal de Votos.
 
 Consolida todos os processos finalizados de uma pasta mensal
-e gera relatório padronizado com 3 linhas por processo.
+e gera relatório padronizado: cabeçalho, síntese, votos e os campos
+estruturados de cada parecer.
 """
 
 import json
 import logging
+import re
 from datetime import date, datetime
 
 from django.contrib.auth.decorators import login_required
@@ -16,9 +18,47 @@ from django.template.loader import render_to_string
 from django.utils.text import get_text_list
 from django.views.decorators.http import require_POST
 
-from .models import Pasta, Processo
+from .models import Admissibilidade, Pasta, Processo
+from .services.service_teses import is_placeholder_tese
 
 _log = logging.getLogger(__name__)
+
+NAO_CONSTA = "Não consta"
+
+# Marcos dos filtros temporais da decadência (logica-pjari_v2.md, bloco E).
+_INICIO_DECADENCIA_CTB = date(2021, 4, 12)
+_INICIO_LEI_14229 = date(2021, 10, 22)
+
+FUNDAMENTO_ANTES_DECADENCIA_CTB = (
+    "Infração anterior a 12/04/2021: aplicam-se os prazos da Lei 9.873/1999, "
+    "e não os 180/360 dias do art. 282 do CTB"
+)
+
+# (flag efetiva da Admissibilidade, tipo, rótulo, fundamento)
+_PRESCRICOES = (
+    ("flag_prescricao_intercorrente_bienal", "intercorrente_bienal", "Intercorrente bienal",
+     "CTB art. 285, § 6º, c/c art. 289-A; Lei 14.229/2021"),
+    ("flag_prescricao_intercorrente", "intercorrente_trienal", "Intercorrente trienal",
+     "Lei 9.873/1999, art. 1º, § 1º"),
+    ("flag_prescricao_punitiva", "punitiva_quinquenal", "Punitiva quinquenal",
+     "Lei 9.873/1999, art. 1º"),
+)
+
+# resultado_final → (valor do campo, rótulo). Não conhecido não é deferimento
+# nem indeferimento: tem valor próprio.
+_RESULTADOS = {
+    "DEFERIDO": ("deferido_penalidade_anulada", "Deferido, penalidade anulada"),
+    "INDEFERIDO": ("indeferido_penalidade_mantida", "Indeferido, penalidade mantida"),
+    "NAO_CONHECIDO": ("nao_conhecido", "Não conhecido"),
+}
+
+# Seção "Alternativa (b) – Não acolhimento" da análise da tese (formato definido
+# em prompts/phase_4.py), até a tag de decisão ou o início de outra tese.
+_RE_NAO_ACOLHIMENTO = re.compile(
+    r"Alternativa\s*\(b\)\s*[–—-]\s*Não\s+acolhimento[\s:*]*"
+    r"(.*?)(?=\[DECISAO_TESE|\n[\s*]*Tese\s+\d+\s*[–—-]|\Z)",
+    re.IGNORECASE | re.DOTALL,
+)
 
 
 def _flag_label(valor, nome_positivo, nome_negativo):
@@ -30,8 +70,144 @@ def _flag_label(valor, nome_positivo, nome_negativo):
     return ""
 
 
+def _sim_nao(valor):
+    """True → "sim", False → "nao", None → None (não consta)."""
+    if valor is None:
+        return None
+    return "sim" if valor else "nao"
+
+
+def _data_br(valor):
+    return valor.strftime("%d/%m/%Y") if valor else None
+
+
+def _rebatimento(tese):
+    """Motivo do não acolhimento da tese, sem corte nem reescrita.
+
+    A fundamentação traz as duas alternativas (acolher e não acolher); aqui sai
+    só a segunda, inteira. Tese sem decisão, ou texto fora do formato esperado,
+    devolve None em vez de um trecho que pode não ser o rebatimento.
+    """
+    if tese.acolhida is not False:
+        return None
+    trechos = _RE_NAO_ACOLHIMENTO.findall(tese.fundamentacao or "")
+    if len(trechos) != 1:
+        return None
+    texto = " ".join(trechos[0].replace("**", "").split())
+    return texto.rstrip(" *-") or None
+
+
+def _fundamento_decadencia(adm):
+    """Base legal da decadência conforme o filtro temporal da infração.
+
+    Antes de 12/04/2021 a regra é informada mesmo com decadência "nao". Nos
+    demais casos só há fundamento quando a decadência foi reconhecida. Sem data
+    ou sem penalidade não se presume a base legal.
+    """
+    if adm is None or adm.data_infracao is None:
+        return None
+    if adm.data_infracao < _INICIO_DECADENCIA_CTB:
+        return FUNDAMENTO_ANTES_DECADENCIA_CTB
+    if not adm.flag_decadencia:
+        return None
+    apos_14229 = adm.data_infracao >= _INICIO_LEI_14229
+    if adm.tipo_penalidade in ("multa", "advertencia"):
+        leis = "Leis 14.071/2020 e 14.229/2021" if apos_14229 else "Lei 14.071/2020"
+        return f"CTB art. 282, § 6º-A; {leis}"
+    if adm.tipo_penalidade in ("suspensao", "cassacao") and apos_14229:
+        return "CTB art. 282, § 6º-A; Resolução CONTRAN 844/2021, art. 24, § 1º"
+    return None
+
+
+def _infracao(adm):
+    texto = (adm.infracao_documento or "").strip() if adm else ""
+    # A extração grava só o que cabe no campo: texto no limite foi cortado.
+    if len(texto) >= Admissibilidade._meta.get_field("infracao_documento").max_length:
+        texto += "…"
+    return texto or None
+
+
+def _montar_campos(processo, adm, teses):
+    """Campos estruturados do parecer, direto do banco e sem LLM.
+
+    None significa "não consta": nada é presumido nem completado.
+    """
+    flags = [getattr(adm, flag, None) for flag, *_ in _PRESCRICOES]
+    prescricoes = [
+        {"tipo": tipo, "rotulo": rotulo, "fundamento": fundamento}
+        for (_, tipo, rotulo, fundamento), configurada in zip(_PRESCRICOES, flags)
+        if configurada
+    ]
+    if prescricoes:
+        prescricao = "sim"
+    elif None in flags:
+        # Um tipo sem resposta impede afirmar que não houve prescrição.
+        prescricao = None
+    else:
+        prescricao = "nao"
+
+    tempestivo = getattr(adm, "flag_tempestivo", None)
+    if tempestivo is not None:
+        tempestivo = "tempestivo" if tempestivo else "intempestivo"
+
+    campos = {
+        "numero_processo": processo.pa.strip() or None,
+        "infracao_penalidade": {
+            "infracao": _infracao(adm),
+            "penalidade": (adm.get_tipo_penalidade_display() or None) if adm else None,
+        },
+        "tempestivo": tempestivo,
+        "prescricao": prescricao,
+        "prescricoes": prescricoes,
+        "decadencia": _sim_nao(getattr(adm, "flag_decadencia", None)),
+        "decadencia_fundamento": _fundamento_decadencia(adm),
+        "data_protocolo_recurso": _data_br(processo.data_protocolo),
+        "data_julgamento_recurso": _data_br(processo.data_sessao),
+        "resultado": _RESULTADOS.get(processo.resultado_final, (None, None))[0],
+    }
+    if processo.resultado_final == "INDEFERIDO":
+        campos["teses"] = [
+            {"tese": t.titulo.strip() or None, "rebatimento": _rebatimento(t)}
+            for t in teses if not is_placeholder_tese(t.titulo)
+        ]
+    return campos
+
+
+def _linhas_campos(processo, campos):
+    """Converte os campos em linhas {rotulo, valores} legíveis (tela e PDF)."""
+    rotulos = {
+        "sim": "Sim", "nao": "Não",
+        "tempestivo": "Tempestivo", "intempestivo": "Intempestivo",
+    }
+
+    def linha(rotulo, valor, *detalhes):
+        return {"rotulo": rotulo, "valores": [valor or NAO_CONSTA, *detalhes]}
+
+    fundamento = campos["decadencia_fundamento"]
+    if fundamento is None and campos["decadencia"] == "sim":
+        fundamento = NAO_CONSTA.lower()
+
+    return [
+        linha("Número do processo", campos["numero_processo"]),
+        linha("Infração", campos["infracao_penalidade"]["infracao"]),
+        linha("Penalidade", campos["infracao_penalidade"]["penalidade"]),
+        linha("Tempestividade", rotulos.get(campos["tempestivo"])),
+        linha(
+            "Prescrição", rotulos.get(campos["prescricao"]),
+            *(f"{p['rotulo']}: {p['fundamento']}" for p in campos["prescricoes"]),
+        ),
+        linha(
+            "Decadência", rotulos.get(campos["decadencia"]),
+            *([f"Fundamento: {fundamento}"] if fundamento else []),
+        ),
+        linha("Protocolo do recurso", campos["data_protocolo_recurso"]),
+        linha("Julgamento do recurso", campos["data_julgamento_recurso"]),
+        linha("Resultado", _RESULTADOS.get(processo.resultado_final, (None, None))[1]),
+    ]
+
+
 def _montar_item(processo):
-    """Monta o item do relatório no modelo: cabeçalho + síntese + votos.
+    """Monta o item do relatório: cabeçalho + síntese + votos + campos.
 
     Tudo determinístico — sai direto das flags de Admissibilidade e do
     resultado_final. Sem LLM.
@@ -107,8 +283,12 @@ def _montar_item(processo):
         else:
             voto_subsidiario = "Voto pelo indeferimento."
 
+    campos = _montar_campos(processo, adm, teses)
+
     return {
         "processo": processo,
+        "campos": campos,
+        "linhas_campos": _linhas_campos(processo, campos),
         "numero": numero,
         "cabecalho": cabecalho,
         "sintese": sintese,
