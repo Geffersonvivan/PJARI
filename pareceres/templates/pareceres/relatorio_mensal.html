@@ -39,7 +39,11 @@
   .rm-campos dt { color: var(--ink-subtle); }
   .rm-campos dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
   .rm-campos dd p { margin: 0; }
-  .rm-campos__tese + .rm-campos__tese { margin-top: var(--space-2); }
+  .rm-item .hidden { display: none; } /* vence o display do botão e da etiqueta */
+  .rm-motivo { margin-top: var(--space-3); padding: 10px 14px; border-left: 3px solid var(--success); background: var(--neutral-soft); font-size: 12px; line-height: 1.6; color: var(--ink); overflow-wrap: anywhere; }
+  .rm-motivo p { margin: 0; }
+  .rm-motivo__titulo { font-weight: 600; color: var(--success); }
+  .rm-motivo__tese { margin-top: var(--space-2); }
   @media (max-width: 640px) { .rm-campos__linha { grid-template-columns: minmax(0, 1fr); padding: 4px 0; } }
   @media print {
     nav, #folders-bar, #nav-sessoes, button, a[href*="home"], .btn-editar,
@@ -149,6 +153,18 @@
           <button type="button" class="btn-cancelar-sintese pj-btn pj-btn--secondary pj-btn--sm">Cancelar</button>
         </div>
       </div>
+      {% if "teses" in item.campos %}
+      <!-- Motivo de cada tese recusada -->
+      <div class="rm-motivo">
+        <p class="rm-motivo__titulo">Teses não acolhidas e motivo</p>
+        {% for t in item.campos.teses %}
+        <div class="rm-motivo__tese">
+          <p><strong>{{ forloop.counter }}. {{ t.tese|default:"Tese não consta" }}</strong></p>
+          <p>{{ t.rebatimento|default:"Motivo não consta" }}</p>
+        </div>
+        {% empty %}<p>Não consta</p>{% endfor %}
+      </div>
+      {% endif %}
       <!-- Votos -->
       <div class="rm-votos">
         <p style="font-weight:600">{{ item.voto_principal }}</p>
@@ -162,19 +178,6 @@
           <dd>{% for valor in linha.valores %}<p>{{ valor }}</p>{% endfor %}</dd>
         </div>
         {% endfor %}
-        {% if item.resultado == "INDEFERIDO" %}
-        <div class="rm-campos__linha">
-          <dt>Teses e rebatimento</dt>
-          <dd>
-            {% for t in item.campos.teses %}
-            <div class="rm-campos__tese">
-              <p><strong>Tese:</strong> {{ t.tese|default:"não consta" }}</p>
-              <p><strong>Rebatimento:</strong> {{ t.rebatimento|default:"não consta" }}</p>
-            </div>
-            {% empty %}<p>Não consta</p>{% endfor %}
-          </dd>
-        </div>
-        {% endif %}
       </dl>
     </div>
     {% endfor %}

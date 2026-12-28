@@ -22,7 +22,7 @@ class RelatorioSinteseEditavelTest(TestCase):
     def test_montar_item_usa_override_quando_editado(self):
         item = _montar_item(self.proc)
         self.assertFalse(item["editado"])
-        self.assertIn("Recurso contra", item["sintese"])  # texto gerado
+        self.assertIn("RECURSO INDEFERIDO.", item["sintese"])  # texto gerado
 
         self.proc.relatorio_sintese_editada = "Minha síntese custom."
         self.proc.save()

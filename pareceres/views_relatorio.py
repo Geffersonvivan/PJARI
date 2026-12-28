@@ -15,9 +15,9 @@ from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.template.loader import render_to_string
-from django.utils.text import get_text_list
 from django.views.decorators.http import require_POST
 
+from .math import JariMath
 from .models import Admissibilidade, Pasta, Processo
 from .services.service_teses import is_placeholder_tese
 
@@ -88,6 +88,11 @@ def _sim_nao(valor):
 
 def _data_br(valor):
     return valor.strftime("%d/%m/%Y") if valor else None
+
+
+def _titulo(tese):
+    """Título da tese em uma linha, sem o negrito em markdown que a IA às vezes deixa."""
+    return " ".join(tese.titulo.replace("**", "").split())
 
 
 def _rebatimento(tese):
@@ -175,12 +180,109 @@ def _montar_campos(processo, adm, teses):
         "data_julgamento_recurso": _data_br(processo.data_sessao),
         "resultado": _RESULTADOS.get(processo.resultado_final, (None, None))[0],
     }
-    if processo.resultado_final == "INDEFERIDO":
-        campos["teses"] = [
-            {"tese": t.titulo.strip() or None, "rebatimento": _rebatimento(t)}
-            for t in teses if not is_placeholder_tese(t.titulo)
-        ]
+    # Com prescrição ou decadência o mérito fica prejudicado: não há tese a rebater.
+    recusadas = [
+        {"tese": _titulo(t) or None, "rebatimento": _rebatimento(t)}
+        for t in teses if not is_placeholder_tese(t.titulo)
+        and (processo.resultado_final == "INDEFERIDO" or t.acolhida is False)
+    ]
+    if processo.resultado_final == "INDEFERIDO" or (
+        processo.resultado_final == "DEFERIDO" and recusadas
+        and prescricao != "sim" and campos["decadencia"] != "sim"
+    ):
+        campos["teses"] = recusadas
     return campos
+
+
+# Base legal como o relator a lê no voto (tipo da prescrição → texto).
+_LEI_NA_LEITURA = {
+    "intercorrente_bienal": "ART. 285, § 6º, C/C ART. 289-A DO CTB. LEI 14.229/2021",
+    "intercorrente_trienal": "ART. 1º, § 1º, DA LEI 9.873/1999",
+    "punitiva_quinquenal": "ART. 1º DA LEI 9.873/1999",
+}
+
+
+def _transcurso(processo, tipos):
+    """Tempo entre o protocolo e a sessão, só quando as datas confirmam a prescrição."""
+    protocolo, sessao = processo.data_protocolo, processo.data_sessao
+    if not (protocolo and sessao):
+        return None
+    for tipo, conferir, anos in (
+        ("intercorrente_trienal", JariMath.check_prescription_intercorrente, "TRÊS"),
+        ("intercorrente_bienal", JariMath.check_prescription_intercorrente_bienal, "DOIS"),
+    ):
+        if tipo in tipos and conferir(protocolo, sessao)[0] is True:
+            return f"TRANSCURSO DE MAIS DE {anos} ANOS SEM JULGAMENTO"
+    return None
+
+
+def _sintese_leitura(processo, adm, campos, teses):
+    """Resumo no formato em que o relator lê o voto na sessão.
+
+    Segue os resumos escritos pelo julgador: número, infração, prescrição com a lei,
+    datas, consequência e resultado. Só usa dado gravado; o que falta não aparece.
+    """
+    resultado = processo.resultado_final
+    prescricoes = campos["prescricoes"]
+    tipos = [p["tipo"] for p in prescricoes]
+    decadencia = campos["decadencia"] == "sim"
+    extinta = bool(prescricoes) or decadencia
+
+    infracao = " ".join((campos["infracao_penalidade"]["infracao"] or "").split()).rstrip(" .;,-")
+    penalidade = campos["infracao_penalidade"]["penalidade"] or "penalidade de trânsito"
+    inicio = [infracao.upper() or f"RECURSO CONTRA {penalidade.upper()}"]
+    if campos["numero_processo"]:
+        inicio.insert(0, f"Número {campos['numero_processo']}")
+    if adm and adm.tipo_penalidade == "suspensao" and adm.data_totalizacao_pontos:
+        inicio.append("ACÚMULO DE PONTOS")
+
+    frases = []
+    if campos["tempestivo"] == "intempestivo":
+        frases.append("INTEMPESTIVIDADE CONFIGURADA")
+    elif campos["tempestivo"] and not extinta:
+        frases.append("RECURSO TEMPESTIVO")
+
+    for p in prescricoes:
+        frases += [f"PRESCRIÇÃO {p['rotulo'].upper()} CONFIGURADA", _LEI_NA_LEITURA[p["tipo"]]]
+    if decadencia:
+        frases.append("DECADÊNCIA CONFIGURADA")
+        # Fora do regime do CTB o fundamento diz que a decadência não se aplica.
+        if (campos["decadencia_fundamento"] or "").startswith("CTB"):
+            incisos = "§ 6º, II, E § 7º" if adm.tipo_penalidade in ("suspensao", "cassacao") else "§§ 6º E 7º"
+            frases.append(f"ART. 282, {incisos}, DO CTB")
+
+    if campos["data_protocolo_recurso"]:
+        frases.append(f"PROTOCOLO DO RECURSO EM {campos['data_protocolo_recurso']}")
+    if campos["data_julgamento_recurso"]:
+        frases.append(f"SESSÃO DE JULGAMENTO EM {campos['data_julgamento_recurso']}")
+    frases.append(_transcurso(processo, tipos))
+
+    if not extinta:
+        nao = [nome for nome, valor in (
+            ("PRESCRIÇÃO", campos["prescricao"]), ("DECADÊNCIA", campos["decadencia"]),
+        ) if valor == "nao"]
+        if nao:
+            frases.append(f"{' E '.join(nao)} NÃO CONFIGURADA{'S' if len(nao) > 1 else ''}")
+    elif resultado == "DEFERIDO":
+        frases += ["EXTINÇÃO DA PRETENSÃO PUNITIVA", "TESES DE MÉRITO PREJUDICADAS"]
+
+    if not extinta:
+        reais = [t for t in teses if not is_placeholder_tese(t.titulo)]
+        frases += [
+            f"TESE ACOLHIDA: {_titulo(t).rstrip(' .').upper()}"
+            for t in reais if t.acolhida and _titulo(t)
+        ]
+        recusadas = sum(t.acolhida is False for t in reais)
+        if recusadas and resultado == "INDEFERIDO":
+            frases.append("TESES DEFENSIVAS NÃO ACOLHIDAS" if recusadas > 1 else "TESE DEFENSIVA NÃO ACOLHIDA")
+
+    # Mesmos verbos do voto no parecer: cancela na prescrição, anula nos demais casos.
+    frases += {
+        "DEFERIDO": [f"PENALIDADE {'CANCELADA' if prescricoes else 'ANULADA'}", "RECURSO DEFERIDO"],
+        "INDEFERIDO": ["PENALIDADE MANTIDA", "RECURSO INDEFERIDO"],
+        "NAO_CONHECIDO": ["PENALIDADE MANTIDA", "RECURSO NÃO CONHECIDO"],
+    }.get(resultado, [])
+    return " - ".join([*inicio, ". ".join(f for f in frases if f)]) + "."
 
 
 def _linhas_campos(processo, campos):
@@ -234,47 +336,17 @@ def _montar_item(processo):
     resultado = processo.resultado_final
 
     # ── Cabeçalho: PARECER: NOME / RESULTADO ────────────────────────────────
-    numero = processo.pa or f"#{processo.pk}"
+    numero = f"Processo nº {processo.pa.strip()}" if processo.pa.strip() else f"#{processo.pk}"
     recorrente = processo.recorrente or "Sem nome"
     # Label do resultado a partir dos próprios choices do model (#10) — não
     # duplica o enum; um novo resultado_final aparece automaticamente.
     resultado_label = (processo.get_resultado_final_display() or "—").upper()
     cabecalho = f"PARECER: {recorrente} / {resultado_label}"
 
-    # ── Síntese (parágrafo único) ───────────────────────────────────────────
-    tipo_pen = ""
-    if adm and adm.tipo_penalidade:
-        tipo_pen = adm.get_tipo_penalidade_display()
+    campos = _montar_campos(processo, adm, teses)
 
-    partes = [f"Recurso contra {tipo_pen.lower() or 'penalidade de trânsito'}"]
-    if adm:
-        partes.append("tempestivo" if adm.flag_tempestivo else "intempestivo")
-        partes.append(
-            "com prescrição punitiva" if adm.flag_prescricao_punitiva
-            else "sem prescrição punitiva"
-        )
-        partes.append(
-            "com prescrição intercorrente trienal" if adm.flag_prescricao_intercorrente
-            else "sem prescrição intercorrente trienal"
-        )
-        partes.append(
-            "com prescrição bienal" if adm.flag_prescricao_intercorrente_bienal
-            else "sem prescrição bienal"
-        )
-        partes.append("com decadência" if adm.flag_decadencia else "sem decadência")
-    sintese = "; ".join(partes) + "."
-
-    # Teses defensivas não acolhidas (só onde há teses rejeitadas)
-    rejeitadas = [t for t in teses if t.acolhida is False]
-    if rejeitadas:
-        titulos = get_text_list([t.titulo.strip() for t in rejeitadas if t.titulo], "e")
-        motivos = get_text_list(
-            [t.fundamentacao.strip() for t in rejeitadas if t.fundamentacao], "e"
-        )
-        frase = f" Teses defensivas {titulos} não acolhidas"
-        if motivos:
-            frase += f", em razão de {motivos}"
-        sintese += frase + "."
+    # ── Síntese para leitura do voto ────────────────────────────────────────
+    sintese = _sintese_leitura(processo, adm, campos, teses)
 
     # Override manual da síntese (editado inline no relatório) prevalece.
     sintese_editada = (processo.relatorio_sintese_editada or "").strip()
@@ -289,11 +361,10 @@ def _montar_item(processo):
     else:
         voto_principal = "Voto pelo conhecimento."
         if resultado == "DEFERIDO":
-            voto_subsidiario = "Voto pelo deferimento."
+            efeito = "o cancelamento" if campos["prescricoes"] else "a anulação"
+            voto_subsidiario = f"Voto pelo deferimento, com {efeito} da penalidade."
         else:
-            voto_subsidiario = "Voto pelo indeferimento."
-
-    campos = _montar_campos(processo, adm, teses)
+            voto_subsidiario = "Voto pelo indeferimento, com a manutenção da penalidade."
 
     return {
         "processo": processo,

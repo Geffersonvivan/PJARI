@@ -176,8 +176,9 @@ Ordem em `config/settings.py:38-52`:
 
 ### 6.1 HTML — `/relatorio/<pasta_id>/`
 - **View / template:** `relatorio_mensal` (`views_relatorio.py:161`, `@login_required`) / `relatorio_mensal.html`
-- **Exibe:** consolida os processos **finalizados** da pasta, 1 item por processo (`PARECER: NOME / RESULTADO`), com síntese **determinística** (montada das flags de admissibilidade, **sem LLM**), votos e totais DEF/IND/Não conhecido. Filtrado por `user` (isolamento por usuário).
-- **Campos estruturados:** abaixo dos votos, `_montar_campos` lista número, infração, penalidade, tempestividade, prescrição, decadência, datas, resultado e, nos indeferidos, teses com o rebatimento. Seguem o banco (não o texto editado do parecer); dado ausente aparece como "Não consta".
+- **Exibe:** consolida os processos **finalizados** da pasta, 1 item por processo (`PARECER: NOME / RESULTADO`), com síntese **determinística** (`_sintese_leitura`, **sem LLM**, no formato dos resumos que o Peterson escreve para ler na sessão), votos e totais DEF/IND/Não conhecido. Filtrado por `user` (isolamento por usuário).
+- **Teses não acolhidas e motivo:** bloco destacado entre a síntese e os votos, nos indeferidos e nos deferidos em que alguma tese foi recusada. Não aparece quando o mérito ficou prejudicado.
+- **Campos estruturados:** abaixo dos votos, `_montar_campos` lista número, infração, penalidade, tempestividade, prescrição, decadência, datas e resultado. Seguem o banco (não o texto editado do parecer); dado ausente aparece como "Não consta".
 - **Edição inline:** `POST /api/processo/<pk>/relatorio-sintese/` grava `relatorio_sintese_editada`, que prevalece sobre a síntese automática.
 
 ### 6.2 PDF — `/relatorio/<pasta_id>/pdf/`
