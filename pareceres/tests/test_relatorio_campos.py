@@ -192,6 +192,115 @@ class CamposRelatorioTest(CamposBase):
                     "Sim" if decadencia else "Não", f"Fundamento: {esperado or 'não consta'}"])
 
 
+class SinteseLeituraTest(CamposBase):
+    """Formato em que o relator lê o voto, tirado dos resumos que ele escreve."""
+
+    def _sintese(self, processo):
+        return self._item(processo)["sintese"]
+
+    def test_deferido_por_prescricao_bienal_por_pontos(self):
+        p = self._proc("DEFERIDO", pa="12345/2024", data_protocolo=date(2024, 10, 15))
+        self._adm(p, has_prescricao_intercorrente_bienal=True,
+                  infracao_documento="Dirigir sob influência\nde álcool (art. 165 CTB).",
+                  data_totalizacao_pontos=date(2022, 1, 1))
+        self.assertEqual(self._sintese(p), (
+            "Número 12345/2024 - DIRIGIR SOB INFLUÊNCIA DE ÁLCOOL (ART. 165 CTB) - ACÚMULO DE PONTOS - "
+            "PRESCRIÇÃO INTERCORRENTE BIENAL CONFIGURADA. ART. 285, § 6º, C/C ART. 289-A DO CTB. "
+            "LEI 14.229/2021. PROTOCOLO DO RECURSO EM 15/10/2024. SESSÃO DE JULGAMENTO EM 04/12/2026. "
+            "TRANSCURSO DE MAIS DE DOIS ANOS SEM JULGAMENTO. EXTINÇÃO DA PRETENSÃO PUNITIVA. "
+            "TESES DE MÉRITO PREJUDICADAS. PENALIDADE CANCELADA. RECURSO DEFERIDO."
+        ))
+
+    def test_intempestivo_com_prescricao_trienal(self):
+        p = self._proc("DEFERIDO", data_protocolo=date(2023, 11, 22))
+        self._adm(p, has_prescricao_intercorrente=True, is_tempestivo=False)
+        texto = self._sintese(p)
+        self.assertIn("- INTEMPESTIVIDADE CONFIGURADA. PRESCRIÇÃO INTERCORRENTE TRIENAL CONFIGURADA. "
+                      "ART. 1º, § 1º, DA LEI 9.873/1999.", texto)
+        self.assertIn("TRANSCURSO DE MAIS DE TRÊS ANOS SEM JULGAMENTO", texto)
+
+    def test_transcurso_so_quando_as_datas_confirmam(self):
+        # Julgador marcou a trienal, mas entre protocolo e sessão não há três anos.
+        p = self._proc("DEFERIDO", data_protocolo=date(2025, 2, 5))
+        self._adm(p, julgador_prescricao_intercorrente=True)
+        self.assertNotIn("TRANSCURSO", self._sintese(p))
+
+    def test_indeferido_nao_repete_a_analise_da_ia(self):
+        p = self._proc("INDEFERIDO", pa="54321/2024")
+        self._adm(p)
+        teses = [AnaliseTese.objects.create(processo=p, ordem=n, titulo=f"Tese fictícia {n}", acolhida=False)
+                 for n in (1, 2)]
+        _distribuir_fundamentacao(teses, ANALISE)
+        self.assertEqual(self._sintese(p), (
+            "Número 54321/2024 - INFRAÇÃO FICTÍCIA (ART. 165-A DO CTB) - RECURSO TEMPESTIVO. "
+            "PROTOCOLO DO RECURSO EM 05/02/2024. SESSÃO DE JULGAMENTO EM 04/12/2026. "
+            "PRESCRIÇÃO E DECADÊNCIA NÃO CONFIGURADAS. TESES DEFENSIVAS NÃO ACOLHIDAS. "
+            "PENALIDADE MANTIDA. RECURSO INDEFERIDO."
+        ))
+
+    def test_decadencia_anula_e_cita_a_lei_so_no_regime_do_ctb(self):
+        for infracao, penalidade, lei in (
+            (date(2023, 1, 1), "suspensao", "ART. 282, § 6º, II, E § 7º, DO CTB."),
+            (date(2023, 1, 1), "multa", "ART. 282, §§ 6º E 7º, DO CTB."),
+            (date(2020, 1, 1), "suspensao", None),
+        ):
+            with self.subTest(infracao=infracao, penalidade=penalidade):
+                p = self._proc("DEFERIDO")
+                self._adm(p, has_decadencia=True, data_infracao=infracao, tipo_penalidade=penalidade)
+                texto = self._sintese(p)
+                self.assertIn("DECADÊNCIA CONFIGURADA.", texto)
+                self.assertIn("PENALIDADE ANULADA. RECURSO DEFERIDO.", texto)
+                self.assertIn(lei, texto) if lei else self.assertNotIn("ART. 282", texto)
+
+    def test_deferido_no_merito_mostra_a_tese_acolhida_e_o_motivo_da_recusada(self):
+        p = self._proc("DEFERIDO")
+        self._adm(p)
+        recusada = AnaliseTese.objects.create(processo=p, ordem=1, titulo="Tese recusada", acolhida=False)
+        AnaliseTese.objects.create(processo=p, ordem=2, titulo="Falta de\n**notificação**.", acolhida=True)
+        _distribuir_fundamentacao([recusada], ANALISE.split("\n\n**Tese 2")[0])
+        item = self._item(p)
+        self.assertIn("TESE ACOLHIDA: FALTA DE NOTIFICAÇÃO. PENALIDADE ANULADA.", item["sintese"])
+        self.assertEqual(item["campos"]["teses"], [{"tese": "Tese recusada", "rebatimento": REBATER_1}])
+
+    def test_merito_prejudicado_nao_lista_teses(self):
+        p = self._proc("DEFERIDO")
+        self._adm(p, has_prescricao_intercorrente=True)
+        AnaliseTese.objects.create(processo=p, titulo="Tese recusada", acolhida=False)
+        self.assertNotIn("teses", self._item(p)["campos"])
+
+    def test_numero_no_topo_e_voto_com_a_consequencia(self):
+        for resultado, flags, voto in (
+            ("INDEFERIDO", {}, "Voto pelo indeferimento, com a manutenção da penalidade."),
+            ("DEFERIDO", {"has_prescricao_intercorrente": True},
+             "Voto pelo deferimento, com o cancelamento da penalidade."),
+            ("DEFERIDO", {"has_decadencia": True}, "Voto pelo deferimento, com a anulação da penalidade."),
+            ("NAO_CONHECIDO", {}, "Subsidiariamente, voto pelo indeferimento."),
+        ):
+            with self.subTest(voto=voto):
+                p = self._proc(resultado, pa="12345/2024")
+                self._adm(p, **flags)
+                item = self._item(p)
+                self.assertEqual(item["numero"], "Processo nº 12345/2024")
+                self.assertEqual(item["voto_subsidiario"], voto)
+        sem_numero = self._proc("INDEFERIDO", pa="")
+        self.assertEqual(self._item(sem_numero)["numero"], f"#{sem_numero.pk}")
+
+    def test_nao_conhecido(self):
+        p = self._proc("NAO_CONHECIDO")
+        self._adm(p, is_tempestivo=False)
+        texto = self._sintese(p)
+        self.assertIn("INTEMPESTIVIDADE CONFIGURADA.", texto)
+        self.assertTrue(texto.endswith("PENALIDADE MANTIDA. RECURSO NÃO CONHECIDO."))
+
+    def test_dado_que_falta_nao_aparece(self):
+        p = self._proc("INDEFERIDO", pa="", data_protocolo=None, data_sessao=None)
+        self.assertEqual(self._sintese(p), (
+            "RECURSO CONTRA PENALIDADE DE TRÂNSITO - PENALIDADE MANTIDA. RECURSO INDEFERIDO."))
+        self._adm(p, infracao_documento="", is_tempestivo=None, has_prescricao_punitiva=None)
+        self.assertEqual(self._sintese(p), (
+            "RECURSO CONTRA SUSPENSÃO - DECADÊNCIA NÃO CONFIGURADA. PENALIDADE MANTIDA. RECURSO INDEFERIDO."))
+
+
 class CamposNaTelaENoPdfTest(CamposBase):
     def setUp(self):
         super().setUp()
@@ -210,6 +319,8 @@ class CamposNaTelaENoPdfTest(CamposBase):
                       "Tese &lt;b&gt;fictícia&lt;/b&gt;", FUNDAMENTO_ANTES_DECADENCIA_CTB,
                       "05/02/2024", "Indeferido, penalidade mantida", "Não consta"):
             self.assertContains(resp, texto)
+        self.assertContains(resp, "Teses não acolhidas e motivo", count=1)
+        self.assertNotContains(resp, "DECISAO_TESE")
         self.assertNotContains(resp, ACOLHER)
         self.assertNotContains(resp, "indeferido_penalidade_mantida")
 
@@ -221,6 +332,7 @@ class CamposNaTelaENoPdfTest(CamposBase):
         with fitz.open(stream=resp.content, filetype="pdf") as doc:
             texto = " ".join(" ".join(pagina.get_text() for pagina in doc).split())
         for trecho in ("Síntese editada fictícia.", "Indeferido, penalidade mantida",
-                       "O agente tem fé pública", "Não conhecido", "Não consta"):
+                       "Teses não acolhidas e motivo", "O agente tem fé pública",
+                       "RECURSO NÃO CONHECIDO", "Não consta"):
             self.assertIn(trecho, texto)
         self.assertNotIn(ACOLHER, texto)

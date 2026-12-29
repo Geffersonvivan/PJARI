@@ -3,7 +3,7 @@ import json
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.db import connection
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
 from .middleware_termos import VERSAO_VIGENTE
@@ -164,6 +164,22 @@ def creditos(request):
     ctx["ilimitado"] = bool(profile and profile.creditos_infinitos)
     ctx["saldo_atual"] = profile.credits if profile else 0
     return render(request, "core/creditos.html", ctx)
+
+
+@login_required
+def minha_jari(request):
+    """Nome da JARI que sai na assinatura dos próximos pareceres."""
+    from .services import jari as svc
+
+    ctx = {"jari": svc.jari_do_usuario(request.user), "salvo": "salvo" in request.GET}
+    if request.method == "POST":
+        try:
+            svc.salvar_jari(request.user, request.POST.get("jari"))
+        except svc.JariInvalida as e:
+            ctx.update(jari=request.POST.get("jari", ""), erro=str(e), salvo=False)
+            return render(request, "core/minha_jari.html", ctx, status=400)
+        return redirect(f"{request.path}?salvo=1")
+    return render(request, "core/minha_jari.html", ctx)
 
 
 def dados_indicacao(user, request=None):

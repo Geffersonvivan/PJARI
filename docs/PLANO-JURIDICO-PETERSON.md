@@ -18,7 +18,7 @@
 | 1.1 | O parecer só recebe a análise da **primeira** tese. Das demais, recebe só o título, e escreve sobre elas mesmo assim. | `pareceres/services/service_parecer.py` (`analise_tese_texto = teses[0].fundamentacao`) | Enviar a análise de todas as teses. |
 | 1.2 | O parecer não recebe **qual tese o julgador acolheu**. Ele deduz pelo resultado. | mesmo arquivo, montagem do prompt | Enviar, por tese, "ACOLHIDA" ou "NÃO ACOLHIDA", e o resultado já calculado. |
 | 1.3 | Na rota de mérito, a auditoria aceita um parecer que diz DEFERIDO mesmo sem nenhuma tese acolhida. Só reprova se não houver resultado nenhum. | `pareceres/services/service_auditoria.py`, item 2 | Exigir INDEFERIDO quando nenhuma tese foi acolhida. |
-| 1.4 | A assinatura do parecer sai sempre "Relator – JARI REGIONAL DE CHAPECÓ". | `pareceres/prompts/phase_5.py:79` | Campo "JARI" no perfil do julgador, preenchido no primeiro acesso. Ver pergunta 9. |
+| 1.4 | A assinatura do parecer sai sempre "Relator – JARI REGIONAL DE CHAPECÓ". | `pareceres/prompts/phase_5.py:79` | Feito em 28/12/2026: campo "JARI" no perfil, em texto livre. A pergunta 9 segue aberta (nomes das outras JARIs e cabeçalho do PDF). |
 | 1.5 | Quatro páginas da Res. 923/2022 (fichas de fiscalização do exame toxicológico) estão fora da base, porque são imagem. | `ingerir_normativos`: só faz OCR se o PDF inteiro não tiver texto | Decidir o OCR página a página e recarregar essa norma. Os PDFs originais já estão em `docs/estudo/P_jari/`. |
 
 Correção ao relatório anterior: a auditoria **já** confere o texto editado pelo julgador (o mesmo que vai para o PDF). O estudo de 02/12 apontava o contrário; foi corrigido depois.

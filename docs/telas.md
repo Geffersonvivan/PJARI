@@ -117,6 +117,7 @@ Ordem em `config/settings.py:38-52`:
 ### Passo 2 — Dados extraídos
 - **O que mostra:** os dados que o Gemini extraiu (recorrente, datas de infração/NA/NP/instauração, tipo de penalidade, páginas da defesa) com **badges de confiança** (alta/média/baixa) e o PDF ao lado para conferência.
 - **APIs:** leitura `GET .../dados-extraidos/` (`views.py:423`); confirmação `POST .../confirmar-dados/` (`api_confirmar_dados`, `views.py:289`).
+- **Lidos por regra fixa, sem IA (`services/leitura_pdf.py`):** número do processo, origem da suspensão, encerramento da multa e defesa prévia. A tela mostra a página de origem; o que não se confirma no PDF fica vazio e destacado.
 - **Regras de validação no confirmar:**
   - Exige fase `documentos_extraidos`.
   - Salva a **data da sessão** e correções manuais do julgador.
@@ -176,8 +177,9 @@ Ordem em `config/settings.py:38-52`:
 
 ### 6.1 HTML — `/relatorio/<pasta_id>/`
 - **View / template:** `relatorio_mensal` (`views_relatorio.py:161`, `@login_required`) / `relatorio_mensal.html`
-- **Exibe:** consolida os processos **finalizados** da pasta, 1 item por processo (`PARECER: NOME / RESULTADO`), com síntese **determinística** (montada das flags de admissibilidade, **sem LLM**), votos e totais DEF/IND/Não conhecido. Filtrado por `user` (isolamento por usuário).
-- **Campos estruturados:** abaixo dos votos, `_montar_campos` lista número, infração, penalidade, tempestividade, prescrição, decadência, datas, resultado e, nos indeferidos, teses com o rebatimento. Seguem o banco (não o texto editado do parecer); dado ausente aparece como "Não consta".
+- **Exibe:** consolida os processos **finalizados** da pasta, 1 item por processo (`PARECER: NOME / RESULTADO`), com síntese **determinística** (`_sintese_leitura`, **sem LLM**, no formato dos resumos que o Peterson escreve para ler na sessão), votos e totais DEF/IND/Não conhecido. Filtrado por `user` (isolamento por usuário).
+- **Teses não acolhidas e motivo:** bloco destacado entre a síntese e os votos, nos indeferidos e nos deferidos em que alguma tese foi recusada. Não aparece quando o mérito ficou prejudicado.
+- **Campos estruturados:** abaixo dos votos, `_montar_campos` lista número, infração, penalidade, tempestividade, prescrição, decadência, datas e resultado. Seguem o banco (não o texto editado do parecer); dado ausente aparece como "Não consta".
 - **Edição inline:** `POST /api/processo/<pk>/relatorio-sintese/` grava `relatorio_sintese_editada`, que prevalece sobre a síntese automática.
 
 ### 6.2 PDF — `/relatorio/<pasta_id>/pdf/`
@@ -236,7 +238,7 @@ Pontos factuais a ter em mente (candidatos a limpeza ou conclusão):
 1. **Agente lateral (chat RAG):** os endpoints `api_agente_mensagem`/`api_agente_historico` (`views.py:1087`) e o model `ChatMessage` existem, mas **nenhum template os chama** — funcionalidade sem UI.
 2. **Tipos de documento `autuacao` e `ata`:** previstos em `Documento.TIPO_CHOICES` e checados no wizard (`has_autuacao`/`has_ata`), mas o upload só aceita o **consolidado** — os outros dois nunca são preenchidos.
 3. **Fluxo anônimo parcial:** `processo_novo`/`processo_wizard` aceitam anônimo por `session_key`, mas as APIs do wizard exigem `user` autenticado — o anônimo trava logo após criar o processo.
-4. **Rótulo "Identificação" no stepper:** o passo 1 aparece como "Identificação", mas a fase `documentos` é upload de PDF; `sgpe` do `Processo` não é coletado por tela (fica em branco, preenchido só no admin). O número do processo (`pa`) é digitado pelo julgador no passo 2.
+4. **Rótulo "Identificação" no stepper:** o passo 1 aparece como "Identificação", mas a fase `documentos` é upload de PDF; `sgpe` do `Processo` não é coletado por tela (fica em branco, preenchido só no admin). O número do processo (`pa`) é lido do PDF e conferido pelo julgador no passo 2.
 5. **`feedback_*` do parecer:** a API existe, mas não há UI que a acione nos passos 5/6.
 6. **`DocumentoNormativo`:** base do RAG, alimentada por management command (`ingerir_normativos`), sem tela nem admin.
 
@@ -245,4 +247,4 @@ Pontos factuais a ter em mente (candidatos a limpeza ou conclusão):
 - **Mapeamento suspeito na decadência:** `data_decisao_final` recebe `data_sessao` da JARI (`service_admissibilidade.py:284`), que não é a data da decisão final da penalidade — pode gerar decadência incorreta no Filtro 2.
 - **`NAO_CONHECIDO` × INDEFERIDO:** intempestivo grava `resultado_final="NAO_CONHECIDO"` (`service_parecer.py:257`), mas a auditoria espera texto "INDEFERIDO" (`service_auditoria.py:89`).
 - **Escritas de fase não-atômicas:** os services fazem vários `.save()` sem `transaction.atomic`.
-- **Hardcode regional:** o prompt do parecer fixa "JARI REGIONAL DE CHAPECÓ" (`prompts/phase_5.py:79`).
+- **JARI da assinatura:** vem do perfil do julgador (`UserProfile.jari`), pedida no passo 2 da conta nova e editável em `/minha-jari/`. Contas anteriores a 28/12/2026 ficaram com "JARI REGIONAL DE CHAPECÓ".

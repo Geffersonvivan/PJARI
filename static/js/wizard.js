@@ -579,7 +579,6 @@
     api(urls.dadosExtraidos)
       .then((data) => {
         setExtractedField("pa", data.pa);
-        document.getElementById("field-pa").dispatchEvent(new Event("change")); // tira o destaque de "preencher"
         setExtractedField("recorrente", data.recorrente);
         setExtractedField("paginas-defesa", data.paginas_defesa);
 
@@ -596,9 +595,12 @@
         }
         // Por pontos, a data do limite de pontos é a mesma do encerramento da multa.
         setExtractedDateField("data-conclusao-multa", data.data_conclusao_multa || data.data_totalizacao_pontos);
-        setExtractedField("origem-suspensao", data.data_totalizacao_pontos ? "pontos"
-          : (data.data_conclusao_multa ? "infracao" : ""));
+        setExtractedField("origem-suspensao", data.origem_suspensao);
         setExtractedField("defesa-previa", data.tem_defesa_previa);
+        mostrarLeitura("pa", data.leitura, "pa");
+        mostrarLeitura("origem-suspensao", data.leitura, "origem_suspensao");
+        mostrarLeitura("data-conclusao-multa", data.leitura, "data_conclusao_multa");
+        mostrarLeitura("defesa-previa", data.leitura, "tem_defesa_previa");
         atualizarMultaOrigem();
 
         // Data sessão (extraída do PDF ou já existente)
@@ -635,6 +637,28 @@
 
   var selPenalidade = document.getElementById("field-tipo-penalidade");
   if (selPenalidade) selPenalidade.addEventListener("change", atualizarMultaOrigem);
+
+  // Diz de que página o dado veio ou que não foi encontrado. O campo vazio fica
+  // destacado (manual-field) e o aviso acompanha o que o julgador digitar.
+  function mostrarLeitura(name, leitura, chave) {
+    var field = document.getElementById("field-" + name);
+    var aviso = document.getElementById("leitura-" + name);
+    if (!field || !aviso) return;
+    var lido = leitura && leitura[chave];
+    function atualizar() {
+      var texto = "";
+      if (!field.value) texto = leitura && !lido ? "Não confirmado no PDF. Preencha à mão." : "Preencha à mão.";
+      else if (lido && field.value === lido.valor) {
+        texto = "Lido " + (lido.pagina ? "na página " + lido.pagina + " do PDF" : "no PDF") + ". Confira.";
+      }
+      aviso.textContent = texto;
+      aviso.style.color = field.value ? "" : "var(--warning)";
+      aviso.hidden = !texto;
+    }
+    field.addEventListener("input", atualizar);
+    field.addEventListener("change", atualizar);
+    field.dispatchEvent(new Event("change")); // acerta o destaque e o aviso
+  }
 
   function setExtractedField(name, value) {
     var field = document.getElementById("field-" + name);
@@ -753,6 +777,9 @@
         data_totalizacao_pontos: origemSuspensao === "pontos" ? dataMulta : "",
         tem_defesa_previa: temMultaOrigem ? document.getElementById("field-defesa-previa").value : "",
       };
+
+      var campoJari = document.getElementById("field-jari"); // só para quem ainda não informou
+      if (campoJari) body.jari = campoJari.value;
 
       // dispensa: "force_validacao" (avisos) ou "force" (avisos e divergências com o PDF)
       function enviarConfirmacao(dispensa) {
@@ -1603,7 +1630,8 @@
         .then(function(data) {
           if (data.ok) {
             parecerTextoOriginal = texto;
-            renderMarkdown(document.getElementById("parecer-final"), texto);
+            // Sem cabeçalho, como ao abrir a tela: o DETRAN já tem o dele.
+            renderMarkdown(document.getElementById("parecer-final"), data.texto_sem_cabecalho);
             injectCopyButtons("parecer-final");
             document.getElementById("parecer-final-view").classList.remove("hidden");
             document.getElementById("parecer-editor-final-wrap").classList.add("hidden");
@@ -1618,11 +1646,6 @@
 
   // ── Passo 6: Finalizado ────────────────────────────────────────────────
 
-  function _stripCabecalho(texto) {
-    // Remove bloco cabeçalho (PARECER JARI...RESULTADO:...) — exibição inicia na EMENTA
-    return texto.replace(/^\s*\*?\*?PARECER JARI\*?\*?[\s\S]*?\*?\*?RESULTADO:\*?\*?\s*(?:DEFERIDO|INDEFERIDO)\s*/i, "").trim();
-  }
-
   // soAuditoria: atualiza selo e checklist sem tocar no texto nem no editor.
   function loadFinalizado(soAuditoria) {
     return api(urls.parecerDados)
@@ -1631,8 +1654,7 @@
         // Parecer final (sem cabeçalho na exibição)
         if (data.texto && !soAuditoria) {
           parecerTextoOriginal = data.texto;
-          var textoExibicao = _stripCabecalho(data.texto);
-          renderMarkdown(document.getElementById("parecer-final"), textoExibicao);
+          renderMarkdown(document.getElementById("parecer-final"), data.texto_sem_cabecalho);
           injectCopyButtons("parecer-final");
           var editorFinal = document.getElementById("parecer-editor-final");
           if (editorFinal) editorFinal.value = data.texto;

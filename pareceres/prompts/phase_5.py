@@ -2,7 +2,7 @@
 Prompt da Fase 5 — Parecer Protocolo Definitivo.
 
 Portado ipsis literis de P-Jari_antigo/chat/prompts/phase_5.py.
-O {relator_name} é injetado via build_system_instruction().
+O {relator_name} e a {jari} da assinatura são injetados via build_system_instruction().
 """
 
 SYSTEM_INSTRUCTION_TEMPLATE = (
@@ -79,14 +79,14 @@ SYSTEM_INSTRUCTION_TEMPLATE = (
     "___________________<br><br>\n"
     "<i>[Assinado digitalmente]</i><br>\n"
     "<b>{relator_name}</b><br>\n"
-    "Relator – JARI REGIONAL DE CHAPECÓ\n"
+    "Relator – {jari}\n"
     "</div>"
 )
 
 
-def build_system_instruction(relator_name: str) -> str:
-    """Injeta o nome do relator no template."""
-    return SYSTEM_INSTRUCTION_TEMPLATE.format(relator_name=relator_name)
+def build_system_instruction(relator_name: str, jari: str) -> str:
+    """Injeta o nome do relator e o da JARI dele. Sem JARI, a assinatura não cita cidade."""
+    return SYSTEM_INSTRUCTION_TEMPLATE.format(relator_name=relator_name, jari=jari or "JARI")
 
 
 # Indeferimento na Rota D: nenhuma tese foi acolhida, então a seção de teses

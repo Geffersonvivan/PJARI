@@ -588,7 +588,13 @@ def execute(processo) -> ServiceResult:
         extracao_json["ocr_paginas"] = ocr_resultado["total_paginas"]
         extracao_json["ocr_latency_ms"] = ocr_resultado["latency_ms"]
     if texto_ocr:
+        from pareceres.services import leitura_pdf
         extracao_json["ocr_markdown"] = texto_ocr
+        # Número, origem da suspensão, defesa prévia e encerramento: regra fixa, sem IA.
+        extracao_json["leitura"] = leitura_pdf.ler(texto_ocr)
+        leitura_pdf.aplicar(processo, adm, extracao_json["leitura"])
+        _log.info("[DOCUMENTOS] Lidos por regra processo=%s: %s",
+                  processo.id, sorted(extracao_json["leitura"]))
     if texto_gemini:
         extracao_json["raw_gemini"] = _limpar_texto(texto_gemini[:2000])
     if texto_claude:

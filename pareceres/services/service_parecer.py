@@ -156,6 +156,7 @@ def execute(processo) -> ServiceResult:
     Pós-condição: Parecer criado, processo na fase AUDITORIA.
     """
     import time as _time
+    from core.services.jari import jari_do_usuario
     from pareceres.integrations.anthropic import AnthropicClient, SONNET_MODEL
     from pareceres.integrations.vertex import VertexRAGClient
     from pareceres.integrations.perplexity import PerplexityClient
@@ -262,7 +263,7 @@ def execute(processo) -> ServiceResult:
     except Exception:
         relator_name = processo.user.get_full_name() or processo.user.username
 
-    system_instruction = build_system_instruction(relator_name)
+    system_instruction = build_system_instruction(relator_name, jari_do_usuario(processo.user))
 
     # ── Flags efetivas (julgador prevalece sobre automático) ────────────
     _flags_txt = (

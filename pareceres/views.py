@@ -10,17 +10,21 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
+from core.services.jari import JariInvalida, jari_do_usuario, salvar_jari
+
 from .estado import FaseProcesso
+from .services import leitura_pdf
 from .services.falhas import limpar_falha
 from .services.liberacao import (
     MSG_SEM_CREDITO, SemCredito, liberar_parecer, pode_liberar,
 )
-from .services.texto_exibicao import limpar_texto_admissibilidade
+from .services.texto_exibicao import limpar_texto_admissibilidade, sem_cabecalho
 from .models import (
     Admissibilidade, BancoTese, ChatMessage, ComentarioForum, Documento,
     Parecer, Pasta, PostForum, Processo, log_audit, log_ia_request,
 )
 from .validacao import (
+    ErroValidacao,
     erros_to_response,
     validar_admissibilidade,
     validar_dados_extraidos,
@@ -419,6 +423,7 @@ def processo_wizard(request, pk):
             "has_consolidado": docs.get("consolidado", False),
             "has_autuacao": docs.get("autuacao", False),
             "has_ata": docs.get("ata", False),
+            "pedir_jari": passo_atual == 2 and not jari_do_usuario(request.user),
             "meses": MESES,
             "salvo_mes": salvo_mes,
             "pastas": _pastas_para_barra(request.user) if salvo_mes else None,
@@ -618,6 +623,17 @@ def api_confirmar_dados(request, pk):
         except (ValueError, TypeError):
             return None
 
+    # JARI da assinatura: conta nova informa antes do primeiro parecer.
+    if not jari_do_usuario(request.user):
+        try:
+            salvar_jari(request.user, body.get("jari"))
+        except JariInvalida as e:
+            return JsonResponse(erros_to_response([ErroValidacao(
+                campo="jari", mensagem=str(e),
+                solucao="Preencha o campo Sua JARI com o nome que deve sair na assinatura do parecer.",
+                bloqueante=True,
+            )]), status=422)
+
     # Número do processo: fica como o julgador digitou e pode ser apagado ou corrigido.
     if "pa" in body:
         numero = str(body["pa"] or "").strip()
@@ -787,6 +803,9 @@ def api_dados_extraidos(request, pk):
         "data_totalizacao_pontos": _fmt(adm.data_totalizacao_pontos) if adm else "",
         "data_conclusao_multa": _fmt(adm.data_conclusao_multa) if adm else "",
         "tem_defesa_previa": {True: "sim", False: "nao"}.get(adm.tem_defesa_previa, "") if adm else "",
+        "origem_suspensao": leitura_pdf.origem_suspensao(adm, extracao.get("leitura")),
+        # Onde cada dado foi lido no PDF; None quando o texto não passou por essa leitura.
+        "leitura": extracao.get("leitura"),
         "tipo_penalidade": adm.tipo_penalidade if adm else extracao.get("tipo_penalidade", ""),
         "gemini_raw": extracao,
         "confianca": {
@@ -1205,6 +1224,7 @@ def api_parecer_dados(request, pk):
 
     return JsonResponse({
         "texto": parecer.conteudo_final,
+        "texto_sem_cabecalho": sem_cabecalho(parecer.conteudo_final),
         "texto_ia": parecer.texto_ia,
         "texto_editado": parecer.texto_editado,
         "provider": parecer.provider,
@@ -1245,7 +1265,11 @@ def api_parecer_editar(request, pk):
     parecer.save(update_fields=["texto_editado", "updated_at"])
 
     _log.info("[PARECER] Texto editado salvo — processo=%s", processo.id)
-    return JsonResponse({"ok": True, "conteudo_final": parecer.conteudo_final})
+    return JsonResponse({
+        "ok": True,
+        "conteudo_final": parecer.conteudo_final,
+        "texto_sem_cabecalho": sem_cabecalho(parecer.conteudo_final),
+    })
 
 
 # ── API: Passo 6 — Auditoria / Finalizar ─────────────────────────────────────

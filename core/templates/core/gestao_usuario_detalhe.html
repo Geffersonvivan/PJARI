@@ -21,6 +21,9 @@
   .gu-num { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .gu-muted { color: var(--ink-subtle); }
   .gu-scroll { max-height: 28rem; overflow: auto; }
+  .gu-acesso summary { display: inline-flex; list-style: none; }
+  .gu-acesso summary::-webkit-details-marker { display: none; }
+  .gu-acesso ul { list-style: disc; padding-left: 1.25rem; margin: var(--space-2) 0 var(--space-4); }
 </style>
 <div class="gu-wrap">
   <a class="gu-back" href="{% url 'core:gestao_usuarios' %}">← Voltar para usuários</a>
@@ -41,6 +44,42 @@
     · último login {% if d.user.ultimo_login %}{{ d.user.ultimo_login|date:"d/m/Y H:i" }}{% else %}nunca{% endif %}
     · saldo {% if d.user.creditos_infinitos %}∞{% else %}{{ d.user.creditos }}{% endif %} créditos
   </p>
+
+  {% for message in messages %}
+  <div class="pj-alert pj-alert--{% if message.level_tag == 'error' %}danger{% else %}success{% endif %}" role="status" style="margin-bottom:var(--space-4)">{{ message }}</div>
+  {% endfor %}
+
+  {% if pode_mudar_acesso %}
+  <section class="gu-section gu-acesso">
+    <details>
+      {% if d.user.situacao == "Admin" %}
+      <summary class="pj-btn pj-btn--secondary pj-btn--sm">Remover acesso de administrador</summary>
+      <div class="pj-alert pj-alert--warning" style="margin-top:var(--space-3)"><div>
+        <p>{{ d.user.nome }} perde o menu Administração{% if not d.user.creditos_infinitos %} e volta a usar créditos para liberar pareceres{% endif %}. Os processos continuam na conta.</p>
+        <form method="post" action="{% url 'core:gestao_usuario_admin' d.user.id %}" style="margin-top:var(--space-3)">
+          {% csrf_token %}
+          <button type="submit" name="acao" value="remover" class="pj-btn pj-btn--danger pj-btn--sm">Confirmar remoção</button>
+        </form>
+      </div></div>
+      {% else %}
+      <summary class="pj-btn pj-btn--secondary pj-btn--sm">Tornar administrador</summary>
+      <div class="pj-alert pj-alert--warning" style="margin-top:var(--space-3)"><div>
+        <p>{{ d.user.nome }} ({{ d.user.email|default:"sem e-mail" }}) vai poder:</p>
+        <ul>
+          <li>ver estatísticas, usuários e o rastro da IA de todas as contas;</li>
+          <li>baixar o banco de dados completo, com dados pessoais dos recorrentes;</li>
+          <li>liberar pareceres sem gastar créditos;</li>
+          <li>tornar outras pessoas administradoras ou remover esse acesso, inclusive o seu.</li>
+        </ul>
+        <form method="post" action="{% url 'core:gestao_usuario_admin' d.user.id %}">
+          {% csrf_token %}
+          <button type="submit" name="acao" value="tornar" class="pj-btn pj-btn--primary pj-btn--sm">Confirmar: tornar administrador</button>
+        </form>
+      </div></div>
+      {% endif %}
+    </details>
+  </section>
+  {% endif %}
 
   <div class="gu-cards">
     <div class="pj-card"><div class="gu-label">Processos</div><div class="gu-value">{{ d.kpis.processos }}</div></div>
