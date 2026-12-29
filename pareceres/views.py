@@ -15,7 +15,7 @@ from .services.falhas import limpar_falha
 from .services.liberacao import (
     MSG_SEM_CREDITO, SemCredito, liberar_parecer, pode_liberar,
 )
-from .services.texto_exibicao import limpar_texto_admissibilidade
+from .services.texto_exibicao import limpar_texto_admissibilidade, sem_cabecalho
 from .models import (
     Admissibilidade, BancoTese, ChatMessage, ComentarioForum, Documento,
     Parecer, Pasta, PostForum, Processo, log_audit, log_ia_request,
@@ -1205,6 +1205,7 @@ def api_parecer_dados(request, pk):
 
     return JsonResponse({
         "texto": parecer.conteudo_final,
+        "texto_sem_cabecalho": sem_cabecalho(parecer.conteudo_final),
         "texto_ia": parecer.texto_ia,
         "texto_editado": parecer.texto_editado,
         "provider": parecer.provider,
@@ -1245,7 +1246,11 @@ def api_parecer_editar(request, pk):
     parecer.save(update_fields=["texto_editado", "updated_at"])
 
     _log.info("[PARECER] Texto editado salvo — processo=%s", processo.id)
-    return JsonResponse({"ok": True, "conteudo_final": parecer.conteudo_final})
+    return JsonResponse({
+        "ok": True,
+        "conteudo_final": parecer.conteudo_final,
+        "texto_sem_cabecalho": sem_cabecalho(parecer.conteudo_final),
+    })
 
 
 # ── API: Passo 6 — Auditoria / Finalizar ─────────────────────────────────────

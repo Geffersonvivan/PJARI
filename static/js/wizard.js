@@ -1603,7 +1603,8 @@
         .then(function(data) {
           if (data.ok) {
             parecerTextoOriginal = texto;
-            renderMarkdown(document.getElementById("parecer-final"), texto);
+            // Sem cabeçalho, como ao abrir a tela: o DETRAN já tem o dele.
+            renderMarkdown(document.getElementById("parecer-final"), data.texto_sem_cabecalho);
             injectCopyButtons("parecer-final");
             document.getElementById("parecer-final-view").classList.remove("hidden");
             document.getElementById("parecer-editor-final-wrap").classList.add("hidden");
@@ -1618,11 +1619,6 @@
 
   // ── Passo 6: Finalizado ────────────────────────────────────────────────
 
-  function _stripCabecalho(texto) {
-    // Remove bloco cabeçalho (PARECER JARI...RESULTADO:...) — exibição inicia na EMENTA
-    return texto.replace(/^\s*\*?\*?PARECER JARI\*?\*?[\s\S]*?\*?\*?RESULTADO:\*?\*?\s*(?:DEFERIDO|INDEFERIDO)\s*/i, "").trim();
-  }
-
   // soAuditoria: atualiza selo e checklist sem tocar no texto nem no editor.
   function loadFinalizado(soAuditoria) {
     return api(urls.parecerDados)
@@ -1631,8 +1627,7 @@
         // Parecer final (sem cabeçalho na exibição)
         if (data.texto && !soAuditoria) {
           parecerTextoOriginal = data.texto;
-          var textoExibicao = _stripCabecalho(data.texto);
-          renderMarkdown(document.getElementById("parecer-final"), textoExibicao);
+          renderMarkdown(document.getElementById("parecer-final"), data.texto_sem_cabecalho);
           injectCopyButtons("parecer-final");
           var editorFinal = document.getElementById("parecer-editor-final");
           if (editorFinal) editorFinal.value = data.texto;

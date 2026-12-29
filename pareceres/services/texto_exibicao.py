@@ -20,3 +20,32 @@ def limpar_texto_admissibilidade(texto):
     texto = _RE_PYTHON.sub("sistema", texto)
     texto = _RE_DATA_ISO.sub(lambda m: f"{m.group(3)}/{m.group(2)}/{m.group(1)}", texto)
     return re.sub(r"\n{3,}", "\n\n", texto).strip()
+
+
+# Cabeçalho do parecer: linhas de identificação antes da primeira seção.
+_RE_SECAO = re.compile(
+    r"^[\s*#_>-]*(?:EMENTA|RELAT[ÓO]RIO|FUNDAMENTA[ÇC][ÃA]O|ADMISSIBILIDADE)\b", re.IGNORECASE)
+_RE_LINHA_CABECALHO = re.compile(
+    r"^[\s*#_>-]*(?:"
+    r"PARECER JARI[\s*_]*$"
+    r"|(?:PROCESSO|PA|SGPE|RECORRENTE|RELATOR|DATA DA SESS[ÃA]O|RESULTADO)[\s*_]*:"
+    r"|(?:DEFERIDO|INDEFERIDO|N[ÃA]O CONHECIDO)[\s*_.]*$"
+    r")", re.IGNORECASE)
+
+
+def sem_cabecalho(texto):
+    """Parecer a partir da ementa, como é exibido e copiado no passo 6.
+
+    O sistema do DETRAN já tem cabeçalho próprio. O que o julgador tiver escrito
+    entre o cabeçalho e a ementa continua no texto; sem uma seção reconhecível,
+    o texto volta como veio.
+    """
+    linhas = (texto or "").split("\n")
+    fim = next((i for i, li in enumerate(linhas) if _RE_SECAO.match(li)), None)
+    if fim is None:
+        return texto or ""
+    ultima = max((i for i in range(fim) if _RE_LINHA_CABECALHO.match(linhas[i])), default=None)
+    if ultima is None:
+        return texto
+    resto = "\n".join(linhas[ultima + 1:])
+    return re.sub(r"^(?:\s*(?:-{3,}|\*{3,}|_{3,})[ \t]*(?=\n))*\s*", "", resto).rstrip()
