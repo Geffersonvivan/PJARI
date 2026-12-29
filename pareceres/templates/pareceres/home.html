@@ -31,6 +31,11 @@
   .pa-card { flex: 1 1 0; min-width: 160px; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: var(--space-3) var(--space-4); }
   .pa-card__n { font-size: 1.5rem; font-weight: 700; color: var(--pj-primary); line-height: 1.2; }
   .pa-card__n--txt { font-size: 1.125rem; }
+  /* Deferido e indeferido sao resultado de julgamento: usam o verde e o
+     vermelho, como no relatorio, nas estatisticas e na gaveta de pastas. */
+  .pa-def { color: var(--success); }
+  .pa-ind { color: var(--danger); }
+  .pa-sep { color: var(--border-strong); font-weight: 400; margin: 0 .4em; }
   .pa-card__l { font-size: .8125rem; color: var(--ink-subtle); margin-top: 2px; }
   .pa-welcome { background: var(--pj-primary-soft); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); font-size: .9375rem; color: var(--ink); }
   .hu-welcome { width: 100%; max-width: 640px; text-align: center; animation: hu-welcome-pulse 2.4s ease-in-out infinite; }
@@ -164,7 +169,7 @@
       <div class="pa-card__l">processo{{ painel_resolvidos|pluralize }} resolvido{{ painel_resolvidos|pluralize }}</div>
     </div>
     <div class="pa-card">
-      <div class="pa-card__n pa-card__n--txt">{{ painel_deferidos }} deferido{{ painel_deferidos|pluralize }} · {{ painel_indeferidos }} indeferido{{ painel_indeferidos|pluralize }}</div>
+      <div class="pa-card__n pa-card__n--txt"><span class="pa-def">{{ painel_deferidos }} deferido{{ painel_deferidos|pluralize }}</span><span class="pa-sep">·</span><span class="pa-ind">{{ painel_indeferidos }} indeferido{{ painel_indeferidos|pluralize }}</span></div>
       <div class="pa-card__l">resultado dos seus processos</div>
     </div>
     {% if painel_creditos_ilimitado %}
