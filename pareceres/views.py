@@ -13,6 +13,7 @@ from django.views.decorators.http import require_GET, require_POST
 from core.services.jari import JariInvalida, jari_do_usuario, salvar_jari
 
 from .estado import FaseProcesso
+from .services import leitura_pdf
 from .services.falhas import limpar_falha
 from .services.liberacao import (
     MSG_SEM_CREDITO, SemCredito, liberar_parecer, pode_liberar,
@@ -802,6 +803,9 @@ def api_dados_extraidos(request, pk):
         "data_totalizacao_pontos": _fmt(adm.data_totalizacao_pontos) if adm else "",
         "data_conclusao_multa": _fmt(adm.data_conclusao_multa) if adm else "",
         "tem_defesa_previa": {True: "sim", False: "nao"}.get(adm.tem_defesa_previa, "") if adm else "",
+        "origem_suspensao": leitura_pdf.origem_suspensao(adm, extracao.get("leitura")),
+        # Onde cada dado foi lido no PDF; None quando o texto não passou por essa leitura.
+        "leitura": extracao.get("leitura"),
         "tipo_penalidade": adm.tipo_penalidade if adm else extracao.get("tipo_penalidade", ""),
         "gemini_raw": extracao,
         "confianca": {
