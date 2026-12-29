@@ -3,7 +3,7 @@ from django.urls import path
 from . import views
 from .views_dev import entrar_como_view, voltar_view
 from .views_banco import banco_exportar_view, banco_view
-from .views_gestao import gestao_usuario_detalhe_view, gestao_usuarios_view
+from .views_gestao import gestao_usuario_admin_view, gestao_usuario_detalhe_view, gestao_usuarios_view
 
 app_name = "core"
 
@@ -19,6 +19,7 @@ urlpatterns = [
     # Ferramentas de banco (superusuário)
     path("gestao/usuarios/", gestao_usuarios_view, name="gestao_usuarios"),
     path("gestao/usuarios/<int:user_id>/", gestao_usuario_detalhe_view, name="gestao_usuario_detalhe"),
+    path("gestao/usuarios/<int:user_id>/admin/", gestao_usuario_admin_view, name="gestao_usuario_admin"),
     # Só local (DEBUG=True): navegar como outro usuário
     path("gestao/usuarios/<int:user_id>/entrar/", entrar_como_view, name="dev_entrar_como"),
     path("gestao/voltar/", voltar_view, name="dev_voltar"),
