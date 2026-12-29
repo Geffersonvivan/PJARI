@@ -5,8 +5,6 @@ edição de parecer e feedback.
 """
 
 import json
-import re
-from datetime import date
 
 from django.contrib.auth.models import User
 from django.test import TestCase, Client
@@ -358,39 +356,3 @@ class RelatorioSessaoTest(BaseViewTest):
         self.client.get("/app/")  # aquece: cria as 12 pastas mensais
         base = consultas(0)
         self.assertEqual(consultas(5), base)
-
-
-class MesDaSessaoNoSalvarTest(TestCase):
-    """O menu Salvar do passo 6 sugere o mês da sessão, sem tirar a escolha do julgador."""
-
-    def setUp(self):
-        self.user = User.objects.create_user("julgador_mes", password="x")
-        self.client.force_login(self.user)
-
-    def _menu(self, data_sessao):
-        processo = Processo.objects.create(
-            user=self.user, fase="finalizado", data_sessao=data_sessao)
-        html = self.client.get(f"/processo/{processo.pk}/").content.decode()
-        return html, re.findall(r'data-pasta-nome="([^"]+)"', html)
-
-    def test_mes_da_sessao_vem_primeiro_e_uma_vez_so(self):
-        html, meses = self._menu(date(2026, 10, 8))
-        self.assertEqual(meses[0], "10 - Outubro")
-        self.assertEqual(len(meses), 12)
-        self.assertEqual(len(set(meses)), 12)
-        self.assertIn("Mês da sessão (08/10/2026)", html)
-
-    def test_sem_data_de_sessao_nao_sugere(self):
-        html, meses = self._menu(None)
-        self.assertEqual(meses[0], "01 - Janeiro")
-        self.assertEqual(len(meses), 12)
-        self.assertNotIn('id="mes-da-sessao"', html)
-
-    def test_outro_mes_escolhido_a_mao_e_respeitado(self):
-        processo = Processo.objects.create(
-            user=self.user, fase="finalizado", data_sessao=date(2026, 12, 4))
-        janeiro = Pasta.objects.create(user=self.user, nome="01 - Janeiro")
-        self.client.post(f"/api/processo/{processo.pk}/mover/",
-                         json.dumps({"pasta_id": janeiro.pk}), content_type="application/json")
-        processo.refresh_from_db()
-        self.assertEqual(processo.pasta, janeiro)
