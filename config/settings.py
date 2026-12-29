@@ -24,9 +24,11 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django.contrib.postgres",
+    "django.contrib.sitemaps",
     # Local
     "core",
     "pareceres",
+    "conteudo",
 ]
 
 # Silk (opt-in)
@@ -318,3 +320,8 @@ LOGGING = {
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "")
+
+# ── Conteúdo SEO/AEO/GEO ─────────────────────────────────────────────────────
+# Base absoluta para canonical, Open Graph, JSON-LD e robots/sitemap da camada
+# de conteúdo (app `conteudo`). Produção = domínio público; sobrescrevível por env.
+SITE_URL = os.environ.get("SITE_URL", "https://www.pjarisc.com.br")
