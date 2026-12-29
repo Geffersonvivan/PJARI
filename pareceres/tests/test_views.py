@@ -341,7 +341,10 @@ class RelatorioSessaoTest(BaseViewTest):
         self.assertContains(resp, "Sem data")
         self.assertContains(resp, f"/relatorio/{self.pasta.pk}/?sessao=2026-12-11")
         self.assertNotContains(resp, f"/relatorio/{self.pasta.pk}/?sessao=2026-12-18")
-        self.assertContains(resp, f'href="/relatorio/{self.pasta.pk}/"')
+        # O relatório do mês inteiro saiu da gaveta na reunião de 29/12/2026:
+        # o julgador lê o relatório da sessão e depois o descarta. A rota segue
+        # de pé para não quebrar links já salvos, mas não se entra mais por aqui.
+        self.assertNotContains(resp, f'href="/relatorio/{self.pasta.pk}/"')
 
     def test_home_sem_n_mais_1(self):
         def consultas(n_extra):
