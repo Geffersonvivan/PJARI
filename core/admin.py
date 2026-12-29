@@ -8,7 +8,7 @@ class UserProfileInline(admin.StackedInline):
     model = UserProfile
     can_delete = False
     verbose_name = "Perfil / Créditos"
-    fields = ("credits", "creditos_infinitos", "is_pro", "tier", "clerk_id")
+    fields = ("jari", "credits", "creditos_infinitos", "is_pro", "tier", "clerk_id")
 
 
 admin.site.unregister(User)

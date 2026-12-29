@@ -246,4 +246,4 @@ Pontos factuais a ter em mente (candidatos a limpeza ou conclusão):
 - **Mapeamento suspeito na decadência:** `data_decisao_final` recebe `data_sessao` da JARI (`service_admissibilidade.py:284`), que não é a data da decisão final da penalidade — pode gerar decadência incorreta no Filtro 2.
 - **`NAO_CONHECIDO` × INDEFERIDO:** intempestivo grava `resultado_final="NAO_CONHECIDO"` (`service_parecer.py:257`), mas a auditoria espera texto "INDEFERIDO" (`service_auditoria.py:89`).
 - **Escritas de fase não-atômicas:** os services fazem vários `.save()` sem `transaction.atomic`.
-- **Hardcode regional:** o prompt do parecer fixa "JARI REGIONAL DE CHAPECÓ" (`prompts/phase_5.py:79`).
+- **JARI da assinatura:** vem do perfil do julgador (`UserProfile.jari`), pedida no passo 2 da conta nova e editável em `/minha-jari/`. Contas anteriores a 28/12/2026 ficaram com "JARI REGIONAL DE CHAPECÓ".

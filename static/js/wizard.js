@@ -754,6 +754,9 @@
         tem_defesa_previa: temMultaOrigem ? document.getElementById("field-defesa-previa").value : "",
       };
 
+      var campoJari = document.getElementById("field-jari"); // só para quem ainda não informou
+      if (campoJari) body.jari = campoJari.value;
+
       // dispensa: "force_validacao" (avisos) ou "force" (avisos e divergências com o PDF)
       function enviarConfirmacao(dispensa) {
         var payload = Object.assign({}, body);

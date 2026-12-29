@@ -350,6 +350,23 @@
         <!-- Form -->
         <form id="form-dados-extraidos" class="space-y-4">
 
+          {% if pedir_jari %}
+          <!-- JARI do julgador: pedida uma vez, antes do primeiro parecer -->
+          <div>
+            <label class="pj-label flex items-center gap-1 mb-1" for="field-jari">
+              Sua JARI
+              <span class="text-orange-400 text-[10px] font-normal">— obrigatório</span>
+            </label>
+            <input type="text" name="jari" id="field-jari" maxlength="120" required
+                   placeholder="Ex.: JARI REGIONAL DE CHAPECÓ" style="text-transform:uppercase"
+                   aria-describedby="ajuda-jari" class="manual-field pj-input pj-input--manual">
+            <p id="ajuda-jari" class="pj-help">
+              Nome completo, como deve sair na assinatura do parecer. Pedimos só uma vez; para trocar
+              depois, use “Minha JARI” no menu do seu nome.
+            </p>
+          </div>
+          {% endif %}
+
           <!-- Número do processo (digitado pelo julgador; a extração não traz) -->
           <div>
             <label class="pj-label flex items-center gap-1 mb-1" for="field-pa">
@@ -1075,7 +1092,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/wizard.js' %}?v=20261228a"></script>
+<script src="{% static 'js/wizard.js' %}?v=20261228b"></script>
 <script>
 (function(){
   var _pdfCollapsed = false;

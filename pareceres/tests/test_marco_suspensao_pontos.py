@@ -12,6 +12,7 @@ from unittest.mock import patch
 from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 
+from core.models import UserProfile
 from pareceres.estado import FaseProcesso
 from pareceres.math import JariMath
 from pareceres.models import Admissibilidade, AuditLog, Documento, Processo
@@ -29,6 +30,7 @@ SESSAO = D(2025, 6, 15)  # mais de 5 anos + 256 dias da infração, menos de 5 a
 class MarcoBase(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(username="julgador_marco", password="test123")
+        UserProfile.objects.filter(user=self.user).update(jari="JARI REGIONAL FICTICIA")
         self.client.login(username="julgador_marco", password="test123")
 
     def _processo(self, fase=FaseProcesso.ADMISSIBILIDADE, sessao=SESSAO, **datas):

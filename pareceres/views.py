@@ -10,6 +10,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
+from core.services.jari import JariInvalida, jari_do_usuario, salvar_jari
+
 from .estado import FaseProcesso
 from .services.falhas import limpar_falha
 from .services.liberacao import (
@@ -21,6 +23,7 @@ from .models import (
     Parecer, Pasta, PostForum, Processo, log_audit, log_ia_request,
 )
 from .validacao import (
+    ErroValidacao,
     erros_to_response,
     validar_admissibilidade,
     validar_dados_extraidos,
@@ -419,6 +422,7 @@ def processo_wizard(request, pk):
             "has_consolidado": docs.get("consolidado", False),
             "has_autuacao": docs.get("autuacao", False),
             "has_ata": docs.get("ata", False),
+            "pedir_jari": passo_atual == 2 and not jari_do_usuario(request.user),
             "meses": MESES,
             # Mês sugerido no "Salvar": o da sessão. A escolha continua do julgador.
             "mes_sessao": MESES[processo.data_sessao.month - 1] if processo.data_sessao else None,
@@ -619,6 +623,17 @@ def api_confirmar_dados(request, pk):
             return datetime.date.fromisoformat(s)
         except (ValueError, TypeError):
             return None
+
+    # JARI da assinatura: conta nova informa antes do primeiro parecer.
+    if not jari_do_usuario(request.user):
+        try:
+            salvar_jari(request.user, body.get("jari"))
+        except JariInvalida as e:
+            return JsonResponse(erros_to_response([ErroValidacao(
+                campo="jari", mensagem=str(e),
+                solucao="Preencha o campo Sua JARI com o nome que deve sair na assinatura do parecer.",
+                bloqueante=True,
+            )]), status=422)
 
     # Número do processo: fica como o julgador digitou e pode ser apagado ou corrigido.
     if "pa" in body:

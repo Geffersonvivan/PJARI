@@ -15,6 +15,9 @@ class UserProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="profile")
     clerk_id = models.CharField(max_length=100, unique=True, null=True, blank=True, db_index=True)
 
+    # Nome completo da JARI, como sai na assinatura do parecer
+    jari = models.CharField(max_length=120, blank=True, default="", verbose_name="JARI")
+
     # Plano e créditos
     is_pro = models.BooleanField(default=False)
     credits = models.IntegerField(default=5, verbose_name="Créditos")

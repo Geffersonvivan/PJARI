@@ -8,6 +8,7 @@ from unittest.mock import MagicMock, patch
 from django.contrib.auth.models import User
 from django.test import TestCase
 
+from core.models import UserProfile
 from pareceres.estado import FaseProcesso
 from pareceres.models import Admissibilidade, Parecer, Processo
 from pareceres.validacao import validar_dados_extraidos
@@ -18,6 +19,7 @@ D = datetime.date
 class NumeroProcessoTest(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(username="julgador_numero", password="test123")
+        UserProfile.objects.filter(user=self.user).update(jari="JARI REGIONAL FICTICIA")
         self.client.login(username="julgador_numero", password="test123")
         self.processo = Processo.objects.create(
             user=self.user, recorrente="FULANO FICTICIO", fase=FaseProcesso.DOCUMENTOS_EXTRAIDOS,

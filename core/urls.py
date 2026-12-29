@@ -15,6 +15,7 @@ urlpatterns = [
     path("api/onboarding/dismiss/", views.api_onboarding_dismiss, name="api_onboarding_dismiss"),
     path("api/indicacao/", views.api_indicacao, name="api_indicacao"),
     path("creditos/", views.creditos, name="creditos"),
+    path("minha-jari/", views.minha_jari, name="minha_jari"),
     # Ferramentas de banco (superusuário)
     path("gestao/usuarios/", gestao_usuarios_view, name="gestao_usuarios"),
     path("gestao/usuarios/<int:user_id>/", gestao_usuario_detalhe_view, name="gestao_usuario_detalhe"),

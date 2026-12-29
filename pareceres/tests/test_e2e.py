@@ -24,6 +24,7 @@ from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, Client, override_settings
 
+from core.models import UserProfile
 from pareceres.estado import FaseProcesso
 from pareceres.models import (
     Admissibilidade, AnaliseTese, Documento, Parecer, Processo,
@@ -163,6 +164,7 @@ class E2ERotaDTest(TestCase):
 
     def setUp(self):
         self.user = User.objects.create_user(username="julgador_e2e", password="test123")
+        UserProfile.objects.filter(user=self.user).update(jari="JARI REGIONAL FICTICIA")
         self.client = Client()
         self.client.login(username="julgador_e2e", password="test123")
 
@@ -451,6 +453,7 @@ class E2ERotaATest(TestCase):
 
     def setUp(self):
         self.user = User.objects.create_user(username="julgador_rota_a", password="test123")
+        UserProfile.objects.filter(user=self.user).update(jari="JARI REGIONAL FICTICIA")
         self.client = Client()
         self.client.login(username="julgador_rota_a", password="test123")
 
@@ -573,6 +576,7 @@ class E2ERotaBTest(TestCase):
 
     def setUp(self):
         self.user = User.objects.create_user(username="julgador_rota_b", password="test123")
+        UserProfile.objects.filter(user=self.user).update(jari="JARI REGIONAL FICTICIA")
         self.client = Client()
         self.client.login(username="julgador_rota_b", password="test123")
 
@@ -673,6 +677,7 @@ class APIContractTest(TestCase):
 
     def setUp(self):
         self.user = User.objects.create_user(username="contract_test", password="test123")
+        UserProfile.objects.filter(user=self.user).update(jari="JARI REGIONAL FICTICIA")
         self.client = Client()
         self.client.login(username="contract_test", password="test123")
         self.processo = Processo.objects.create(user=self.user, pa="PA-CONTRACT")
@@ -792,6 +797,7 @@ class TransicaoEstadoTest(TestCase):
 
     def setUp(self):
         self.user = User.objects.create_user(username="estado_test", password="test123")
+        UserProfile.objects.filter(user=self.user).update(jari="JARI REGIONAL FICTICIA")
         self.client = Client()
         self.client.login(username="estado_test", password="test123")
 
