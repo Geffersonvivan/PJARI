@@ -849,14 +849,25 @@
               Salvar
             </button>
             <div id="dropdown-meses" class="hidden absolute bottom-full mb-2 left-1/2 -translate-x-1/2 w-48 bg-white rounded-xl shadow-lg border border-gray-200 py-1 z-50 max-h-72 overflow-y-auto">
-              <p class="px-3 py-1.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Salvar no mês:</p>
+              {% if mes_sessao %}
+              <p class="px-3 py-1.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Mês da sessão ({{ processo.data_sessao|date:"d/m/Y" }}):</p>
+              <button type="button" id="mes-da-sessao"
+                      data-pasta-nome="{{ mes_sessao.0|stringformat:'02d' }} - {{ mes_sessao.1 }}"
+                      class="mes-option w-full text-left px-3 py-2 text-sm font-semibold bg-green-50 text-green-700 transition flex items-center gap-2">
+                <i class="ph ph-folder text-amber-400" style="font-size:14px;"></i>
+                {{ mes_sessao.1 }}
+              </button>
+              {% endif %}
+              <p class="px-3 py-1.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wider">{% if mes_sessao %}Ou em outro mês:{% else %}Salvar no mês:{% endif %}</p>
               {% for num, nome in meses %}
+              {% if num != mes_sessao.0 %}
               <button type="button"
                       data-pasta-nome="{{ num|stringformat:'02d' }} - {{ nome }}"
                       class="mes-option w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-green-50 hover:text-green-700 transition flex items-center gap-2">
                 <i class="ph ph-folder text-amber-400" style="font-size:14px;"></i>
                 {{ nome }}
               </button>
+              {% endif %}
               {% endfor %}
             </div>
           </div>

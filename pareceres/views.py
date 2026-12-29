@@ -420,6 +420,8 @@ def processo_wizard(request, pk):
             "has_autuacao": docs.get("autuacao", False),
             "has_ata": docs.get("ata", False),
             "meses": MESES,
+            # Mês sugerido no "Salvar": o da sessão. A escolha continua do julgador.
+            "mes_sessao": MESES[processo.data_sessao.month - 1] if processo.data_sessao else None,
             "salvo_mes": salvo_mes,
             "pastas": _pastas_para_barra(request.user) if salvo_mes else None,
         },
