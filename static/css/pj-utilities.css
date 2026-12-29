@@ -173,7 +173,7 @@
 .bg-green-50 { background-color: #f0fdf4; }
 .bg-green-700 { background-color: #15803d; }
 .bg-black\/40 { background-color: rgba(0,0,0,.4); }
-.bg-\[\#25D366\] { background-color: #25D366; }
+.bg-\[\#25D366\] { background-color: var(--whatsapp); }
 
 /* ---- Borders ---------------------------------------------- */
 .border { border-width: 1px; }

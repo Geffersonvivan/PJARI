@@ -7,13 +7,14 @@
   <div class="w-full flex items-center justify-between pj-gutter" style="height:60px;padding-left:50px;padding-right:50px;">
     <div class="flex items-center gap-4">
       <a href="{% url 'pareceres:home' %}" class="flex items-center gap-3" style="text-decoration:none;">
-        <div class="w-9 h-9 rounded-xl flex items-center justify-center shadow-sm"
-             style="background: linear-gradient(135deg, #4ade80, #16a34a);">
-          <i class="ph ph-scales text-white" style="font-size:18px;"></i>
-        </div>
-        <span class="font-bold text-base tracking-tight" style="color:#16a34a;white-space:nowrap;">P-JARI</span>
+        <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" style="flex:none;">
+          <g fill="none" stroke="var(--pj-primary)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v17M8 20.5h8M4.5 9L19.5 6M4.5 9L1.2 15.5M4.5 9l3.3 6.5M19.5 6l-3.3 6.5M19.5 6l3.3 6.5"/></g>
+          <path d="M1.2 15.5h6.6a3.3 3.3 0 0 1-6.6 0z" fill="var(--success)" stroke="var(--success)" stroke-width="1.75" stroke-linejoin="round"/>
+          <path d="M16.2 12.5h6.6a3.3 3.3 0 0 1-6.6 0z" fill="var(--danger)" stroke="var(--danger)" stroke-width="1.75" stroke-linejoin="round"/>
+        </svg>
+        <span class="font-bold text-base tracking-tight" style="color:var(--ink);white-space:nowrap;">P-JARI</span>
       </a>
-      <span class="pj-hide-xs" style="font-size:11px;color:#d1d5db;font-weight:500;">v2.0</span>
+      <span class="pj-hide-xs" style="font-size:11px;color:var(--border-strong);font-weight:500;">v2.0</span>
     </div>
     <div class="flex items-center gap-2 text-sm">
       {% if user.is_authenticated %}
@@ -69,7 +70,7 @@
       <s id="fase-label">{{ processo.recorrente|default:"Novo processo" }}</s>
     </div>
     <div class="st" id="stepper-bars">
-      {% with items="Identificação|Recorrente e auto,Documentos|Anexos do processo,Admissibilidade|Requisitos de admissão,Tese|Análise do mérito,Parecer|Voto e fundamentação,Finalizar|Revisar e salvar" %}
+      {% with items="Documentos|PDF do processo,Identificação|Datas e dados,Admissibilidade|Requisitos de admissão,Tese|Análise do mérito,Parecer|Voto e fundamentação,Finalizar|Revisar e salvar" %}
       {% for item in items|split:"," %}{% with parts=item|split:"|" %}
       <div class="pj-st-cell {% if forloop.counter == passo_atual %}cur{% endif %}">
         <span class="pj-st-seg {% if forloop.counter <= passo_atual and passo_atual > 1 %}done{% endif %}"></span>

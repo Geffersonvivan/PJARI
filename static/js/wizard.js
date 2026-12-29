@@ -1185,7 +1185,7 @@
           html += '      </div>';
           html += '      <div class="radio-card' + (selB ? ' selected' : '') + '" onclick="selectTeseCard(this,' + t.id + ',\'false\')">';
           html += '        <div class="radio-dot"></div>';
-          html += '        <span class="radio-card-label">Nao acolhida</span>';
+          html += '        <span class="radio-card-label">Não acolhida</span>';
           html += '        <span class="radio-card-sub">Opcao B — Indeferida</span>';
           html += '      </div>';
           html += '    </div>';

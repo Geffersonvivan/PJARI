@@ -28,14 +28,6 @@
   <style>
     body { font-family: 'Inter', system-ui, sans-serif; }
 
-    /* Stepper progress */
-    .progress-seg { background: #e5e7eb; transition: background .3s; }
-    .progress-seg.done    { background: #2563eb; }
-    .progress-seg.current { background: #93c5fd; }
-    .progress-label { font-size: 11px; font-weight: 500; color: #6b7280; }
-    .progress-label.active { color: #2563eb; font-weight: 700; }
-    .progress-label.done   { color: #6b7280; }
-
     /* Loading spinner
        Padrão único: a base é o spinner inline (24px). Use os modificadores em
        vez de style inline:
@@ -54,15 +46,10 @@
     .prose-jari ul,.prose-jari ol { margin:0.5rem 0; padding-left:1.5rem; }
     .prose-jari li { margin:0.25rem 0; }
     .prose-jari table { border-collapse:collapse; width:100%; margin:0.75rem 0; font-size:0.875rem; }
-    .prose-jari th,.prose-jari td { border:1px solid #d1d5db; padding:0.375rem 0.5rem; text-align:left; }
-    .prose-jari th { background:#f3f4f6; font-weight:600; }
+    .prose-jari th,.prose-jari td { border:1px solid var(--border-strong); padding:0.375rem 0.5rem; text-align:left; }
+    .prose-jari th { background:var(--neutral-soft); font-weight:600; }
     .prose-jari strong { font-weight:700; }
     .prose-jari u { text-decoration:underline; }
-
-    /* Folder chip */
-    .folder-chip { transition: all .15s; }
-    .folder-dropdown { display: none; }
-    .folder-chip-wrap.open .folder-dropdown { display: block; }
 
     /* Quadro de administração no menu do usuário */
     .pj-admin-item { transition: background .15s; }
@@ -70,55 +57,48 @@
 
     /* Admissibilidade cards */
     @keyframes adm-slide-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
-    .adm-card { border-radius: 12px; border: 1px solid #e5e7eb; border-left: 4px solid; overflow: hidden; transition: all .2s; animation: adm-slide-in .35s ease-out both; }
+    .adm-card { border-radius: 12px; border: 1px solid var(--border); border-left: 4px solid; overflow: hidden; transition: all .2s; animation: adm-slide-in .35s ease-out both; }
     .adm-card-header { display: flex; align-items: center; gap: 10px; padding: 14px 16px; cursor: pointer; user-select: none; }
     .adm-card-header:hover { background: rgba(0,0,0,0.02); }
     .adm-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
-    .adm-card-title { font-weight: 600; font-size: 14px; color: #1f2937; flex: 1; }
+    .adm-card-title { font-weight: 600; font-size: 14px; color: var(--ink); flex: 1; }
     .adm-pill { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.5px; }
-    .adm-pill-sim { background: #fee2e2; color: #dc2626; }
-    .adm-pill-nao { background: #dcfce7; color: #16a34a; }
-    .adm-pill-nsa { background: #f3f4f6; color: #6b7280; }
+    .adm-pill-sim { background: var(--danger-soft); color: var(--danger); }
+    .adm-pill-nao { background: var(--success-soft); color: var(--success); }
+    .adm-pill-nsa { background: var(--neutral-soft); color: var(--ink-muted); }
     .adm-card-body { padding: 0 16px 16px; display: none; }
     .adm-card.open .adm-card-body { display: block; }
     .adm-card.open .adm-caret { transform: rotate(180deg); }
-    .adm-caret { transition: transform .2s; color: #6b7280; }
-    .adm-auto-result { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #6b7280; background: #f9fafb; border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; }
-    .adm-hard-filter { background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; font-size: 13px; color: #991b1b; display: flex; align-items: start; gap: 8px; }
+    .adm-caret { transition: transform .2s; color: var(--ink-muted); }
+    .adm-auto-result { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-muted); background: var(--bg-muted); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; }
 
     /* Radio cards (A/B choice) */
     .radio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .radio-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 8px; border: 2px solid #e5e7eb; border-radius: 10px; cursor: pointer; transition: all .15s; text-align: center; }
-    .radio-card:hover { border-color: #93c5fd; background: #eff6ff; }
-    .radio-card.selected { border-color: var(--pj-primary); background: var(--primary-a-soft); }
-    .radio-card-label { font-weight: 600; font-size: 13px; color: #374151; }
-    .radio-card-sub { font-size: 11px; color: #6b7280; }
-    .radio-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #d1d5db; position: relative; }
+    .radio-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 8px; border: 2px solid var(--border); border-radius: 10px; cursor: pointer; transition: all .15s; text-align: center; }
+    .radio-card:hover { border-color: var(--pj-primary); background: var(--pj-primary-soft); }
+    .radio-card.selected { border-color: var(--pj-primary); background: var(--pj-primary-soft); }
+    .radio-card-label { font-weight: 600; font-size: 13px; color: var(--ink); }
+    .radio-card-sub { font-size: 11px; color: var(--ink-muted); }
+    .radio-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--border-strong); position: relative; }
     .radio-card.selected .radio-dot { border-color: var(--pj-primary); }
     .radio-card.selected .radio-dot::after { content: ''; position: absolute; top: 3px; left: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--pj-primary); }
 
     /* Admissibilidade – modelo relativo */
-    .adm-fund { font-size: 12px; color: #4b5563; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; line-height: 1.6; display: flex; align-items: baseline; gap: 6px; }
-    .adm-fund i { flex-shrink: 0; color: #6b7280; }
+    .adm-fund { font-size: 12px; color: var(--ink); background: var(--bg-muted); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; line-height: 1.6; display: flex; align-items: baseline; gap: 6px; }
+    .adm-fund i { flex-shrink: 0; color: var(--ink-muted); }
     .adm-fund-details { margin-bottom: 10px; }
-    .adm-fund-summary { font-size: 12px; color: var(--pj-primary); cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 8px 12px; background: var(--primary-a-soft); border: 1px solid #bbf7d0; border-radius: 8px; list-style: none; user-select: none; }
+    .adm-fund-summary { font-size: 12px; color: var(--pj-primary); cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 8px 12px; background: var(--pj-primary-soft); border: 1px solid color-mix(in srgb,var(--pj-primary) 30%,var(--bg-card)); border-radius: 8px; list-style: none; user-select: none; }
     .adm-fund-summary::-webkit-details-marker { display: none; }
     .adm-fund-summary i { flex-shrink: 0; }
     .adm-fund-details[open] .adm-fund-summary { border-radius: 8px 8px 0 0; border-bottom: none; }
     .adm-fund-details[open] .adm-fund-summary i.ph-caret-down { transform: rotate(180deg); }
-    .adm-fund-content { font-size: 12px; color: #4b5563; background: #f9fafb; border: 1px solid #bfdbfe; border-top: none; border-radius: 0 0 8px 8px; padding: 12px; line-height: 1.7; }
-    .adm-auto-result { font-size: 12px; color: #6b7280; margin-bottom: 10px; display: flex; align-items: center; gap: 5px; }
-    .adm-auto-result i { color: #6b7280; }
-    .adm-invertido { border-color: #f59e0b !important; background: #fffbeb; }
-    .adm-pill-invertido { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; background: #fef3c7; color: #b45309; text-transform: uppercase; letter-spacing: 0.5px; }
-    .adm-aviso-inversao { font-size: 12px; color: #b45309; background: #fef3c7; border: 1px solid #fde68a; border-radius: 8px; padding: 8px 12px; margin-top: 10px; display: flex; align-items: center; gap: 6px; }
+    .adm-fund-content { font-size: 12px; color: var(--ink); background: var(--bg-muted); border: 1px solid color-mix(in srgb,var(--pj-primary) 30%,var(--bg-card)); border-top: none; border-radius: 0 0 8px 8px; padding: 12px; line-height: 1.7; }
+    .adm-auto-result { font-size: 12px; color: var(--ink-muted); margin-bottom: 10px; display: flex; align-items: center; gap: 5px; }
+    .adm-auto-result i { color: var(--ink-muted); }
+    .adm-invertido { border-color: var(--icon-amber) !important; background: var(--warning-soft); }
+    .adm-pill-invertido { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; background: var(--warning-soft); color: var(--warning); text-transform: uppercase; letter-spacing: 0.5px; }
+    .adm-aviso-inversao { font-size: 12px; color: var(--warning); background: var(--warning-soft); border: 1px solid var(--icon-amber); border-radius: 8px; padding: 8px 12px; margin-top: 10px; display: flex; align-items: center; gap: 6px; }
     .adm-aviso-inversao i { font-size: 16px; flex-shrink: 0; }
-
-    /* Checklist auditoria */
-    .audit-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid #f3f4f6; font-size: 13px; }
-    .audit-item:last-child { border-bottom: none; }
-    .audit-icon-ok { color: #16a34a; }
-    .audit-icon-fail { color: #dc2626; }
 
     /* Blindagem pulse */
     @keyframes jari-pulse-green { 0%,100% { box-shadow: 0 0 0 0 rgba(34,197,94,.4); } 50% { box-shadow: 0 0 0 8px rgba(34,197,94,0); } }
@@ -133,9 +113,9 @@
 <body class="bg-slate-100 min-h-screen flex flex-col">
 {% csrf_token %}
 {% if request.session.dev_entrar_como_origem %}
-<div style="background:#b45309;color:#fff;font-size:13px;padding:6px 16px;display:flex;align-items:center;justify-content:center;gap:12px;">
+<div style="background:var(--warning);color:#fff;font-size:13px;padding:6px 16px;display:flex;align-items:center;justify-content:center;gap:12px;">
   <span>Navegando como <strong>{{ user.get_full_name|default:user.username }}</strong> (cópia local do banco)</span>
-  <form method="post" action="{% url 'core:dev_voltar' %}" style="margin:0">{% csrf_token %}<button type="submit" style="background:#fff;color:#b45309;border:0;border-radius:6px;padding:2px 10px;font-weight:600;cursor:pointer;">Voltar ao admin</button></form>
+  <form method="post" action="{% url 'core:dev_voltar' %}" style="margin:0">{% csrf_token %}<button type="submit" style="background:#fff;color:var(--warning);border:0;border-radius:6px;padding:2px 10px;font-weight:600;cursor:pointer;">Voltar ao admin</button></form>
 </div>
 {% endif %}
 
@@ -145,14 +125,15 @@
   <div class="w-full flex items-center justify-between pj-gutter" style="height:60px;padding-left:50px;padding-right:50px;">
     <div class="flex items-center gap-4">
       <a href="{% url 'pareceres:home' %}" class="flex items-center gap-3" style="text-decoration:none;">
-        <div class="w-9 h-9 rounded-xl flex items-center justify-center shadow-sm"
-             style="background: linear-gradient(135deg, #4ade80, #16a34a);">
-          <i class="ph ph-scales text-white" style="font-size:18px;"></i>
-        </div>
-        <span class="font-bold text-base tracking-tight" style="color:#16a34a;white-space:nowrap;">P-JARI</span>
+        <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" style="flex:none;">
+          <g fill="none" stroke="var(--pj-primary)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v17M8 20.5h8M4.5 9L19.5 6M4.5 9L1.2 15.5M4.5 9l3.3 6.5M19.5 6l-3.3 6.5M19.5 6l3.3 6.5"/></g>
+          <path d="M1.2 15.5h6.6a3.3 3.3 0 0 1-6.6 0z" fill="var(--success)" stroke="var(--success)" stroke-width="1.75" stroke-linejoin="round"/>
+          <path d="M16.2 12.5h6.6a3.3 3.3 0 0 1-6.6 0z" fill="var(--danger)" stroke="var(--danger)" stroke-width="1.75" stroke-linejoin="round"/>
+        </svg>
+        <span class="font-bold text-base tracking-tight" style="color:var(--ink);white-space:nowrap;">P-JARI</span>
       </a>
       <div class="pj-hide-xs" style="display:flex;align-items:center;gap:10px;padding-left:4px;">
-        <span style="font-size:11px;color:#d1d5db;font-weight:500;">v2.0</span>
+        <span style="font-size:11px;color:var(--border-strong);font-weight:500;">v2.0</span>
       </div>
     </div>
     <div class="flex items-center gap-2 text-sm relative">
@@ -232,28 +213,28 @@
 
           <!-- Administração (apenas administradores) — quadro escuro, por último -->
           {% if user.is_superuser or user.profile.can_view_global_stats %}
-          <div style="padding:8px 12px 12px;border-top:1px solid #f3f4f6;">
-            <div style="background:#0c2a1c;border-radius:12px;overflow:hidden;padding-bottom:6px;">
+          <div style="padding:8px 12px 12px;border-top:1px solid var(--border);">
+            <div style="background:var(--admin-bg);border-radius:12px;overflow:hidden;padding-bottom:6px;">
               <div class="flex items-center px-4" style="gap:8px;padding-top:12px;padding-bottom:6px;">
-                <i class="ph ph-lock-simple" style="color:#6ee7b7;font-size:14px;"></i>
-                <span style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:#6ee7b7;">Administração</span>
+                <i class="ph ph-lock-simple" style="color:var(--admin-accent);font-size:14px;"></i>
+                <span style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--admin-accent);">Administração</span>
               </div>
-              <a href="{% url 'pareceres:estatisticas_gerais' %}" class="flex items-center gap-3 px-4 py-2.5 pj-admin-item" style="text-decoration:none;color:#f3f4f6;">
-                <i class="ph ph-trend-up" style="color:#6ee7b7;font-size:18px;"></i>
-                <span style="font-size:14px;color:#f3f4f6;">Estatística Geral</span>
+              <a href="{% url 'pareceres:estatisticas_gerais' %}" class="flex items-center gap-3 px-4 py-2.5 pj-admin-item" style="text-decoration:none;color:var(--on-admin);">
+                <i class="ph ph-trend-up" style="color:var(--admin-accent);font-size:18px;"></i>
+                <span style="font-size:14px;color:var(--on-admin);">Estatística Geral</span>
               </a>
-              <a href="{% url 'core:gestao_usuarios' %}" class="flex items-center gap-3 px-4 py-2.5 pj-admin-item" style="text-decoration:none;color:#f3f4f6;">
-                <i class="ph ph-users-three" style="color:#6ee7b7;font-size:18px;"></i>
-                <span style="font-size:14px;color:#f3f4f6;">Gestão de usuários</span>
+              <a href="{% url 'core:gestao_usuarios' %}" class="flex items-center gap-3 px-4 py-2.5 pj-admin-item" style="text-decoration:none;color:var(--on-admin);">
+                <i class="ph ph-users-three" style="color:var(--admin-accent);font-size:18px;"></i>
+                <span style="font-size:14px;color:var(--on-admin);">Gestão de usuários</span>
               </a>
               {% if user.is_superuser %}
-              <a href="{% url 'pareceres:rastro_lista' %}" class="flex items-center gap-3 px-4 py-2.5 pj-admin-item" style="text-decoration:none;color:#f3f4f6;">
-                <i class="ph ph-bug" style="color:#6ee7b7;font-size:18px;"></i>
-                <span style="font-size:14px;color:#f3f4f6;">Rastro da IA</span>
+              <a href="{% url 'pareceres:rastro_lista' %}" class="flex items-center gap-3 px-4 py-2.5 pj-admin-item" style="text-decoration:none;color:var(--on-admin);">
+                <i class="ph ph-bug" style="color:var(--admin-accent);font-size:18px;"></i>
+                <span style="font-size:14px;color:var(--on-admin);">Rastro da IA</span>
               </a>
-              <a href="{% url 'core:banco' %}" class="flex items-center gap-3 px-4 py-2.5 pj-admin-item" style="text-decoration:none;color:#f3f4f6;">
-                <i class="ph ph-database" style="color:#6ee7b7;font-size:18px;"></i>
-                <span style="font-size:14px;color:#f3f4f6;">Banco de dados</span>
+              <a href="{% url 'core:banco' %}" class="flex items-center gap-3 px-4 py-2.5 pj-admin-item" style="text-decoration:none;color:var(--on-admin);">
+                <i class="ph ph-database" style="color:var(--admin-accent);font-size:18px;"></i>
+                <span style="font-size:14px;color:var(--on-admin);">Banco de dados</span>
               </a>
               {% endif %}
             </div>

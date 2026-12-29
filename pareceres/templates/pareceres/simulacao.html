@@ -106,7 +106,7 @@
   <div class="pj-card" style="padding:var(--space-5);margin-bottom:var(--space-6)">
     <div class="pj-st-head"><b id="sim-passo">Passo 1 de 6</b></div>
     <div class="st" id="sim-stepper">
-      {% with items="Identificação|Recorrente e auto,Documentos|Anexos do processo,Admissibilidade|Requisitos de admissão,Tese|Análise do mérito,Parecer|Voto e fundamentação,Finalizar|Revisar e salvar" %}
+      {% with items="Documentos|PDF do processo,Identificação|Datas e dados,Admissibilidade|Requisitos de admissão,Tese|Análise do mérito,Parecer|Voto e fundamentação,Finalizar|Revisar e salvar" %}
       {% for item in items|split:"," %}{% with parts=item|split:"|" %}
       <div class="pj-st-cell" data-cell="{{ forloop.counter }}">
         <span class="pj-st-seg"></span>

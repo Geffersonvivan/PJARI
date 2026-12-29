@@ -232,10 +232,10 @@
   <div class="pj-card" style="padding:var(--space-5);margin-bottom:var(--space-6)">
     <div class="pj-st-head">
       <b>Passo 1 de 6</b>
-      <s>Identificação</s>
+      <s>Documentos</s>
     </div>
     <div class="st" data-tour="passos">
-      {% with passo_atual=1 items="Identificação|Recorrente e auto,Documentos|Anexos do processo,Admissibilidade|Requisitos de admissão,Tese|Análise do mérito,Parecer|Voto e fundamentação,Finalizar|Revisar e salvar" %}
+      {% with passo_atual=1 items="Documentos|PDF do processo,Identificação|Datas e dados,Admissibilidade|Requisitos de admissão,Tese|Análise do mérito,Parecer|Voto e fundamentação,Finalizar|Revisar e salvar" %}
       {% for item in items|split:"," %}{% with parts=item|split:"|" %}
       <div class="pj-st-cell {% if forloop.counter == passo_atual %}cur{% endif %}">
         <span class="pj-st-seg {% if forloop.counter <= passo_atual and passo_atual > 1 %}done{% endif %}"></span>
