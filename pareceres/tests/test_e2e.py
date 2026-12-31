@@ -495,6 +495,7 @@ class E2ERotaATest(TestCase):
                 "data_protocolo": "2022-07-15",
                 "paginas_defesa": "10-20",
                 "data_infracao": "2022-03-15",
+                "data_np": "2022-05-01",
             })
         self.assertEqual(resp.status_code, 200)
 

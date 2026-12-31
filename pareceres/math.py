@@ -24,7 +24,7 @@ class ContagemPunitiva(NamedTuple):
 
 
 class PrazoDecadencia(NamedTuple):
-    """Prazo da notificação da suspensão ou cassação (art. 282, § 6º, II, CTB)."""
+    """Prazo para notificar a penalidade (art. 282, §§ 6º e 7º, CTB)."""
 
     configurada: Optional[bool]  # None = faltam dados para concluir
     dias: Optional[int]
@@ -33,6 +33,10 @@ class PrazoDecadencia(NamedTuple):
 
 
 class JariMath:
+    # Vigência das regras de decadência do art. 282 do CTB.
+    INICIO_LEI_14071 = datetime.date(2021, 4, 12)
+    INICIO_LEI_14229 = datetime.date(2021, 10, 22)
+
     # Res. CONTRAN 782/2020 — suspensão de prazos COVID-19
     # logica_jari.md §246: "A partir de 20/03/2020... encerramento em 30/11/2020, totalizando 256 dias corridos."
     INICIO_COVID_SUSPENSAO = datetime.date(2020, 3, 20)
@@ -247,22 +251,56 @@ class JariMath:
         Decadência na suspensão e na cassação (art. 282, § 6º, II, e § 7º, CTB).
 
         Conta da conclusão do processo da multa que deu causa à penalidade até a
-        notificação da suspensão ou cassação: 180 dias, ou 360 se houve defesa prévia
-        nesse processo (não na multa original). Dado ausente nunca é presumido: sem a
-        defesa prévia informada, só conclui quando os dois prazos dão o mesmo resultado.
+        notificação da suspensão ou cassação. A defesa prévia é a desse processo, não
+        a da multa original.
         """
+        return JariMath._prazo_decadencia(
+            data_conclusao_multa, data_notificacao_penalidade, tem_defesa_previa,
+            "a data de conclusão do processo da multa", "à conclusão do processo da multa")
+
+    @staticmethod
+    def marco_decadencia_multa(data_infracao, tem_flagrante=None, data_conhecimento_infracao=None):
+        """
+        De onde conta a decadência da multa e da advertência: (data, o que é, base legal).
+
+        Conta da infração. Sem flagrante, a partir de 22/10/2021, conta do conhecimento da
+        infração pelo órgão: muda o início, não o tamanho do prazo.
+        """
+        if data_infracao and data_infracao < JariMath.INICIO_LEI_14229:
+            return (data_infracao, "a infração",
+                    "CTB, art. 282, §§ 6º e 7º, na redação da Lei 14.071/2020")
+        if tem_flagrante is False and data_conhecimento_infracao:
+            return (data_conhecimento_infracao, "o conhecimento da infração pelo órgão de trânsito",
+                    "CTB, art. 282, § 6º, I, § 6º-A e § 7º")
+        return data_infracao, "a infração", "CTB, art. 282, § 6º, I, e § 7º"
+
+    @staticmethod
+    def decadencia_multa_advertencia(data_infracao, data_notificacao_penalidade,
+                                     tem_defesa_previa=None, tem_flagrante=None,
+                                     data_conhecimento_infracao=None):
+        """Decadência na multa e na advertência, para infrações a partir de 12/04/2021."""
+        inicio, nome, _ = JariMath.marco_decadencia_multa(
+            data_infracao, tem_flagrante, data_conhecimento_infracao)
+        return JariMath._prazo_decadencia(
+            inicio, data_notificacao_penalidade, tem_defesa_previa,
+            "a data da infração", "à infração" if nome == "a infração" else "ao conhecimento da infração")
+
+    @staticmethod
+    def _prazo_decadencia(inicio, data_notificacao_penalidade, tem_defesa_previa,
+                          nome_inicio, anterior_a):
+        """180 dias, ou 360 se houve defesa prévia. Dado ausente nunca é presumido: sem a
+        defesa prévia informada, só conclui quando os dois prazos dão o mesmo resultado."""
         faltam = [nome for valor, nome in (
-            (data_conclusao_multa, "a data de conclusão do processo da multa"),
+            (inicio, nome_inicio),
             (data_notificacao_penalidade, "a data da notificação da penalidade"),
         ) if not valor]
         if faltam:
             return PrazoDecadencia(None, None, None, "falta " + " e ".join(faltam))
 
-        dias = JariMath.calculate_days_diff(data_conclusao_multa, data_notificacao_penalidade)
+        dias = JariMath.calculate_days_diff(inicio, data_notificacao_penalidade)
         if dias < 0:
             return PrazoDecadencia(
-                None, None, None,
-                "a notificação da penalidade é anterior à conclusão do processo da multa")
+                None, None, None, f"a notificação da penalidade é anterior {anterior_a}")
         if tem_defesa_previa is None:
             if 180 < dias <= 360:
                 return PrazoDecadencia(
@@ -274,154 +312,79 @@ class JariMath:
         return PrazoDecadencia(dias > limite, dias, limite, "")
 
     @staticmethod
-    def check_decadencia(data_infracao, data_expedicao_autuacao, data_decisao_final=None,
+    def check_decadencia(data_infracao, data_notificacao_penalidade=None,
                          tipo_penalidade=None, data_conclusao_multa=None,
                          tem_flagrante=None, data_conhecimento_infracao=None,
-                         data_notificacao_penalidade=None, tem_defesa_previa=None):
+                         tem_defesa_previa=None):
         """
         Decadência CTB (Fase 3):
         Avalia Faixa Temporal (FILTRO 1/2/3), Regra Aplicada e Incidência COVID.
 
+        data_notificacao_penalidade: na suspensão e na cassação, a desse processo
         tipo_penalidade: 'multa' | 'advertencia' | 'suspensao' | 'cassacao'
         data_conclusao_multa: conclusão do processo de multa (FILTRO 3 suspensão/cassação)
-        tem_flagrante: True=flagrante, False=sem flagrante, None=não determinado
-        data_conhecimento_infracao: data de ciência do órgão (sem flagrante)
-        data_notificacao_penalidade, tem_defesa_previa: ver decadencia_suspensao_cassacao
+        tem_flagrante, data_conhecimento_infracao: ver marco_decadencia_multa
 
         Retorna: (bool, str) — (decadência configurada?, relatório)
         """
         data_infracao = JariMath._parse_date(data_infracao)
-        data_expedicao_autuacao = JariMath._parse_date(data_expedicao_autuacao)
-        if data_decisao_final:
-            data_decisao_final = JariMath._parse_date(data_decisao_final)
-
-        # Marcos legais de transição CTB
-        LIMIAR_1_ANTIGA = datetime.date(2021, 4, 12)
-        LIMIAR_2_TRANSICAO = datetime.date(2021, 10, 22)
-
-        dias_infracao_notificacao = JariMath.calculate_days_diff(data_infracao, data_expedicao_autuacao)
-        desconto_covid = 0
         incidencia_covid_texto = "Não aplicável."
-
         if data_infracao <= JariMath.FIM_COVID_SUSPENSAO:
             if data_infracao >= JariMath.INICIO_COVID_SUSPENSAO:
                 desconto_covid = (JariMath.FIM_COVID_SUSPENSAO - data_infracao).days + 1
             else:
                 desconto_covid = JariMath.DIAS_SUSPENSAO_COVID
-            dias_infracao_notificacao = max(0, dias_infracao_notificacao - desconto_covid)
             incidencia_covid_texto = f"Sim (Res. 782/CONTRAN gerou desconto de -{desconto_covid} dias ao cômputo)."
 
-        faixa_temporal = ""
-        regra_aplicada = ""
-        decadencia_encontrada = False
-        detalhe_calculo = ""
-
         _penalidade_grave = tipo_penalidade and tipo_penalidade.lower() in ("suspensao", "cassacao")
-
-        # ── FILTRO 3: a partir de 22/10/2021 ──
-        if data_infracao >= LIMIAR_2_TRANSICAO:
-            faixa_temporal = "Após 22/10/2021"
-
-            if _penalidade_grave:
-                prazo = JariMath.decadencia_suspensao_cassacao(
-                    data_conclusao_multa, data_notificacao_penalidade, tem_defesa_previa)
-                regra_aplicada = (
-                    "180 dias, ou 360 se houve defesa prévia — marco: conclusão do processo da multa "
-                    "que deu causa à penalidade (art. 282, § 6º, II, e § 7º, CTB)"
-                )
-                decadencia_encontrada = prazo.configurada is True
-                if prazo.pendencia:
-                    detalhe_calculo = f"Prazo não verificado: {prazo.pendencia}."
-                else:
-                    detalhe_calculo = (
-                        f"{prazo.dias} dias entre a conclusão do processo da multa e a notificação da "
-                        f"penalidade; limite de {prazo.limite} dias "
-                        f"{'excedido' if prazo.configurada else 'respeitado'}."
-                    )
-            else:
-                if tem_flagrante is False and data_conhecimento_infracao:
-                    data_marco_multa = JariMath._parse_date(data_conhecimento_infracao)
-                    regra_aplicada = "360 dias — marco: data do conhecimento (sem flagrante, art. 282 §6º-A CTB)"
-                    dias_marco_notificacao = max(
-                        0, JariMath.calculate_days_diff(data_marco_multa, data_expedicao_autuacao) - desconto_covid
-                    )
-                    limiar_f3 = 360
-                elif tem_flagrante is False and not data_conhecimento_infracao:
-                    regra_aplicada = "180 dias — sem flagrante, marco data_infracao (data_conhecimento não informada)"
-                    dias_marco_notificacao = dias_infracao_notificacao
-                    limiar_f3 = 180
-                else:
-                    regra_aplicada = "180 dias — marco: data da infração (flagrante, art. 282 §6º-A CTB)"
-                    if tem_flagrante is None:
-                        regra_aplicada += " [flagrante não determinado — usando data_infracao como fallback]"
-                    dias_marco_notificacao = dias_infracao_notificacao
-                    limiar_f3 = 180
-
-                if dias_marco_notificacao > limiar_f3:
-                    decadencia_encontrada = True
-                    detalhe_calculo = f"Prazo excedeu {limiar_f3} dias ({dias_marco_notificacao} dias contabilizados)."
-                else:
-                    detalhe_calculo = f"Dentro do limite de {limiar_f3} dias ({dias_marco_notificacao} dias transcorridos)."
-
-        # ── FILTRO 2: 12/04/2021 a 21/10/2021 ──
-        elif data_infracao >= LIMIAR_1_ANTIGA and data_infracao < LIMIAR_2_TRANSICAO:
-            faixa_temporal = "De 12/04/2021 a 21/10/2021"
-
-            if _penalidade_grave:
-                faixa_temporal = "De 12/04/2021 a 22/10/2021 — Suspensão/Cassação"
-                regra_aplicada = "NÃO SE APLICA — Suspensão/Cassação (Nota CETRAN/SC 02/03/2023)"
-                decadencia_encontrada = False
-                detalhe_calculo = (
-                    "Penalidade de suspensão ou cassação com infração no período de 12/04/2021 a 22/10/2021. "
-                    "A Nota CETRAN/SC 02/03/2023 restringe a decadência de 180/360 dias "
-                    "exclusivamente a multas e advertências neste período. "
-                    "Análise encaminhada à Prescrição Punitiva (Lei 9.873/1999)."
-                )
-            else:
-                if tem_flagrante is False and data_conhecimento_infracao:
-                    data_marco_multa_f2 = JariMath._parse_date(data_conhecimento_infracao)
-                    regra_aplicada = "360 dias — marco: data do conhecimento (sem flagrante, art. 282 §6º-A CTB)"
-                    dias_marco_f2 = max(
-                        0, JariMath.calculate_days_diff(data_marco_multa_f2, data_expedicao_autuacao) - desconto_covid
-                    )
-                    limiar_f2 = 360
-                elif tem_flagrante is False and not data_conhecimento_infracao:
-                    regra_aplicada = "180 dias — sem flagrante, marco data_infracao (data_conhecimento não informada)"
-                    dias_marco_f2 = dias_infracao_notificacao
-                    limiar_f2 = 180
-                else:
-                    regra_aplicada = "180 dias Notificação / 360 dias Decisão Final"
-                    if tem_flagrante is None:
-                        regra_aplicada += " [flagrante não determinado — usando data_infracao como fallback]"
-                    dias_marco_f2 = dias_infracao_notificacao
-                    limiar_f2 = 180
-
-                if dias_marco_f2 > limiar_f2:
-                    decadencia_encontrada = True
-                    detalhe_calculo = f"Prazo excedeu {limiar_f2} dias ({dias_marco_f2} dias contabilizados)."
-                else:
-                    detalhe_calculo = f"Dentro do limite de {limiar_f2} dias ({dias_marco_f2} dias transcorridos)."
-                    if data_decisao_final and limiar_f2 == 180:
-                        dias_decisao_f2 = max(
-                            0, JariMath.calculate_days_diff(data_infracao, data_decisao_final) - desconto_covid
-                        )
-                        if dias_decisao_f2 > 360:
-                            decadencia_encontrada = True
-                            detalhe_calculo = (
-                                f"Decisão final excedeu 360 dias da infração "
-                                f"({dias_decisao_f2} dias contabilizados)."
-                            )
+        apos_14229 = data_infracao >= JariMath.INICIO_LEI_14229
+        decadencia_encontrada = False
 
         # ── FILTRO 1: antes de 12/04/2021 — HARD STOP ──
-        else:
+        if data_infracao < JariMath.INICIO_LEI_14071:
             faixa_temporal = "Antes 12/04/2021"
             regra_aplicada = "NÃO SE APLICA — Blindagem CETRAN/SC 381/2022"
-            decadencia_encontrada = False
             detalhe_calculo = (
                 "Infração anterior a 12/04/2021. "
                 "Decadência de 180/360 dias expressamente proibida pelo Parecer CETRAN/SC 381/2022. "
                 "Análise encaminhada exclusivamente à Prescrição Punitiva (Lei 9.873/1999)."
             )
+
+        # ── FILTRO 2: 12/04/2021 a 21/10/2021, suspensão e cassação ──
+        elif _penalidade_grave and not apos_14229:
+            faixa_temporal = "De 12/04/2021 a 22/10/2021 — Suspensão/Cassação"
+            regra_aplicada = "NÃO SE APLICA — Suspensão/Cassação (Nota CETRAN/SC 02/03/2023)"
+            detalhe_calculo = (
+                "Penalidade de suspensão ou cassação com infração no período de 12/04/2021 a 22/10/2021. "
+                "A Nota CETRAN/SC 02/03/2023 restringe a decadência de 180/360 dias "
+                "exclusivamente a multas e advertências neste período. "
+                "Análise encaminhada à Prescrição Punitiva (Lei 9.873/1999)."
+            )
+
+        # ── FILTRO 2 (multa e advertência) e FILTRO 3 (todas) ──
+        else:
+            faixa_temporal = "Após 22/10/2021" if apos_14229 else "De 12/04/2021 a 21/10/2021"
+            if _penalidade_grave:
+                prazo = JariMath.decadencia_suspensao_cassacao(
+                    data_conclusao_multa, data_notificacao_penalidade, tem_defesa_previa)
+                marco = "a conclusão do processo da multa que deu causa à penalidade"
+                lei = "CTB, art. 282, § 6º, II, e § 7º"
+            else:
+                prazo = JariMath.decadencia_multa_advertencia(
+                    data_infracao, data_notificacao_penalidade, tem_defesa_previa,
+                    tem_flagrante, data_conhecimento_infracao)
+                _, marco, lei = JariMath.marco_decadencia_multa(
+                    data_infracao, tem_flagrante, data_conhecimento_infracao)
+            regra_aplicada = f"180 dias, ou 360 se houve defesa prévia — marco: {marco[2:]} ({lei})"
+            decadencia_encontrada = prazo.configurada is True
+            if prazo.pendencia:
+                detalhe_calculo = f"Prazo não verificado: {prazo.pendencia}."
+            else:
+                detalhe_calculo = (
+                    f"{prazo.dias} dias entre {marco} e a notificação da "
+                    f"penalidade; limite de {prazo.limite} dias "
+                    f"{'excedido' if prazo.configurada else 'respeitado'}."
+                )
 
         relatorio_decadencia = (
             f"  - **Data da Infração**: {data_infracao.strftime('%d/%m/%Y')}\n"

@@ -299,31 +299,34 @@ class TestDecadenciaFiltro1(TestCase):
 class TestDecadenciaFiltro2(TestCase):
     """FILTRO 2: infrações de 12/04/2021 a 21/10/2021."""
 
-    def test_dentro_180_nao_decadente(self):
+    def test_multa_e_advertencia_180_ou_360_da_infracao(self):
+        casos = (  # (dias, defesa prévia, decadência)
+            (180, False, False), (181, False, True), (360, True, False), (361, True, True),
+            (180, None, False), (361, None, True),
+        )
+        for infracao in (datetime.date(2021, 4, 12), datetime.date(2021, 10, 21)):
+            for tipo in ("multa", "advertencia"):
+                for dias, defesa, esperado in casos:
+                    with self.subTest(infracao=infracao, tipo=tipo, dias=dias, defesa=defesa):
+                        decad, relat = JariMath.check_decadencia(
+                            infracao, infracao + datetime.timedelta(days=dias),
+                            tipo_penalidade=tipo, tem_defesa_previa=defesa)
+                        self.assertEqual(decad, esperado)
+                        self.assertIn(f"{dias} dias entre a infração", relat)
+                        self.assertIn("Lei 14.071/2020", relat)
+
+    def test_sem_defesa_informada_nao_presume(self):
         infracao = datetime.date(2021, 5, 1)
-        notificacao = datetime.date(2021, 8, 1)
-        decad, _ = JariMath.check_decadencia(infracao, notificacao)
+        decad, relat = JariMath.check_decadencia(infracao, infracao + datetime.timedelta(days=200))
         self.assertFalse(decad)
+        self.assertIn("falta informar se houve defesa prévia", relat)
 
-    def test_exatamente_180_nao_decadente(self):
+    def test_falta_de_flagrante_nao_muda_a_conta(self):
         infracao = datetime.date(2021, 5, 1)
-        notificacao = infracao + datetime.timedelta(days=180)
-        decad, _ = JariMath.check_decadencia(infracao, notificacao)
-        self.assertFalse(decad)
-
-    def test_apos_180_decadente(self):
-        infracao = datetime.date(2021, 5, 1)
-        notificacao = datetime.date(2021, 11, 1)
-        decad, _ = JariMath.check_decadencia(infracao, notificacao)
+        decad, _ = JariMath.check_decadencia(
+            infracao, infracao + datetime.timedelta(days=200), tem_defesa_previa=False,
+            tem_flagrante=False, data_conhecimento_infracao=datetime.date(2021, 6, 30))
         self.assertTrue(decad)
-
-    def test_decisao_final_apos_360_decadente(self):
-        infracao = datetime.date(2021, 5, 1)
-        notificacao = datetime.date(2021, 9, 1)
-        decisao_final = datetime.date(2022, 8, 1)
-        decad, relat = JariMath.check_decadencia(infracao, notificacao, decisao_final)
-        self.assertTrue(decad)
-        self.assertIn("360", relat)
 
     def test_suspensao_nao_se_aplica(self):
         infracao = datetime.date(2021, 6, 1)
@@ -339,24 +342,6 @@ class TestDecadenciaFiltro2(TestCase):
         self.assertFalse(decad)
         self.assertIn("NÃO SE APLICA", relat)
 
-    def test_sem_flagrante_360_do_conhecimento(self):
-        infracao = datetime.date(2021, 5, 1)
-        conhecimento = datetime.date(2021, 5, 10)
-        notificacao = conhecimento + datetime.timedelta(days=370)
-        decad, _ = JariMath.check_decadencia(
-            infracao, notificacao, tem_flagrante=False, data_conhecimento_infracao=conhecimento
-        )
-        self.assertTrue(decad)
-
-    def test_sem_flagrante_dentro_360(self):
-        infracao = datetime.date(2021, 5, 1)
-        conhecimento = datetime.date(2021, 5, 10)
-        notificacao = conhecimento + datetime.timedelta(days=350)
-        decad, _ = JariMath.check_decadencia(
-            infracao, notificacao, tem_flagrante=False, data_conhecimento_infracao=conhecimento
-        )
-        self.assertFalse(decad)
-
 
 # ---------------------------------------------------------------------------
 # Decadência — FILTRO 3
@@ -366,47 +351,52 @@ class TestDecadenciaFiltro2(TestCase):
 class TestDecadenciaFiltro3(TestCase):
     """FILTRO 3: infrações a partir de 22/10/2021."""
 
-    def test_flagrante_dentro_180(self):
-        infracao = datetime.date(2022, 1, 1)
-        notificacao = datetime.date(2022, 4, 1)
-        decad, _ = JariMath.check_decadencia(infracao, notificacao, tem_flagrante=True)
-        self.assertFalse(decad)
-
-    def test_flagrante_exatamente_180(self):
-        infracao = datetime.date(2022, 3, 1)
-        notificacao = infracao + datetime.timedelta(days=180)
-        decad, _ = JariMath.check_decadencia(infracao, notificacao, tem_flagrante=True)
-        self.assertFalse(decad)
-
-    def test_flagrante_apos_180_decadente(self):
-        infracao = datetime.date(2022, 1, 1)
-        notificacao = datetime.date(2022, 8, 1)
-        decad, _ = JariMath.check_decadencia(infracao, notificacao, tem_flagrante=True)
-        self.assertTrue(decad)
-
-    def test_sem_flagrante_360_do_conhecimento(self):
-        infracao = datetime.date(2022, 2, 1)
-        conhecimento = datetime.date(2022, 2, 15)
-        notificacao = conhecimento + datetime.timedelta(days=370)
-        decad, _ = JariMath.check_decadencia(
-            infracao, notificacao, tem_flagrante=False, data_conhecimento_infracao=conhecimento
+    def _multa(self, dias, defesa, **kw):
+        return JariMath.check_decadencia(
+            datetime.date(2022, 1, 1), datetime.date(2022, 1, 1) + datetime.timedelta(days=dias),
+            tem_defesa_previa=defesa, **kw,
         )
-        self.assertTrue(decad)
 
-    def test_sem_flagrante_dentro_360(self):
-        infracao = datetime.date(2022, 2, 1)
-        conhecimento = datetime.date(2022, 2, 15)
-        notificacao = conhecimento + datetime.timedelta(days=350)
-        decad, _ = JariMath.check_decadencia(
-            infracao, notificacao, tem_flagrante=False, data_conhecimento_infracao=conhecimento
+    def test_multa_e_advertencia_180_ou_360_da_infracao(self):
+        casos = (  # (dias, defesa prévia, decadência)
+            (180, False, False), (181, False, True), (360, True, False), (361, True, True),
+            (180, None, False), (361, None, True),
         )
-        self.assertFalse(decad)
+        for tipo in ("multa", "advertencia"):
+            for dias, defesa, esperado in casos:
+                with self.subTest(tipo=tipo, dias=dias, defesa=defesa):
+                    decad, relat = self._multa(dias, defesa, tipo_penalidade=tipo)
+                    self.assertEqual(decad, esperado)
+                    self.assertIn(f"{dias} dias entre a infração", relat)
+                    self.assertNotIn("não verificado", relat)
+
+    def test_multa_com_dado_faltando_nao_presume(self):
+        for descricao, resultado in (
+            ("falta informar se houve defesa prévia", self._multa(200, None)),
+            ("anterior à infração", self._multa(-1, False)),
+            ("falta a data da notificação da penalidade", JariMath.check_decadencia(
+                datetime.date(2022, 1, 1), tem_defesa_previa=False)),
+        ):
+            with self.subTest(descricao):
+                self.assertFalse(resultado[0])
+                self.assertIn("Prazo não verificado", resultado[1])
+                self.assertIn(descricao, resultado[1])
+
+    def test_sem_flagrante_muda_o_inicio_e_nao_o_prazo(self):
+        conhecimento = datetime.date(2022, 1, 31)  # 30 dias depois da infração
+        for dias, defesa, esperado in (
+            (210, False, False), (211, False, True), (390, True, False), (391, True, True),
+        ):
+            with self.subTest(dias=dias, defesa=defesa):
+                decad, relat = self._multa(
+                    dias, defesa, tem_flagrante=False, data_conhecimento_infracao=conhecimento)
+                self.assertEqual(decad, esperado)
+                self.assertIn("conhecimento da infração", relat)
 
     def _suspensao(self, dias, defesa, tipo="suspensao", conclusao=datetime.date(2022, 6, 1)):
         return JariMath.check_decadencia(
-            datetime.date(2022, 1, 1), datetime.date(2022, 1, 20), tipo_penalidade=tipo,
-            data_conclusao_multa=conclusao,
-            data_notificacao_penalidade=datetime.date(2022, 6, 1) + datetime.timedelta(days=dias),
+            datetime.date(2022, 1, 1), datetime.date(2022, 6, 1) + datetime.timedelta(days=dias),
+            tipo_penalidade=tipo, data_conclusao_multa=conclusao,
             tem_defesa_previa=defesa,
         )
 
@@ -429,7 +419,7 @@ class TestDecadenciaFiltro3(TestCase):
             ("falta a data de conclusão", self._suspensao(900, False, conclusao=None)),
             ("anterior à conclusão", self._suspensao(-1, False)),
             ("falta a data da notificação", JariMath.check_decadencia(
-                datetime.date(2022, 1, 1), datetime.date(2026, 1, 1), tipo_penalidade="suspensao",
+                datetime.date(2022, 1, 1), tipo_penalidade="suspensao",
                 data_conclusao_multa=datetime.date(2022, 6, 1), tem_defesa_previa=False)),
         ):
             with self.subTest(descricao):
@@ -440,6 +430,7 @@ class TestDecadenciaFiltro3(TestCase):
     def test_primeiro_dia_filtro3(self):
         infracao = datetime.date(2021, 10, 22)
         notificacao = datetime.date(2022, 6, 1)
-        decad, relat = JariMath.check_decadencia(infracao, notificacao, tem_flagrante=True)
+        decad, relat = JariMath.check_decadencia(
+            infracao, notificacao, tem_defesa_previa=False)
         self.assertTrue(decad)
         self.assertIn("Após 22/10/2021", relat)

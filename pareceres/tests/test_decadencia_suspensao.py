@@ -1,6 +1,7 @@
 """
-Decadência na suspensão e na cassação (art. 282, § 6º, II, e § 7º, CTB): cálculo gravado,
-texto 3.4 do parecer, auditoria, avisos e API. Todos os dados são fictícios.
+Decadência (art. 282, §§ 6º, 6º-A e 7º, CTB) na suspensão, na cassação, na multa e na
+advertência: cálculo gravado, texto 3.4 do parecer, auditoria, avisos e API. Todos os dados
+são fictícios.
 """
 
 import datetime
@@ -79,6 +80,62 @@ class CalculoETextoTest(DecadenciaBase):
                 adm = self._calcular(self._proc(900, data_infracao=infracao, tem_defesa_previa=False))
                 self.assertFalse(adm.has_decadencia)
                 self.assertNotIn("transcorreram", self._texto_34(adm))
+
+
+class MultaTest(DecadenciaBase):
+    INFRACAO = D(2022, 1, 1)
+
+    def _multa(self, dias, **kw):
+        return self._processo(**{
+            "tipo_penalidade": "multa", "data_infracao": self.INFRACAO, "data_na": D(2022, 1, 20),
+            "data_np": None if dias is None else self.INFRACAO + datetime.timedelta(days=dias), **kw})
+
+    def test_a_defesa_previa_decide_o_mesmo_caso(self):
+        sem = self._calcular(self._multa(262, tem_defesa_previa=False))
+        self.assertTrue(sem.has_decadencia)
+        self.assertEqual(self._texto_34(sem), (
+            "A decadência configurou-se no presente caso. Entre a infração, em 01/01/2022, e a "
+            "notificação da penalidade, em 20/09/2022, transcorreram 262 dias, acima do prazo de "
+            "180 dias, sem defesa prévia (CTB, art. 282, § 6º, I, e § 7º)."
+        ))
+        com = self._calcular(self._multa(262, tem_defesa_previa=True))
+        self.assertFalse(com.has_decadencia)
+        self.assertIn("dentro do prazo de 360 dias, com defesa prévia", self._texto_34(com))
+
+    def test_sem_resposta_ou_sem_notificacao_nao_aponta_e_avisa(self):
+        for dias, defesa in ((262, None), (None, False)):
+            with self.subTest(dias=dias, defesa=defesa):
+                processo = self._multa(dias, tem_defesa_previa=defesa)
+                avisos = [e for e in validar_dados_extraidos(processo) if e.campo == "tem_defesa_previa"]
+                self.assertEqual([a.bloqueante for a in avisos], [False])
+                adm = self._calcular(processo)
+                self.assertFalse(adm.has_decadencia)
+                self.assertIn("Prazo não verificado", adm.fundamentacoes["decadencia"])
+                self.assertNotIn("transcorreram", self._texto_34(adm))
+
+    def test_sem_flagrante_conta_do_conhecimento(self):
+        adm = self._calcular(self._multa(
+            200, tem_defesa_previa=False, tem_flagrante=False,
+            data_conhecimento_infracao=D(2022, 1, 31)))
+        self.assertFalse(adm.has_decadencia)
+        self.assertIn("conhecimento da infração pelo órgão de trânsito, em 31/01/2022", self._texto_34(adm))
+        self.assertIn("§ 6º-A", self._texto_34(adm))
+
+    def test_desde_12_04_2021_vale_a_mesma_regra_e_antes_nao_se_aplica(self):
+        for infracao, defesa, esperado in (
+            (D(2021, 4, 12), False, True), (D(2021, 4, 12), True, False), (D(2021, 10, 21), False, True),
+            (D(2021, 4, 11), False, False),
+        ):
+            with self.subTest(infracao=infracao, defesa=defesa):
+                adm = self._calcular(self._multa(
+                    None, data_infracao=infracao, tem_defesa_previa=defesa,
+                    data_np=infracao + datetime.timedelta(days=200)))
+                self.assertEqual(adm.has_decadencia, esperado)
+                self.assertEqual("na redação da Lei 14.071/2020" in self._texto_34(adm), infracao.day != 11)
+
+    def test_antes_de_12_04_2021_nao_pede_a_defesa_previa(self):
+        processo = self._multa(None, data_infracao=D(2021, 4, 11), data_np=D(2021, 12, 1))
+        self.assertNotIn("tem_defesa_previa", [e.campo for e in validar_dados_extraidos(processo)])
 
 
 class AvisoEApiTest(DecadenciaBase):

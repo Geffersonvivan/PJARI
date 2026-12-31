@@ -37,8 +37,8 @@ def _contagem_punitiva(processo, adm):
     )
 
 
-def _texto_decadencia_suspensao_cassacao(adm, configurada):
-    """Item 3.4 na suspensão e na cassação, infração a partir de 22/10/2021.
+def _texto_decadencia(adm, configurada):
+    """Item 3.4, quando o prazo de 180 ou 360 dias se aplica.
 
     As datas só entram quando sustentam a decisão: se o julgador decidiu diferente do
     cálculo, ou se falta dado, o texto não apresenta uma conta que não a justifica.
@@ -47,21 +47,30 @@ def _texto_decadencia_suspensao_cassacao(adm, configurada):
         "A decadência configurou-se no presente caso." if configurada
         else "A decadência não se configurou no presente caso."
     )
-    prazo = JariMath.decadencia_suspensao_cassacao(
-        adm.data_conclusao_multa, adm.data_np, adm.tem_defesa_previa)
+    if (adm.tipo_penalidade or "").lower() in ("suspensao", "cassacao"):
+        prazo = JariMath.decadencia_suspensao_cassacao(
+            adm.data_conclusao_multa, adm.data_np, adm.tem_defesa_previa)
+        data_inicio = adm.data_conclusao_multa
+        inicio = "a conclusão do processo administrativo da multa que deu causa à penalidade"
+        lei = "CTB, art. 282, § 6º, II, e § 7º"
+    else:
+        prazo = JariMath.decadencia_multa_advertencia(
+            adm.data_infracao, adm.data_np, adm.tem_defesa_previa,
+            adm.tem_flagrante, adm.data_conhecimento_infracao)
+        data_inicio, inicio, lei = JariMath.marco_decadencia_multa(
+            adm.data_infracao, adm.tem_flagrante, adm.data_conhecimento_infracao)
     if prazo.configurada is not configurada:
         return (
-            f"{conclusao} O prazo é de 180 dias, ou de 360 dias se houver defesa prévia, contado da "
-            "conclusão do processo administrativo da penalidade que lhe deu causa "
-            "(CTB, art. 282, § 6º, II, e § 7º)."
+            f"{conclusao} O prazo é de 180 dias, ou de 360 dias se houver defesa prévia, "
+            f"contado d{inicio} ({lei})."
         )
     defesa = {True: ", com defesa prévia", False: ", sem defesa prévia", None: ""}[adm.tem_defesa_previa]
     return (
-        f"{conclusao} Entre a conclusão do processo administrativo da multa que deu causa à penalidade, "
-        f"em {adm.data_conclusao_multa.strftime('%d/%m/%Y')}, e a notificação da penalidade, em "
+        f"{conclusao} Entre {inicio}, "
+        f"em {data_inicio.strftime('%d/%m/%Y')}, e a notificação da penalidade, em "
         f"{adm.data_np.strftime('%d/%m/%Y')}, transcorreram {prazo.dias} dias, "
         f"{'acima' if configurada else 'dentro'} do prazo de {prazo.limite} dias{defesa} "
-        "(CTB, art. 282, § 6º, II, e § 7º)."
+        f"({lei})."
     )
 
 
@@ -187,7 +196,6 @@ def gerar_texto_prescricao_decadencia(processo, adm, *, usar_flags_julgador=Fals
     _regime_14229 = data_infracao and data_infracao >= datetime.date(2021, 10, 22)
     _penalidade_grave = (adm.tipo_penalidade or "").lower() in ("suspensao", "cassacao")
     _susp_cassacao = _penalidade_grave and not _regime_14229
-    _suspensao_ou_cassacao = _penalidade_grave and _regime_14229
 
     if _antes_contran and not f_decadencia:
         texto_34 = (
@@ -204,8 +212,8 @@ def gerar_texto_prescricao_decadencia(processo, adm, *, usar_flags_julgador=Fals
             "exclusivamente a multas e advertências neste período, não se aplicando a penalidades "
             "de suspensão ou cassação. A análise foi encaminhada à Prescrição Punitiva (Lei 9.873/1999)."
         )
-    elif _suspensao_ou_cassacao:
-        texto_34 = _texto_decadencia_suspensao_cassacao(adm, bool(f_decadencia))
+    elif data_infracao and not _antes_contran and not _susp_cassacao:
+        texto_34 = _texto_decadencia(adm, bool(f_decadencia))
     elif f_decadencia:
         texto_34 = (
             f"A decadência configurou-se no presente caso. A infração ocorreu em {_fmt(data_infracao)}."
@@ -252,10 +260,6 @@ def execute(processo) -> ServiceResult:
     data_np = adm.data_np
     data_instauracao = adm.data_instauracao
 
-    data_notificacao_autuacao = (
-        data_np or data_na or data_infracao
-    )
-
     # ── Cálculos JariMath ─────────────────────────────────────────────────
 
     # Tempestividade
@@ -287,13 +291,11 @@ def execute(processo) -> ServiceResult:
     # Decadência
     decad_bool, relatorio_decad = JariMath.check_decadencia(
         data_infracao,
-        data_notificacao_autuacao,
-        processo.data_sessao,
+        data_np,
         tipo_penalidade=adm.tipo_penalidade,
         data_conclusao_multa=adm.data_conclusao_multa,
         tem_flagrante=adm.tem_flagrante,
         data_conhecimento_infracao=adm.data_conhecimento_infracao,
-        data_notificacao_penalidade=data_np,
         tem_defesa_previa=adm.tem_defesa_previa,
     )
     adm.has_decadencia = decad_bool

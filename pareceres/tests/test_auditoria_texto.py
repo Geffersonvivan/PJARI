@@ -222,7 +222,8 @@ class IntercorrenteEDecadenciaTest(SimpleTestCase):
         processo = SimpleNamespace(data_sessao=date(2026, 11, 7), data_protocolo=protocolo)
         adm = SimpleNamespace(
             data_infracao=infracao, data_na=None, data_np=None, data_instauracao=None,
-            tipo_penalidade=tipo, data_totalizacao_pontos=None,
+            tipo_penalidade=tipo, data_totalizacao_pontos=None, data_conclusao_multa=None,
+            tem_defesa_previa=None, tem_flagrante=None, data_conhecimento_infracao=None,
             has_prescricao_punitiva=False,
             has_prescricao_intercorrente=trienal,
             has_prescricao_intercorrente_bienal=bienal, has_decadencia=decadencia,

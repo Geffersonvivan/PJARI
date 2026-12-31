@@ -260,9 +260,9 @@ Suspensão/Cassação por infração específica: início da contagem prescricio
 
 FILTRO 2 – INFRAÇÕES ENTRE 12/04/2021 E 21/10/2021
 Multas e Advertências (art. 256, I e II, CTB):
-Aplica‑se a decadência nos termos da Lei 14.071/2020 (alterações do art. 282, §6º‑A, CTB), complementada pelo Parecer CETRAN/SC 381/2022, com os seguintes prazos e marcos:
-  Multa com flagrante: 180 dias contados da data da infração.
-  Multa sem flagrante: 360 dias contados da data do conhecimento da infração pelo órgão autuador.
+Aplica‑se a decadência nos termos do art. 282, caput e §§6º e 7º, do CTB, na redação da Lei 14.071/2020, complementada pelo Parecer CETRAN/SC 381/2022, com os seguintes prazos, contados da data da infração até a expedição da notificação da penalidade:
+  180 dias: sem defesa prévia, ou com defesa prévia intempestiva.
+  360 dias: com defesa prévia tempestiva.
 Suspensão e Cassação (art. 256, III a VII, CTB):
 NÃO se aplica decadência de 180/360 dias neste período, conforme Nota de Atualização de 02/03/2023 do CETRAN/SC.
 Para estas penalidades, analisar apenas prescrição (Lei 9.873/1999) pelos critérios dos blocos B), C) e D), e, quando cabível, prazo de 5 anos de natureza claramente prescricional, sem rotular como decadência.
@@ -272,10 +272,10 @@ A análise é encaminhada exclusivamente à Prescrição Punitiva (Lei 9.873/199
 
 FILTRO 3 – INFRAÇÕES A PARTIR DE 22/10/2021 (LEI 14.229/2021)
 Todas as penalidades (multas, advertências, suspensão e cassação) submetem‑se ao regime decadencial, conforme CTB alterado pelas Leis 14.071/2020 e 14.229/2021, Resolução CONTRAN nº 844/2021 e Parecer CETRAN/SC 381/2022.
-Prazos e marcos iniciais obrigatórios (art. 282, §6º‑A, CTB):
-  Multa com flagrante: 180 dias contados da data da infração.
-  Multa sem flagrante: 360 dias contados da data do conhecimento da infração pelo órgão autuador.
-  Suspensão/Cassação: 180 dias, ou 360 dias se houve defesa prévia no processo de suspensão ou cassação (não na multa original), contados da data da conclusão do processo da multa que lhes deu causa (data em que a penalidade originária se torna definitiva) até a notificação da penalidade, nos termos do art. 282, §6º, II, e §7º, do CTB e, na suspensão, do art. 8º, §3º, da Resolução CONTRAN 723/2018 (redação da Resolução 844/2021), conforme Parecer CETRAN/SC 381/2022.
+Prazos e marcos iniciais obrigatórios (art. 282, §§6º, 6º‑A e 7º, CTB):
+  Multa e advertência: 180 dias, ou 360 dias se houve defesa prévia, contados da data da infração até a expedição da notificação da penalidade.
+  Multa e advertência sem flagrante: o mesmo prazo, contado da data do conhecimento da infração pelo órgão autuador. A falta de flagrante muda apenas o início da contagem, não o tamanho do prazo.
+  Suspensão/Cassação: 180 dias, ou 360 dias se houve defesa prévia no processo de suspensão ou cassação (não na multa original), contados da data da conclusão do processo da multa que lhes deu causa (data em que a penalidade originária se torna definitiva) até a expedição da notificação da penalidade da própria suspensão ou cassação (não a da multa original), nos termos do art. 282, §6º, II, e §7º, do CTB e, na suspensão, do art. 8º, §3º, da Resolução CONTRAN 723/2018 (redação da Resolução 844/2021), conforme Parecer CETRAN/SC 381/2022.
 Critério objetivo: se a autoridade deixar transcorrer, sem a prática do ato constitutivo (expedição da NP ou instauração da suspensão/cassação), o prazo aplicável (180 ou 360 dias, conforme a hipótese acima), caracteriza‑se decadência da penalidade correspondente, seguindo a interpretação consolidada pelo Parecer CETRAN/SC 381/2022.
 
 REGRAS TRANSVERSAIS DE BLINDAGEM (OBRIGATÓRIO)

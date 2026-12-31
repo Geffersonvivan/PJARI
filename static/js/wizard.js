@@ -600,6 +600,9 @@
         mostrarLeitura("pa", data.leitura, "pa");
         mostrarLeitura("origem-suspensao", data.leitura, "origem_suspensao");
         mostrarLeitura("data-conclusao-multa", data.leitura, "data_conclusao_multa");
+        if (data.tipo_penalidade === "suspensao" || data.tipo_penalidade === "cassacao") {
+          mostrarLeitura("data-np", data.leitura, "data_np");
+        }
         mostrarLeitura("defesa-previa", data.leitura, "tem_defesa_previa");
         atualizarMultaOrigem();
 
@@ -626,17 +629,39 @@
       .catch(() => {});
   }
 
-  // A multa de origem só importa na suspensão e na cassação; "por pontos", só na suspensão.
+  // Ajusta os campos ao tipo de penalidade. A multa de origem só importa na suspensão e na
+  // cassação; "por pontos", só na suspensão.
   function atualizarMultaOrigem() {
     var sel = document.getElementById("field-tipo-penalidade");
     var bloco = document.getElementById("bloco-multa-origem");
     if (!sel || !bloco) return;
-    bloco.classList.toggle("hidden", sel.value !== "suspensao" && sel.value !== "cassacao");
+    var grave = sel.value === "suspensao" || sel.value === "cassacao";
+    bloco.classList.toggle("hidden", !grave);
     document.getElementById("bloco-origem-suspensao").classList.toggle("hidden", sel.value !== "suspensao");
+
+    // Na suspensão e na cassação, a notificação e a defesa prévia são as desse processo.
+    var nome = sel.value === "cassacao" ? "cassação" : "suspensão";
+    document.getElementById("bloco-defesa-previa").classList.toggle("hidden", !sel.value);
+    document.getElementById("rotulo-defesa-previa").textContent =
+      grave ? "Houve defesa prévia no processo de " + nome + "?" : "Houve defesa prévia?";
+    document.getElementById("ajuda-defesa-suspensao").classList.toggle("hidden", !grave);
+    document.getElementById("rotulo-data-np").textContent =
+      grave ? "Data da Notif. da " + nome.charAt(0).toUpperCase() + nome.slice(1) : "Data da Notif. Penalidade";
+    document.getElementById("ajuda-data-np").classList.toggle("hidden", !grave);
   }
 
   var selPenalidade = document.getElementById("field-tipo-penalidade");
-  if (selPenalidade) selPenalidade.addEventListener("change", atualizarMultaOrigem);
+  if (selPenalidade) selPenalidade.addEventListener("change", function () {
+    var bloco = document.getElementById("bloco-multa-origem");
+    var antes = bloco && bloco.classList.contains("hidden");
+    atualizarMultaOrigem();
+    // Entre multa e suspensão muda a defesa de que se fala: a resposta anterior não vale.
+    if (bloco && antes !== bloco.classList.contains("hidden")) {
+      var defesa = document.getElementById("field-defesa-previa");
+      defesa.value = "";
+      defesa.dispatchEvent(new Event("change"));
+    }
+  });
 
   // Diz de que página o dado veio ou que não foi encontrado. O campo vazio fica
   // destacado (manual-field) e o aviso acompanha o que o julgador digitar.
@@ -751,7 +776,7 @@
       if (errMsg) errMsg.remove();
 
       var tipoPenalidade = document.getElementById("field-tipo-penalidade").value;
-      // Fora da suspensão e da cassação os campos ficam ocultos: não enviar o que o julgador não vê.
+      // Campo oculto pelo tipo de penalidade não vai: não enviar o que o julgador não vê.
       var temMultaOrigem = tipoPenalidade === "suspensao" || tipoPenalidade === "cassacao";
       var dataMulta = temMultaOrigem ? document.getElementById("field-data-conclusao-multa").value : "";
       var origemSuspensao = tipoPenalidade === "suspensao"
@@ -775,7 +800,7 @@
         tipo_penalidade: tipoPenalidade,
         data_conclusao_multa: dataMulta,
         data_totalizacao_pontos: origemSuspensao === "pontos" ? dataMulta : "",
-        tem_defesa_previa: temMultaOrigem ? document.getElementById("field-defesa-previa").value : "",
+        tem_defesa_previa: tipoPenalidade ? document.getElementById("field-defesa-previa").value : "",
       };
 
       var campoJari = document.getElementById("field-jari"); // só para quem ainda não informou

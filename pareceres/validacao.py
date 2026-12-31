@@ -124,7 +124,7 @@ def validar_dados_extraidos(processo) -> list[ErroValidacao]:
 
     if adm is not None and adm.tipo_penalidade == "suspensao":
         erros.extend(_validar_marco_suspensao(processo, adm))
-    if adm is not None and adm.tipo_penalidade in ("suspensao", "cassacao"):
+    if adm is not None:
         erros.extend(_validar_prazo_decadencia(adm))
 
     return erros
@@ -168,22 +168,35 @@ def _validar_marco_suspensao(processo, adm) -> list[ErroValidacao]:
 def _validar_prazo_decadencia(adm) -> list[ErroValidacao]:
     """Aviso (não bloqueante) quando faltam dados para verificar a decadência.
 
-    Só a partir de 22/10/2021 ela se aplica à suspensão e à cassação.
+    Vale desde 12/04/2021 na multa e na advertência e desde 22/10/2021 na suspensão e na
+    cassação.
     """
-    if not adm.data_infracao or adm.data_infracao < LIMIAR_FILTRO2:
+    grave = adm.tipo_penalidade in ("suspensao", "cassacao")
+    if not adm.data_infracao or adm.data_infracao < (LIMIAR_FILTRO2 if grave else LIMIAR_FILTRO1):
         return []
-    prazo = JariMath.decadencia_suspensao_cassacao(
-        adm.data_conclusao_multa, adm.data_np, adm.tem_defesa_previa)
+    if grave:
+        campo = "data_conclusao_multa"
+        prazo = JariMath.decadencia_suspensao_cassacao(
+            adm.data_conclusao_multa, adm.data_np, adm.tem_defesa_previa)
+        conferir = (
+            "Confira o encerramento da multa que deu causa à penalidade, a notificação da "
+            "suspensão ou cassação e se houve defesa prévia nesse processo."
+        )
+    else:
+        campo = "tem_defesa_previa"
+        prazo = JariMath.decadencia_multa_advertencia(
+            adm.data_infracao, adm.data_np, adm.tem_defesa_previa,
+            adm.tem_flagrante, adm.data_conhecimento_infracao)
+        conferir = (
+            "Confira o tipo de penalidade, a data da infração, a notificação da penalidade e "
+            "se houve defesa prévia."
+        )
     if not prazo.pendencia:
         return []
     return [ErroValidacao(
-        campo="data_conclusao_multa",
+        campo=campo,
         mensagem=f"A decadência não pôde ser verificada: {prazo.pendencia}.",
-        solucao=(
-            "Confira o encerramento da multa que deu causa à penalidade, a notificação da "
-            "suspensão ou cassação e se houve defesa prévia nesse processo. Sem isso, o sistema "
-            "não aponta decadência."
-        ),
+        solucao=f"{conferir} Sem isso, o sistema não aponta decadência.",
     )]
 
 

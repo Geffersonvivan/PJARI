@@ -54,9 +54,13 @@ PROMPT_EXTRACAO_F2 = (
     "- DATA_NA: aparece na Notificação de Autuação como 'Data da Notificação', "
     "'Expedição da NA', 'Notificado em'. Vem DEPOIS da infração.\n"
     "- DATA_NP: aparece na Notificação de Penalidade como 'Data da Notificação de Penalidade', "
-    "'Imposição de Penalidade', 'Expedição da NP'. Vem DEPOIS da NA.\n"
+    "'Imposição de Penalidade', 'Expedição da NP'. Vem DEPOIS da NA. "
+    "Se o processo é de suspensão ou cassação, é a notificação que APLICA a suspensão ou a "
+    "cassação, expedida DEPOIS da instauração desse processo. NUNCA use a notificação da multa "
+    "original: se só ela aparecer, escreva NAO_ENCONTRADO.\n"
     "- DATA_INSTAURACAO: aparece no recurso/requerimento como 'Data de Instauração', "
-    "'Protocolo do Recurso', 'Data de Abertura'. Geralmente é próxima ou igual à DATA_NP.\n"
+    "'Protocolo do Recurso', 'Data de Abertura'. Geralmente é próxima ou igual à DATA_NP. "
+    "Na suspensão e na cassação, é a abertura desse processo e vem ANTES da DATA_NP.\n"
     "- DATA_SESSAO: aparece na Ata de Julgamento, Pauta da Sessão, ou convocação como "
     "'Data da Sessão', 'Sessão de Julgamento', 'Pauta dia'. É uma data futura ou recente.\n"
     "- DATA_PROTOCOLO: aparece no comprovante de protocolo do recurso como "
@@ -215,7 +219,6 @@ def _validar_datas(resultado: dict) -> dict:
     Regras:
     - Todas as datas devem estar entre 2000 e hoje+30 dias
     - data_infracao <= data_na <= data_np
-    - data_instauracao >= data_np (geralmente)
     - Intervalos absurdos (>10 anos entre campos) → suspeito
     """
     hoje = datetime.date.today()
@@ -590,9 +593,14 @@ def execute(processo) -> ServiceResult:
     if texto_ocr:
         from pareceres.services import leitura_pdf
         extracao_json["ocr_markdown"] = texto_ocr
-        # Número, origem da suspensão, defesa prévia e encerramento: regra fixa, sem IA.
+        # Número, origem, defesa prévia, encerramento e notificação da suspensão: regra fixa, sem IA.
         extracao_json["leitura"] = leitura_pdf.ler(texto_ocr)
         leitura_pdf.aplicar(processo, adm, extracao_json["leitura"])
+        # O passo 2 confronta o julgador com esta data: tem de ser a que ficou. A da IA
+        # continua na resposta bruta.
+        extracao_json["data_np"] = adm.data_np.strftime("%d/%m/%Y") if adm.data_np else ""
+        if adm.tipo_penalidade in ("suspensao", "cassacao") and "data_np" in extracao_json["leitura"]:
+            extracao_json["confianca"]["data_np"] = "ALTA"
         _log.info("[DOCUMENTOS] Lidos por regra processo=%s: %s",
                   processo.id, sorted(extracao_json["leitura"]))
     if texto_gemini:

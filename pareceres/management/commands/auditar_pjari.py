@@ -35,9 +35,9 @@ class Cenario:
     marcos_interruptivos: list = field(default_factory=list)
     tipo_penalidade: str = ""
     tem_flagrante: Optional[bool] = None
+    tem_defesa_previa: Optional[bool] = None
     data_conclusao_multa: Optional[datetime.date] = None
     data_conhecimento_infracao: Optional[datetime.date] = None
-    data_decisao_final: Optional[datetime.date] = None
     # Resultados esperados
     expect_tempestivo: Optional[bool] = None
     expect_punitiva: bool = False
@@ -175,13 +175,14 @@ CENARIOS = [
         id=8,
         nome="Rota C — Decadencia FILTRO 3 (>180 dias flagrante)",
         rota_esperada="C",
-        descricao="Infracao pos-22/10/2021, flagrante, >180 dias ate notificacao.",
+        descricao="Infracao pos-22/10/2021, sem defesa previa, >180 dias ate notificacao.",
         data_infracao=datetime.date(2023, 1, 15),
         data_expedicao_autuacao=datetime.date(2023, 8, 20),
         data_sessao=datetime.date(2024, 3, 10),
         data_protocolo=datetime.date(2024, 1, 5),
         prazo_final=datetime.date(2024, 2, 5),
         tem_flagrante=True,
+        tem_defesa_previa=False,
         expect_tempestivo=True,
         expect_punitiva=False,
         expect_intercorrente=False,
@@ -208,7 +209,7 @@ CENARIOS = [
         id=10,
         nome="Rota C — Decadencia FILTRO 2 (multa, >180 dias)",
         rota_esperada="C",
-        descricao="Infracao entre 12/04-21/10/2021, multa, flagrante, >180 dias.",
+        descricao="Infracao entre 12/04-21/10/2021, multa, sem defesa previa, >180 dias.",
         data_infracao=datetime.date(2021, 5, 10),
         data_expedicao_autuacao=datetime.date(2022, 1, 15),
         data_sessao=datetime.date(2024, 3, 10),
@@ -216,6 +217,7 @@ CENARIOS = [
         prazo_final=datetime.date(2024, 2, 5),
         tipo_penalidade="multa",
         tem_flagrante=True,
+        tem_defesa_previa=False,
         expect_tempestivo=True,
         expect_punitiva=False,
         expect_intercorrente=False,
@@ -358,12 +360,12 @@ class Command(BaseCommand):
             # 5. Decadencia
             decadencia, rel_decadencia = JariMath.check_decadencia(
                 data_infracao=c.data_infracao,
-                data_expedicao_autuacao=c.data_expedicao_autuacao,
-                data_decisao_final=c.data_decisao_final,
+                data_notificacao_penalidade=c.data_expedicao_autuacao,
                 tipo_penalidade=c.tipo_penalidade or None,
                 data_conclusao_multa=c.data_conclusao_multa,
                 tem_flagrante=c.tem_flagrante,
                 data_conhecimento_infracao=c.data_conhecimento_infracao,
+                tem_defesa_previa=c.tem_defesa_previa,
             )
             if decadencia != c.expect_decadencia:
                 erros_cenario.append(

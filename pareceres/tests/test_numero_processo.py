@@ -27,7 +27,8 @@ class NumeroProcessoTest(TestCase):
             paginas_defesa="1-2",
         )
         Admissibilidade.objects.create(
-            processo=self.processo, data_infracao=D(2023, 3, 1), tipo_penalidade="multa")
+            processo=self.processo, data_infracao=D(2023, 3, 1), data_np=D(2023, 5, 1),
+            tipo_penalidade="multa")
 
     def _confirmar(self, **body):
         with patch("pareceres.tasks.calcular_admissibilidade_task.delay") as delay:

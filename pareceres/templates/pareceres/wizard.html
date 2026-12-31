@@ -480,17 +480,21 @@
               </div>
               <div>
                 <label class="pj-label flex items-center gap-1 mb-1">
-                  Data da Notif. Penalidade
+                  <span id="rotulo-data-np">Data da Notif. Penalidade</span>
                   <span id="conf-data-np" class="conf-badge hidden"></span>
                 </label>
                 <div class="relative">
                   <input type="date" name="data_np" id="field-data-np"
-                         onclick="this.showPicker()"
+                         onclick="this.showPicker()" aria-describedby="leitura-data-np ajuda-data-np"
                          class="pj-input date-paste" style="padding-right:4.5rem;cursor:pointer">
                   <button type="button" class="btn-colar-data" title="Colar data copiada">
                     <i class="ph ph-clipboard-text"></i>
                   </button>
                 </div>
+                <p id="leitura-data-np" class="pj-help" style="margin-top:4px" hidden></p>
+                <p id="ajuda-data-np" class="pj-help hidden" style="margin-top:4px">
+                  Expedição da notificação da própria suspensão ou cassação, não a da multa original.
+                </p>
               </div>
               <div>
                 <label class="pj-label flex items-center gap-1 mb-1">
@@ -566,10 +570,13 @@
                   data até a notificação da penalidade de suspensão ou cassação.
                 </p>
               </div>
+            </div>
 
+            <!-- Defesa prévia: define o prazo da decadência (exibido via wizard.js) -->
+            <div id="bloco-defesa-previa" class="hidden">
               <div class="pj-field mt-4">
-                <label class="pj-label" for="field-defesa-previa">
-                  Houve defesa prévia no processo de suspensão ou cassação?
+                <label class="pj-label" for="field-defesa-previa" id="rotulo-defesa-previa">
+                  Houve defesa prévia?
                 </label>
                 <div class="pj-select">
                   <select name="tem_defesa_previa" id="field-defesa-previa" class="manual-field pj-input pj-input--manual"
@@ -582,8 +589,9 @@
                 </div>
                 <p id="leitura-defesa-previa" class="pj-help" style="margin-top:4px" hidden></p>
                 <p id="ajuda-defesa-previa" class="pj-help">
-                  Não considere a defesa da multa original. Com defesa prévia, o prazo da decadência é de
-                  360 dias; sem ela, de 180.
+                  <span id="ajuda-defesa-suspensao" class="hidden">Não considere a defesa da multa original.</span>
+                  Com defesa prévia, o prazo da decadência é de 360 dias; sem ela, ou se apresentada fora
+                  do prazo, de 180.
                 </p>
               </div>
             </div>
@@ -1087,7 +1095,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/wizard.js' %}?v=20261229a"></script>
+<script src="{% static 'js/wizard.js' %}?v=20261230a"></script>
 <script>
 (function(){
   var _pdfCollapsed = false;

@@ -35,6 +35,11 @@ _RE_SEM_DEFESA = re.compile(
 _RE_ENCERRAMENTO = re.compile(
     r"conclus[ãa]o\s+esta\s+do\s+processo\s+de\s+multa\s+que\s+ocorreu\s+em\s+(\d{2}/\d{2}/\d{4})", _I)
 
+# Nome da peça no processo do DETRAN/SC. É a notificação que aplica a suspensão ou a cassação;
+# a "Not. Penalidade" que também aparece no PDF é a da multa original.
+_RE_NOTIF_DECISAO = re.compile(
+    r"notifica[çc][ãa]o\s+de\s+decis[ãa]o\s*-\s*ciretran\s*-\s*protocolado\s+em:\s*(\d{2}/\d{2}/\d{4})", _I)
+
 
 def _campo(texto, posicao, valor):
     """Valor com a página do PDF em que foi lido (None se o texto não tem páginas)."""
@@ -85,6 +90,7 @@ def ler(texto: str) -> dict:
             texto, _RE_ORIGEM, lambda inciso: "pontos" if inciso.upper() == "I" else "infracao"),
         "tem_defesa_previa": _defesa_previa(texto),
         "data_conclusao_multa": _unico(texto, _RE_ENCERRAMENTO, _data_iso),
+        "data_np": _unico(texto, _RE_NOTIF_DECISAO, _data_iso),
     }
     return {nome: campo for nome, campo in campos.items() if campo}
 
@@ -115,4 +121,10 @@ def aplicar(processo, adm, leitura) -> None:
         adm.data_conclusao_multa = datetime.date.fromisoformat(valor["data_conclusao_multa"])
         if valor.get("origem_suspensao") == "pontos":
             adm.data_totalizacao_pontos = adm.data_conclusao_multa
+    # A data_np que chega aqui é a que a IA acabou de ler, não a do julgador.
+    if adm.tipo_penalidade in ("suspensao", "cassacao"):
+        if "data_np" in valor:
+            adm.data_np = datetime.date.fromisoformat(valor["data_np"])
+        elif adm.data_np and adm.data_instauracao and adm.data_np < adm.data_instauracao:
+            adm.data_np = None  # anterior à instauração: é a notificação da multa original
     adm.save()

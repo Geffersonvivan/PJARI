@@ -18,6 +18,8 @@ AVISO = ("Notifico que foi instaurado o processo administrativo nº 1234/2022 de
          "DE DIRIGIR, conforme disposto no art. 261, {inciso} da Lei 9.503/97")
 COM_DEFESA = "o condutor foi notificado da instauração do PSDD e apresentou defesa escrita a respeito dos fatos"
 SEM_DEFESA = "o infrator foi notificado da autuação do processo, contudo, não interpôs\ndefesa."
+NP_MULTA = "Emissão Not.Penalidade - SNE - Data Notificação: 01/12/2022"
+DECISAO = "Notificação de Decisão - CIRETRAN - Protocolado em: {data}"
 ENCERRAMENTO = "Conclusão esta do processo de multa que ocorreu em 10/05/2021 e, uma vez que apresentada defesa"
 
 
@@ -68,6 +70,14 @@ class LerTest(SimpleTestCase):
             with self.subTest(texto=texto):
                 self.assertIsNone(self._valor("data_conclusao_multa", texto))
 
+    def test_notificacao_da_suspensao_e_a_de_decisao(self):
+        certa = DECISAO.format(data="13/09/2023")
+        self.assertEqual(self._valor("data_np", NP_MULTA, certa), "2023-09-13")
+        for texto in (NP_MULTA, "Notificação do Condutor - Decisão CIRETRAN - Protocolado em: 24/10/2023",
+                      certa + "\n" + DECISAO.format(data="14/09/2023")):
+            with self.subTest(texto=texto):
+                self.assertIsNone(self._valor("data_np", texto))
+
 
 class PreencherPasso2Test(TestCase):
     def setUp(self):
@@ -78,10 +88,10 @@ class PreencherPasso2Test(TestCase):
         self.doc = Documento.objects.create(
             processo=self.processo, tipo="consolidado", arquivo="ficticio.pdf")
 
-    def _extrair(self, *paginas):
+    def _extrair(self, *paginas, ia="", tipo="suspensao"):
         ocr = {"paginas": [{"numero": n, "texto": t} for n, t in enumerate(paginas, 1)],
                "texto_completo": "x", "total_paginas": len(paginas), "confianca_media": 0.99, "latency_ms": 1}
-        resposta = "RECORRENTE: FULANO FICTICIO | CONFIANCA: ALTA\nTIPO_PENALIDADE: suspensao | CONFIANCA: ALTA"
+        resposta = f"RECORRENTE: FULANO FICTICIO | CONFIANCA: ALTA\nTIPO_PENALIDADE: {tipo} | CONFIANCA: ALTA{ia}"
         with patch.object(service_documentos, "_tentar_document_ai", return_value=ocr), \
                 patch.object(service_documentos, "_tentar_gemini", return_value=resposta), \
                 patch.object(service_documentos, "_tentar_anthropic", return_value=resposta):
@@ -96,6 +106,30 @@ class PreencherPasso2Test(TestCase):
                                 "data_totalizacao_pontos")],
             ["1234/2022", "pontos", "sim", "10/05/2021", "10/05/2021"])
         self.assertEqual(dados["leitura"]["tem_defesa_previa"]["pagina"], 2)
+
+    IA = ("\nDATA_INFRACAO: 10/05/2022 | CONFIANCA: ALTA\nDATA_NP: 01/12/2022 | CONFIANCA: ALTA"
+          "\nDATA_INSTAURACAO: 15/06/2023 | CONFIANCA: ALTA")
+
+    def test_ia_le_a_notificacao_da_multa_e_a_regra_corrige(self):
+        dados = self._extrair(NP_MULTA, DECISAO.format(data="13/09/2023"), ia=self.IA)
+        self.assertEqual(dados["data_np"], "13/09/2023")
+        self.assertEqual(dados["leitura"]["data_np"]["pagina"], 2)
+        # O confronto do passo 2 usa a data corrigida: não acusa divergência com a da multa.
+        with patch("pareceres.tasks.calcular_admissibilidade_task.delay") as delay:
+            delay.return_value.id = "task-ficticia"
+            resp = self.client.post(
+                f"/api/processo/{self.processo.pk}/confirmar-dados/", content_type="application/json",
+                data=json.dumps({"tipo_penalidade": "suspensao", "data_np": "2023-09-13",
+                                 "data_conclusao_multa": "2023-01-31", "tem_defesa_previa": "nao",
+                                 "force_validacao": True}))
+        self.assertEqual(resp.status_code, 200)
+
+    def test_notificacao_anterior_a_instauracao_fica_vazia(self):
+        self.assertEqual(self._extrair(NP_MULTA, ia=self.IA)["data_np"], "")
+
+    def test_na_multa_vale_a_data_da_ia(self):
+        dados = self._extrair(NP_MULTA, ia=self.IA, tipo="multa")
+        self.assertEqual((dados["tipo_penalidade"], dados["data_np"]), ("multa", "01/12/2022"))
 
     def test_o_que_falta_fica_vazio(self):
         dados = self._extrair(AVISO.format(inciso="II"), SEM_DEFESA)
